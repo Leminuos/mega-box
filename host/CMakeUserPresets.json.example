@@ -1,0 +1,20 @@
+{
+    "version": 3,
+    "configurePresets": [
+        {
+            "name": "debug",
+            "inherits": "debug-base",
+            "environment": {
+                "QT_DIR": "C:/Qt/6.10.1/mingw_64",
+                "MINGW_DIR": "C:/Qt/Tools/mingw1310_64",
+                "NINJA_DIR": "C:/Qt/Tools/Ninja"
+            }
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "debug",
+            "configurePreset": "debug"
+        }
+    ]
+}

@@ -1,0 +1,20 @@
+{
+    "version": 3,
+    "configurePresets": [
+        {
+            "name": "debug-base",
+            "hidden": true,
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/debug",
+            "environment": {
+                "PATH": "$env{QT_DIR}/bin;$env{MINGW_DIR}/bin;$penv{PATH}"
+            },
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_PREFIX_PATH": "$env{QT_DIR}",
+                "CMAKE_CXX_COMPILER": "$env{MINGW_DIR}/bin/g++.exe",
+                "CMAKE_MAKE_PROGRAM": "$env{NINJA_DIR}/ninja.exe"
+            }
+        }
+    ]
+}
