@@ -1,0 +1,48 @@
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "esp_err.h"
+#include "esp_lcd_types.h"
+
+/**
+ * @brief Màn hình của board
+ */
+typedef struct {
+    esp_lcd_panel_handle_t panel;   /**< Dùng với các hàm esp_lcd_panel_*() */
+    esp_lcd_panel_io_handle_t io;   /**< Đường truyền SPI của màn hình */
+    uint16_t width;                 /**< Chiều ngang, pixel */
+    uint16_t height;                /**< Chiều dọc, pixel */
+} board_display_t;
+
+/**
+ * @brief Khởi động phần cứng của board. Backlight vẫn tắt.
+ *
+ * @note Blocking khoảng 250 ms. Chỉ gọi một lần lúc khởi động, trước mọi hàm board_*() khác.
+ *
+ * @return
+ *      - ESP_OK: khởi động thành công
+ *      - Mã lỗi khác: từ driver GPIO, SPI hoặc LCD
+ */
+esp_err_t board_init(void);
+
+/**
+ * @brief Lấy màn hình của board.
+ *
+ * @return Handle và kích thước màn hình, chỉ dùng được sau khi board_init() thành công
+ */
+const board_display_t *board_get_display(void);
+
+/**
+ * @brief Bật hoặc tắt đèn backlight.
+ *
+ * @note Gọi sau board_init().
+ *
+ * @param[in] on  true: bật, false: tắt
+ *
+ * @return
+ *      - ESP_OK: thành công
+ *      - Mã lỗi khác: từ driver GPIO
+ */
+esp_err_t board_display_set_backlight(bool on);

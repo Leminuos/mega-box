@@ -1,4 +1,9 @@
-set(SOURCES "main.c" "core/sys_info.c" "core/usb_cdc.c")
+set(SOURCES
+    "main.c"
+    "boards/es3c28p/board.c"
+    "core/sys_info.c"
+    "core/usb_cdc.c"
+)
 
 set(INCLUDE_DIRS ".")
 
