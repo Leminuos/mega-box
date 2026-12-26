@@ -1,4 +1,8 @@
 #pragma once
 
-// In phiên bản firmware, lý do khởi động, thông tin chip, flash và PSRAM ra log.
+/**
+ * @brief In thông tin firmware, chip, flash và RAM.
+ *
+ * @note Gọi một lần lúc khởi động. Không gọi trong ISR.
+ */
 void sys_info_log(void);

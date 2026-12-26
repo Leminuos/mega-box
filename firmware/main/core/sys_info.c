@@ -51,8 +51,8 @@ static void log_chip(void)
     esp_chip_info_t chip;
     esp_chip_info(&chip);
 
-    // revision có dạng MXX: M là bản chính, XX là bản phụ.
     ESP_LOGI(TAG, "Target: %s", CONFIG_IDF_TARGET);
+    // revision có dạng MXX: M là bản chính, XX là bản phụ.
     ESP_LOGI(TAG, "Revision: v%d.%d", chip.revision / 100, chip.revision % 100);
     ESP_LOGI(TAG, "CPU: %d MHz", CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ);
 
