@@ -1,3 +1,5 @@
+#include <math.h>
+
 #include "esp_err.h"
 #include "esp_log.h"
 #include "esp_lvgl_port.h"
@@ -13,9 +15,15 @@
 #define FPS_PERIOD_MS       2000   /**< Chu kỳ tính và hiện FPS */
 #define DOT_SIZE            20     /**< Đường kính chấm, pixel */
 
+#define BEEP_FREQ_HZ        1000
+#define BEEP_AMPLITUDE      16000   /**< Biên độ, tối đa 32767 */
+#define BEEP_SAMPLES        (BOARD_SPEAKER_SAMPLE_RATE_HZ * 150 / 1000)   /**< Dài 150 ms */
+#define BEEP_FADE_SAMPLES   (BOARD_SPEAKER_SAMPLE_RATE_HZ * 10 / 1000)    /**< Tăng và giảm dần trong 10 ms */
+
 static const char *TAG = "main";
 
 static uint32_t s_frame_count;
+static TaskHandle_t s_main_task;
 
 static void echo(const uint8_t *data, size_t len)
 {
@@ -48,6 +56,7 @@ static void on_touch(lv_event_t *e)
 
     if (lv_event_get_code(e) == LV_EVENT_PRESSED) {
         ESP_LOGI(TAG, "Touch: x=%d y=%d", (int)point.x, (int)point.y);
+        xTaskNotifyGive(s_main_task);   // Phát bíp ở task khác để không chặn LVGL
     }
 }
 
@@ -83,8 +92,25 @@ static void show_test_screen(void)
     lv_timer_create(update_fps, FPS_PERIOD_MS, fps);
 }
 
+static void play_beep(void)
+{
+    static int16_t samples[BEEP_SAMPLES];
+
+    for (int i = 0; i < BEEP_SAMPLES; i++) {
+        // Âm lượng đi từ 0 lên rồi về 0, vì cắt sóng đột ngột sẽ nghe tiếng "tách"
+        const int to_edge = i < BEEP_SAMPLES - 1 - i ? i : BEEP_SAMPLES - 1 - i;
+        const float gain = to_edge < BEEP_FADE_SAMPLES ? (float)to_edge / BEEP_FADE_SAMPLES : 1.0f;
+        const float phase = 2.0f * (float)M_PI * BEEP_FREQ_HZ * i / BOARD_SPEAKER_SAMPLE_RATE_HZ;
+        samples[i] = (int16_t)(BEEP_AMPLITUDE * gain * sinf(phase));
+    }
+    if (esp_codec_dev_write(board_get_speaker(), samples, sizeof(samples)) != ESP_CODEC_DEV_OK) {
+        ESP_LOGE(TAG, "Cannot play beep");
+    }
+}
+
 void app_main(void)
 {
+    s_main_task = xTaskGetCurrentTaskHandle();
     ESP_LOGI(TAG, "Mega Box firmware started");
     sys_info_log();
     ESP_ERROR_CHECK(usb_cdc_init(echo));
@@ -97,4 +123,10 @@ void app_main(void)
 
     vTaskDelay(pdMS_TO_TICKS(200));
     ESP_ERROR_CHECK(board_display_set_backlight(true));
+
+    play_beep();
+    while (true) {
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        play_beep();
+    }
 }

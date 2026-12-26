@@ -3,9 +3,12 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "esp_codec_dev.h"
 #include "esp_err.h"
 #include "esp_lcd_touch.h"
 #include "esp_lcd_types.h"
+
+#define BOARD_SPEAKER_SAMPLE_RATE_HZ 24000   /**< Tần số lấy mẫu của loa */
 
 /**
  * @brief Màn hình của board
@@ -23,11 +26,11 @@ typedef struct {
 /**
  * @brief Khởi động phần cứng của board. Backlight vẫn tắt.
  *
- * @note Blocking khoảng 250 ms. Chỉ gọi một lần lúc khởi động, trước mọi hàm board_*() khác.
+ * @note Chỉ gọi một lần lúc khởi động, trước mọi hàm board_*() khác.
  *
  * @return
  *      - ESP_OK: khởi động thành công
- *      - Mã lỗi khác: từ driver GPIO, SPI, I2C, LCD hoặc cảm ứng
+ *      - Mã lỗi khác: từ driver
  */
 esp_err_t board_init(void);
 
@@ -44,6 +47,15 @@ const board_display_t *board_get_display(void);
  * @return Handle cảm ứng, chỉ dùng được sau khi board_init() thành công
  */
 esp_lcd_touch_handle_t board_get_touch(void);
+
+/**
+ * @brief Lấy loa của board
+ *
+ * Phát bằng esp_codec_dev_write() với PCM 16 bit, 1 kênh, BOARD_SPEAKER_SAMPLE_RATE_HZ.
+ *
+ * @return Handle loa, chỉ dùng được sau khi board_init() thành công
+ */
+esp_codec_dev_handle_t board_get_speaker(void);
 
 /**
  * @brief Bật hoặc tắt đèn backlight.

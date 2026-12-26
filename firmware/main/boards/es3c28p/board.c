@@ -2,8 +2,10 @@
 
 #include "driver/gpio.h"
 #include "driver/i2c_master.h"
+#include "driver/i2s_std.h"
 #include "driver/spi_master.h"
 #include "esp_check.h"
+#include "esp_codec_dev_defaults.h"
 #include "esp_lcd_ili9341.h"
 #include "esp_lcd_panel_io.h"
 #include "esp_lcd_panel_ops.h"
@@ -21,6 +23,9 @@
 
 #define I2C_CLOCK_HZ            (400 * 1000)   /**< Tần số I2C */
 
+#define SPEAKER_VOLUME          70    /**< Âm lượng mặc định, 0 đến 100 */
+#define CODEC_SETTLE_MS         100   /**< Chờ codec ổn định trước khi bật ampli */
+
 static const char *TAG = "board";
 
 static board_display_t s_display = {
@@ -33,6 +38,7 @@ static board_display_t s_display = {
 
 static i2c_master_bus_handle_t s_i2c_bus;
 static esp_lcd_touch_handle_t s_touch;
+static esp_codec_dev_handle_t s_speaker;
 
 // Thông số nguồn và gamma của hãng cho đúng tấm màn này, bộ mặc định của driver để lại bóng mờ.
 // Nguồn: https://www.lcdwiki.com/res/ES3C28P/ILI9341V_Init.txt
@@ -173,11 +179,99 @@ static esp_err_t init_touch(void)
     return ESP_OK;
 }
 
+static esp_err_t set_amp(bool on)
+{
+    return gpio_set_level(BOARD_AMP_PIN_AMP_EN, on ? BOARD_AMP_ON_LEVEL : !BOARD_AMP_ON_LEVEL);
+}
+
+static esp_err_t init_amp_pin(void)
+{
+    const gpio_config_t config = {
+        .pin_bit_mask = 1ULL << BOARD_AMP_PIN_AMP_EN,
+        .mode = GPIO_MODE_OUTPUT,
+    };
+
+    ESP_RETURN_ON_ERROR(set_amp(false), TAG, "Cannot turn amplifier off");
+    return gpio_config(&config);
+}
+
+static esp_err_t init_i2s(i2s_chan_handle_t *out_tx)
+{
+    i2s_chan_config_t chan_config = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_MASTER);
+    chan_config.auto_clear = true;   // Hết dữ liệu thì im lặng, không lặp lại đoạn cũ
+    ESP_RETURN_ON_ERROR(i2s_new_channel(&chan_config, out_tx, NULL), TAG, "Cannot create I2S channel");
+
+    const i2s_std_config_t std_config = {
+        .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(BOARD_SPEAKER_SAMPLE_RATE_HZ),
+        .slot_cfg = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO),
+        .gpio_cfg = {
+            .mclk = BOARD_I2S_PIN_MCLK,
+            .bclk = BOARD_I2S_PIN_BCLK,
+            .ws = BOARD_I2S_PIN_WS,
+            .dout = BOARD_I2S_PIN_DOUT,
+            .din = I2S_GPIO_UNUSED,
+        },
+    };
+    ESP_RETURN_ON_ERROR(i2s_channel_init_std_mode(*out_tx, &std_config), TAG, "Cannot configure I2S");
+    return i2s_channel_enable(*out_tx);
+}
+
+static esp_err_t init_speaker(void)
+{
+    i2s_chan_handle_t tx;
+    ESP_RETURN_ON_ERROR(init_i2s(&tx), TAG, "I2S init failed");
+
+    audio_codec_i2s_cfg_t i2s_config = {
+        .port = I2S_NUM_0,
+        .tx_handle = tx,
+    };
+    audio_codec_i2c_cfg_t i2c_config = {
+        .port = I2C_NUM_0,
+        .addr = BOARD_CODEC_I2C_ADDR << 1,   // Thư viện dùng địa chỉ dạng 8 bit
+        .bus_handle = s_i2c_bus,
+        .clock_speed_hz = I2C_CLOCK_HZ,
+    };
+    es8311_codec_cfg_t codec_config = {
+        .ctrl_if = audio_codec_new_i2c_ctrl(&i2c_config),
+        .codec_mode = ESP_CODEC_DEV_WORK_MODE_DAC,
+        .pa_pin = GPIO_NUM_NC,   // Thư viện bật ampli quá sớm gây tiếng "bụp", nên tự bật bằng set_amp()
+        .use_mclk = true,
+    };
+    ESP_RETURN_ON_FALSE(codec_config.ctrl_if, ESP_FAIL, TAG, "Codec I2C init failed");
+
+    esp_codec_dev_cfg_t dev_config = {
+        .dev_type = ESP_CODEC_DEV_TYPE_OUT,
+        .codec_if = es8311_codec_new(&codec_config),
+        .data_if = audio_codec_new_i2s_data(&i2s_config),
+    };
+    ESP_RETURN_ON_FALSE(dev_config.codec_if, ESP_FAIL, TAG, "ES8311 not responding");
+
+    s_speaker = esp_codec_dev_new(&dev_config);
+    ESP_RETURN_ON_FALSE(s_speaker, ESP_FAIL, TAG, "Cannot create speaker");
+
+    esp_codec_dev_sample_info_t format = {
+        .bits_per_sample = 16,
+        .channel = 1,
+        .sample_rate = BOARD_SPEAKER_SAMPLE_RATE_HZ,
+    };
+    ESP_RETURN_ON_FALSE(esp_codec_dev_open(s_speaker, &format) == ESP_CODEC_DEV_OK, ESP_FAIL, TAG, "Cannot open speaker");
+    ESP_RETURN_ON_FALSE(esp_codec_dev_set_out_vol(s_speaker, SPEAKER_VOLUME) == ESP_CODEC_DEV_OK, ESP_FAIL, TAG, "Cannot set volume");
+
+    vTaskDelay(pdMS_TO_TICKS(CODEC_SETTLE_MS));
+    ESP_RETURN_ON_ERROR(set_amp(true), TAG, "Cannot turn amplifier on");
+
+    ESP_LOGI(TAG, "Speaker ready: ES8311, %d Hz", BOARD_SPEAKER_SAMPLE_RATE_HZ);
+    return ESP_OK;
+}
+
 esp_err_t board_init(void)
 {
+    // Tắt ampli trước để loa im trong lúc khởi động các phần khác
+    ESP_RETURN_ON_ERROR(init_amp_pin(), TAG, "Amplifier init failed");
     ESP_RETURN_ON_ERROR(init_display(), TAG, "Display init failed");
     ESP_RETURN_ON_ERROR(init_i2c(), TAG, "I2C init failed");
     ESP_RETURN_ON_ERROR(init_touch(), TAG, "Touch init failed");
+    ESP_RETURN_ON_ERROR(init_speaker(), TAG, "Speaker init failed");
     return ESP_OK;
 }
 
@@ -189,6 +283,11 @@ const board_display_t *board_get_display(void)
 esp_lcd_touch_handle_t board_get_touch(void)
 {
     return s_touch;
+}
+
+esp_codec_dev_handle_t board_get_speaker(void)
+{
+    return s_speaker;
 }
 
 esp_err_t board_display_set_backlight(bool on)
