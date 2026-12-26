@@ -1,5 +1,3 @@
-#include <math.h>
-
 #include "esp_err.h"
 #include "esp_log.h"
 #include "esp_lvgl_port.h"
@@ -8,22 +6,22 @@
 #include "lvgl.h"
 
 #include "boards/board.h"
+#include "core/sound.h"
 #include "core/sys_info.h"
 #include "core/usb_cdc.h"
+#include "ui/splash.h"
+#include "ui/theme.h"
 #include "ui/ui.h"
+
+#define SPLASH_MS           2500   /**< Thời gian hiện màn chào */
+#define SPLASH_FADE_MS      300    /**< Thời gian chuyển từ màn chào sang màn chính */
 
 #define FPS_PERIOD_MS       2000   /**< Chu kỳ tính và hiện FPS */
 #define DOT_SIZE            20     /**< Đường kính chấm, pixel */
 
-#define BEEP_FREQ_HZ        1000
-#define BEEP_AMPLITUDE      16000   /**< Biên độ, tối đa 32767 */
-#define BEEP_SAMPLES        (BOARD_SPEAKER_SAMPLE_RATE_HZ * 150 / 1000)   /**< Dài 150 ms */
-#define BEEP_FADE_SAMPLES   (BOARD_SPEAKER_SAMPLE_RATE_HZ * 10 / 1000)    /**< Tăng và giảm dần trong 10 ms */
-
 static const char *TAG = "main";
 
 static uint32_t s_frame_count;
-static TaskHandle_t s_main_task;
 
 static void echo(const uint8_t *data, size_t len)
 {
@@ -42,7 +40,6 @@ static void update_fps(lv_timer_t *timer)
 
     s_frame_count = 0;
     lv_label_set_text_fmt(label, "%u.%u FPS", fps_x10 / 10, fps_x10 % 10);
-    ESP_LOGI(TAG, "FPS: %u.%u", fps_x10 / 10, fps_x10 % 10);
 }
 
 static void on_touch(lv_event_t *e)
@@ -53,23 +50,12 @@ static void on_touch(lv_event_t *e)
     lv_indev_get_point(lv_indev_active(), &point);
     lv_obj_set_pos(dot, point.x - DOT_SIZE / 2, point.y - DOT_SIZE / 2);
     lv_obj_remove_flag(dot, LV_OBJ_FLAG_HIDDEN);
-
-    if (lv_event_get_code(e) == LV_EVENT_PRESSED) {
-        ESP_LOGI(TAG, "Touch: x=%d y=%d", (int)point.x, (int)point.y);
-        xTaskNotifyGive(s_main_task);   // Phát bíp ở task khác để không chặn LVGL
-    }
 }
 
 static void show_test_screen(void)
 {
-    lv_obj_t *screen = lv_screen_active();
-    lv_obj_set_style_bg_color(screen, lv_color_hex(0xF3F0E8), 0);
-
-    lv_obj_t *title = lv_label_create(screen);
-    lv_label_set_text(title, "Mega Box");
-    lv_obj_set_style_text_font(title, &lv_font_montserrat_28, 0);
-    lv_obj_set_style_text_color(title, lv_color_hex(0xC2410C), 0);
-    lv_obj_center(title);
+    lv_obj_t *screen = lv_obj_create(NULL);
+    lv_obj_set_style_bg_color(screen, THEME_COLOR_BG, 0);
 
     lv_obj_t *fps = lv_label_create(screen);
     lv_label_set_text(fps, "-- FPS");
@@ -79,7 +65,7 @@ static void show_test_screen(void)
     lv_obj_remove_style_all(dot);
     lv_obj_set_size(dot, DOT_SIZE, DOT_SIZE);
     lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
-    lv_obj_set_style_bg_color(dot, lv_color_hex(0xC2410C), 0);
+    lv_obj_set_style_bg_color(dot, THEME_COLOR_ACCENT, 0);
     lv_obj_set_style_bg_opa(dot, LV_OPA_COVER, 0);
     lv_obj_add_flag(dot, LV_OBJ_FLAG_HIDDEN);
     lv_obj_remove_flag(dot, LV_OBJ_FLAG_CLICKABLE);
@@ -90,43 +76,30 @@ static void show_test_screen(void)
 
     lv_display_add_event_cb(lv_display_get_default(), on_frame_done, LV_EVENT_REFR_READY, NULL);
     lv_timer_create(update_fps, FPS_PERIOD_MS, fps);
-}
 
-static void play_beep(void)
-{
-    static int16_t samples[BEEP_SAMPLES];
-
-    for (int i = 0; i < BEEP_SAMPLES; i++) {
-        // Âm lượng đi từ 0 lên rồi về 0, vì cắt sóng đột ngột sẽ nghe tiếng "tách"
-        const int to_edge = i < BEEP_SAMPLES - 1 - i ? i : BEEP_SAMPLES - 1 - i;
-        const float gain = to_edge < BEEP_FADE_SAMPLES ? (float)to_edge / BEEP_FADE_SAMPLES : 1.0f;
-        const float phase = 2.0f * (float)M_PI * BEEP_FREQ_HZ * i / BOARD_SPEAKER_SAMPLE_RATE_HZ;
-        samples[i] = (int16_t)(BEEP_AMPLITUDE * gain * sinf(phase));
-    }
-    if (esp_codec_dev_write(board_get_speaker(), samples, sizeof(samples)) != ESP_CODEC_DEV_OK) {
-        ESP_LOGE(TAG, "Cannot play beep");
-    }
+    lv_screen_load_anim(screen, LV_SCREEN_LOAD_ANIM_FADE_IN, SPLASH_FADE_MS, 0, true);
 }
 
 void app_main(void)
 {
-    s_main_task = xTaskGetCurrentTaskHandle();
     ESP_LOGI(TAG, "Mega Box firmware started");
     sys_info_log();
     ESP_ERROR_CHECK(usb_cdc_init(echo));
     ESP_ERROR_CHECK(board_init());
     ESP_ERROR_CHECK(ui_init());
 
+    TickType_t splash_start = xTaskGetTickCount();
     lvgl_port_lock(0);
-    show_test_screen();
+    splash_show(SPLASH_MS);
     lvgl_port_unlock();
 
     vTaskDelay(pdMS_TO_TICKS(200));
     ESP_ERROR_CHECK(board_display_set_backlight(true));
 
-    play_beep();
-    while (true) {
-        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
-        play_beep();
-    }
+    xTaskDelayUntil(&splash_start, pdMS_TO_TICKS(SPLASH_MS));
+    ESP_ERROR_CHECK_WITHOUT_ABORT(sound_play_startup());
+
+    lvgl_port_lock(0);
+    show_test_screen();
+    lvgl_port_unlock();
 }
