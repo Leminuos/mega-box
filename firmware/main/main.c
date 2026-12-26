@@ -1,50 +1,60 @@
-#include <stdlib.h>
-
-#include "esp_check.h"
 #include "esp_err.h"
-#include "esp_heap_caps.h"
-#include "esp_lcd_panel_io.h"
-#include "esp_lcd_panel_ops.h"
 #include "esp_log.h"
+#include "esp_lvgl_port.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "lvgl.h"
 
 #include "boards/board.h"
 #include "core/sys_info.h"
 #include "core/usb_cdc.h"
+#include "ui/ui.h"
 
-#define FILL_LINES 20   /**< Số dòng gửi mỗi lần */
+#define FPS_PERIOD_MS       2000   /**< Chu kỳ tính và hiện FPS */
 
 static const char *TAG = "main";
+
+static uint32_t s_frame_count;
 
 static void echo(const uint8_t *data, size_t len)
 {
     usb_cdc_write(data, len);
 }
 
-static esp_err_t display_fill(const board_display_t *display, uint16_t color)
+// Vẽ lại cả màn hình liên tục để đo FPS
+static void on_frame_done(lv_event_t *e)
 {
-    const size_t pixels = (size_t)display->width * FILL_LINES;
-    uint16_t *lines = heap_caps_malloc(pixels * sizeof(uint16_t), MALLOC_CAP_DMA);
-    ESP_RETURN_ON_FALSE(lines, ESP_ERR_NO_MEM, TAG, "Not enough RAM to fill screen");
+    s_frame_count++;
+    lv_obj_invalidate(lv_screen_active());
+}
 
-    // Màn hình nhận byte cao trước, ESP32-S3 lưu byte thấp trước
-    const uint16_t swapped = __builtin_bswap16(color);
-    for (size_t i = 0; i < pixels; i++) lines[i] = swapped;
+static void update_fps(lv_timer_t *timer)
+{
+    lv_obj_t *label = lv_timer_get_user_data(timer);
+    const unsigned fps_x10 = s_frame_count * 10000 / FPS_PERIOD_MS;   // Đơn vị 0.1 FPS
 
-    esp_err_t err = ESP_OK;
-    for (int y = 0; y < display->height && err == ESP_OK; y += FILL_LINES) {
-        int y_end = y + FILL_LINES;
-        if (y_end > display->height) {
-            y_end = display->height;
-        }
-        err = esp_lcd_panel_draw_bitmap(display->panel, 0, y, display->width, y_end, lines);
-    }
+    s_frame_count = 0;
+    lv_label_set_text_fmt(label, "%u.%u FPS", fps_x10 / 10, fps_x10 % 10);
+    ESP_LOGI(TAG, "FPS: %u.%u", fps_x10 / 10, fps_x10 % 10);
+}
 
-    esp_err_t wait_err = esp_lcd_panel_io_tx_param(display->io, -1, NULL, 0);
-    if (wait_err == ESP_OK) free(lines);
+static void show_title(void)
+{
+    lv_obj_t *screen = lv_screen_active();
+    lv_obj_set_style_bg_color(screen, lv_color_hex(0xF3F0E8), 0);
 
-    return err != ESP_OK ? err : wait_err;
+    lv_obj_t *title = lv_label_create(screen);
+    lv_label_set_text(title, "Mega Box");
+    lv_obj_set_style_text_font(title, &lv_font_montserrat_28, 0);
+    lv_obj_set_style_text_color(title, lv_color_hex(0xC2410C), 0);
+    lv_obj_center(title);
+
+    lv_obj_t *fps = lv_label_create(screen);
+    lv_label_set_text(fps, "-- FPS");
+    lv_obj_align(fps, LV_ALIGN_TOP_RIGHT, -8, 8);
+
+    lv_display_add_event_cb(lv_display_get_default(), on_frame_done, LV_EVENT_REFR_READY, NULL);
+    lv_timer_create(update_fps, FPS_PERIOD_MS, fps);
 }
 
 void app_main(void)
@@ -52,21 +62,13 @@ void app_main(void)
     ESP_LOGI(TAG, "Mega Box firmware started");
     sys_info_log();
     ESP_ERROR_CHECK(usb_cdc_init(echo));
-
-    const uint16_t colors[] = {
-        0xF800, // Đỏ
-        0x07E0, // Xanh lá
-        0x001F  // Xanh dương
-    };
-
     ESP_ERROR_CHECK(board_init());
-    const board_display_t *display = board_get_display();
+    ESP_ERROR_CHECK(ui_init());
 
-    ESP_ERROR_CHECK(display_fill(display, colors[0]));
+    lvgl_port_lock(0);
+    show_title();
+    lvgl_port_unlock();
+
+    vTaskDelay(pdMS_TO_TICKS(200));
     ESP_ERROR_CHECK(board_display_set_backlight(true));
-
-    for (size_t i = 0;; i = (i + 1) % 3) {
-        ESP_ERROR_CHECK(display_fill(display, colors[i]));
-        vTaskDelay(pdMS_TO_TICKS(2000));
-    }
 }

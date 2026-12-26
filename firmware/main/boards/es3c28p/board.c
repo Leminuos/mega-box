@@ -19,7 +19,14 @@
 
 static const char *TAG = "board";
 
-static board_display_t s_display;
+// Dùng nằm ngang nên đổi trục, chiều dài và chiều rộng đổi chỗ
+static board_display_t s_display = {
+    .width = BOARD_LCD_V_RES,
+    .height = BOARD_LCD_H_RES,
+    .swap_xy = true,
+    .mirror_x = true,
+    .mirror_y = false,
+};
 
 // Thông số nguồn và gamma của hãng cho đúng tấm màn này, bộ mặc định của driver để lại bóng mờ.
 // Nguồn: https://www.lcdwiki.com/res/ES3C28P/ILI9341V_Init.txt
@@ -102,8 +109,8 @@ static esp_err_t init_panel(esp_lcd_panel_io_handle_t io, esp_lcd_panel_handle_t
     // Tấm IPS này hiện màu ngược nếu không bật đảo màu
     ESP_RETURN_ON_ERROR(esp_lcd_panel_invert_color(panel, true), TAG, "Cannot invert colors");
 
-    ESP_RETURN_ON_ERROR(esp_lcd_panel_swap_xy(panel, true), TAG, "Cannot swap axes");
-    ESP_RETURN_ON_ERROR(esp_lcd_panel_mirror(panel, true, false), TAG, "Cannot mirror");
+    ESP_RETURN_ON_ERROR(esp_lcd_panel_swap_xy(panel, s_display.swap_xy), TAG, "Cannot swap axes");
+    ESP_RETURN_ON_ERROR(esp_lcd_panel_mirror(panel, s_display.mirror_x, s_display.mirror_y), TAG, "Cannot mirror");
     ESP_RETURN_ON_ERROR(esp_lcd_panel_disp_on_off(panel, true), TAG, "Cannot turn display on");
 
     *out_panel = panel;
@@ -115,10 +122,6 @@ static esp_err_t init_display(void)
     ESP_RETURN_ON_ERROR(init_backlight_pin(), TAG, "Backlight init failed");
     ESP_RETURN_ON_ERROR(init_panel_io(&s_display.io), TAG, "Panel IO init failed");
     ESP_RETURN_ON_ERROR(init_panel(s_display.io, &s_display.panel), TAG, "Panel setup failed");
-
-    // Dùng nằm ngang nên chiều dài và chiều rộng đổi chỗ
-    s_display.width = BOARD_LCD_V_RES;
-    s_display.height = BOARD_LCD_H_RES;
 
     ESP_LOGI(TAG, "Display ready: ILI9341 %ux%u, SPI %d MHz", s_display.width, s_display.height, LCD_PIXEL_CLOCK_HZ / 1000000);
     return ESP_OK;

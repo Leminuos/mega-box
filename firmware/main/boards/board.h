@@ -14,6 +14,9 @@ typedef struct {
     esp_lcd_panel_io_handle_t io;   /**< Đường truyền SPI của màn hình */
     uint16_t width;                 /**< Chiều ngang, pixel */
     uint16_t height;                /**< Chiều dọc, pixel */
+    bool swap_xy;                   /**< Đang đổi trục X và Y */
+    bool mirror_x;                  /**< Đang lật ngang */
+    bool mirror_y;                  /**< Đang lật dọc */
 } board_display_t;
 
 /**
