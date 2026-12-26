@@ -1,11 +1,13 @@
 #include "boards/board.h"
 
 #include "driver/gpio.h"
+#include "driver/i2c_master.h"
 #include "driver/spi_master.h"
 #include "esp_check.h"
 #include "esp_lcd_ili9341.h"
 #include "esp_lcd_panel_io.h"
 #include "esp_lcd_panel_ops.h"
+#include "esp_lcd_touch_ft5x06.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -17,9 +19,10 @@
 #define LCD_TRANS_QUEUE_DEPTH   10
 #define LCD_RESET_WAIT_MS       120   /**< ILI9341 cần 120 ms từ lúc reset đến lệnh thoát chế độ ngủ */
 
+#define I2C_CLOCK_HZ            (400 * 1000)   /**< Tần số I2C */
+
 static const char *TAG = "board";
 
-// Dùng nằm ngang nên đổi trục, chiều dài và chiều rộng đổi chỗ
 static board_display_t s_display = {
     .width = BOARD_LCD_V_RES,
     .height = BOARD_LCD_H_RES,
@@ -27,6 +30,9 @@ static board_display_t s_display = {
     .mirror_x = true,
     .mirror_y = false,
 };
+
+static i2c_master_bus_handle_t s_i2c_bus;
+static esp_lcd_touch_handle_t s_touch;
 
 // Thông số nguồn và gamma của hãng cho đúng tấm màn này, bộ mặc định của driver để lại bóng mờ.
 // Nguồn: https://www.lcdwiki.com/res/ES3C28P/ILI9341V_Init.txt
@@ -127,15 +133,62 @@ static esp_err_t init_display(void)
     return ESP_OK;
 }
 
+static esp_err_t init_i2c(void)
+{
+    const i2c_master_bus_config_t config = {
+        .i2c_port = I2C_NUM_0,
+        .sda_io_num = BOARD_I2C_PIN_SDA,
+        .scl_io_num = BOARD_I2C_PIN_SCL,
+        .clk_source = I2C_CLK_SRC_DEFAULT,
+        .glitch_ignore_cnt = 7,
+        .flags.enable_internal_pullup = true,
+    };
+    return i2c_new_master_bus(&config, &s_i2c_bus);
+}
+
+static esp_err_t init_touch(void)
+{
+    esp_lcd_panel_io_i2c_config_t io_config = ESP_LCD_TOUCH_IO_I2C_FT5x06_CONFIG();
+    io_config.dev_addr = BOARD_TOUCH_I2C_ADDR;
+    io_config.scl_speed_hz = I2C_CLOCK_HZ;
+
+    esp_lcd_panel_io_handle_t io;
+    ESP_RETURN_ON_ERROR(esp_lcd_new_panel_io_i2c(s_i2c_bus, &io_config, &io), TAG, "Touch IO init failed");
+
+    const esp_lcd_touch_config_t config = {
+        .x_max = BOARD_LCD_H_RES,
+        .y_max = BOARD_LCD_V_RES,
+        .rst_gpio_num = BOARD_TOUCH_PIN_RST,
+        .int_gpio_num = GPIO_NUM_NC,   // Đọc định kỳ: driver chỉ báo ngắt lúc chạm, không báo lúc nhấc tay
+        .levels.reset = 0,
+        .flags = {
+            .swap_xy = s_display.swap_xy,
+            .mirror_x = s_display.mirror_x,
+            .mirror_y = s_display.mirror_y,
+        },
+    };
+    ESP_RETURN_ON_ERROR(esp_lcd_touch_new_i2c_ft5x06(io, &config, &s_touch), TAG, "FT6336G not responding");
+
+    ESP_LOGI(TAG, "Touch ready: FT6336G");
+    return ESP_OK;
+}
+
 esp_err_t board_init(void)
 {
     ESP_RETURN_ON_ERROR(init_display(), TAG, "Display init failed");
+    ESP_RETURN_ON_ERROR(init_i2c(), TAG, "I2C init failed");
+    ESP_RETURN_ON_ERROR(init_touch(), TAG, "Touch init failed");
     return ESP_OK;
 }
 
 const board_display_t *board_get_display(void)
 {
     return &s_display;
+}
+
+esp_lcd_touch_handle_t board_get_touch(void)
+{
+    return s_touch;
 }
 
 esp_err_t board_display_set_backlight(bool on)

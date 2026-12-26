@@ -5,7 +5,7 @@
 
 #include "boards/board.h"
 
-#define LVGL_BUFFER_LINES   40     /**< Số dòng LVGL vẽ mỗi lần, bằng một lần gửi SPI */
+#define LVGL_BUFFER_LINES   40     /**< Số dòng LVGL vẽ mỗi lần */
 
 static const char *TAG = "ui";
 
@@ -33,6 +33,13 @@ esp_err_t ui_init(void)
             .swap_bytes = true,   // Màn hình nhận byte cao trước
         },
     };
-    ESP_RETURN_ON_FALSE(lvgl_port_add_disp(&disp_config), ESP_FAIL, TAG, "Cannot add display to LVGL");
+    lv_display_t *disp = lvgl_port_add_disp(&disp_config);
+    ESP_RETURN_ON_FALSE(disp, ESP_FAIL, TAG, "Cannot add display to LVGL");
+
+    const lvgl_port_touch_cfg_t touch_config = {
+        .disp = disp,
+        .handle = board_get_touch(),
+    };
+    ESP_RETURN_ON_FALSE(lvgl_port_add_touch(&touch_config), ESP_FAIL, TAG, "Cannot add touch to LVGL");
     return ESP_OK;
 }

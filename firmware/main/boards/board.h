@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 #include "esp_err.h"
+#include "esp_lcd_touch.h"
 #include "esp_lcd_types.h"
 
 /**
@@ -26,7 +27,7 @@ typedef struct {
  *
  * @return
  *      - ESP_OK: khởi động thành công
- *      - Mã lỗi khác: từ driver GPIO, SPI hoặc LCD
+ *      - Mã lỗi khác: từ driver GPIO, SPI, I2C, LCD hoặc cảm ứng
  */
 esp_err_t board_init(void);
 
@@ -36,6 +37,13 @@ esp_err_t board_init(void);
  * @return Handle và kích thước màn hình, chỉ dùng được sau khi board_init() thành công
  */
 const board_display_t *board_get_display(void);
+
+/**
+ * @brief Lấy cảm ứng của board, tọa độ đã khớp với chiều màn hình.
+ *
+ * @return Handle cảm ứng, chỉ dùng được sau khi board_init() thành công
+ */
+esp_lcd_touch_handle_t board_get_touch(void);
 
 /**
  * @brief Bật hoặc tắt đèn backlight.
