@@ -58,6 +58,17 @@ esp_lcd_touch_handle_t board_get_touch(void);
 esp_codec_dev_handle_t board_get_speaker(void);
 
 /**
+ * @brief Đo điện áp pin, lấy trung bình nhiều mẫu.
+ *
+ * @param[out] out_mv  Điện áp pin, mV
+ *
+ * @return
+ *      - ESP_OK: đo thành công
+ *      - Mã lỗi khác: từ driver ADC
+ */
+esp_err_t board_read_battery_mv(int *out_mv);
+
+/**
  * @brief Bật hoặc tắt đèn backlight.
  *
  * @note Gọi sau board_init().

@@ -4,6 +4,9 @@
 #include "driver/i2c_master.h"
 #include "driver/i2s_std.h"
 #include "driver/spi_master.h"
+#include "esp_adc/adc_cali.h"
+#include "esp_adc/adc_cali_scheme.h"
+#include "esp_adc/adc_oneshot.h"
 #include "esp_check.h"
 #include "esp_codec_dev_defaults.h"
 #include "esp_lcd_ili9341.h"
@@ -26,6 +29,9 @@
 #define SPEAKER_VOLUME          70    /**< Âm lượng mặc định, 0 đến 100 */
 #define CODEC_SETTLE_MS         100   /**< Chờ codec ổn định trước khi bật ampli */
 
+#define BATTERY_ADC_ATTEN       ADC_ATTEN_DB_12
+#define BATTERY_SAMPLES         32    /**< Số mẫu lấy trung bình để giảm nhiễu ADC */
+
 static const char *TAG = "board";
 
 static board_display_t s_display = {
@@ -39,6 +45,9 @@ static board_display_t s_display = {
 static i2c_master_bus_handle_t s_i2c_bus;
 static esp_lcd_touch_handle_t s_touch;
 static esp_codec_dev_handle_t s_speaker;
+static adc_oneshot_unit_handle_t s_battery_adc;
+static adc_channel_t s_battery_channel;
+static adc_cali_handle_t s_battery_cali;
 
 // Thông số nguồn và gamma của hãng cho đúng tấm màn này, bộ mặc định của driver để lại bóng mờ.
 // Nguồn: https://www.lcdwiki.com/res/ES3C28P/ILI9341V_Init.txt
@@ -264,6 +273,34 @@ static esp_err_t init_speaker(void)
     return ESP_OK;
 }
 
+static esp_err_t init_battery(void)
+{
+    adc_unit_t unit;
+    ESP_RETURN_ON_ERROR(adc_oneshot_io_to_channel(BOARD_BAT_PIN_ADC, &unit, &s_battery_channel), TAG, "Battery pin has no ADC");
+
+    const adc_oneshot_unit_init_cfg_t unit_config = {
+        .unit_id = unit,
+    };
+    ESP_RETURN_ON_ERROR(adc_oneshot_new_unit(&unit_config, &s_battery_adc), TAG, "Cannot create ADC unit");
+
+    const adc_oneshot_chan_cfg_t channel_config = {
+        .atten = BATTERY_ADC_ATTEN,
+        .bitwidth = ADC_BITWIDTH_DEFAULT,
+    };
+    ESP_RETURN_ON_ERROR(adc_oneshot_config_channel(s_battery_adc, s_battery_channel, &channel_config), TAG, "Cannot configure ADC channel");
+
+    const adc_cali_curve_fitting_config_t cali_config = {
+        .unit_id = unit,
+        .chan = s_battery_channel,
+        .atten = BATTERY_ADC_ATTEN,
+        .bitwidth = ADC_BITWIDTH_DEFAULT,
+    };
+    ESP_RETURN_ON_ERROR(adc_cali_create_scheme_curve_fitting(&cali_config, &s_battery_cali), TAG, "Cannot calibrate ADC");
+
+    ESP_LOGI(TAG, "Battery ADC ready");
+    return ESP_OK;
+}
+
 esp_err_t board_init(void)
 {
     // Tắt ampli trước để loa im trong lúc khởi động các phần khác
@@ -272,6 +309,7 @@ esp_err_t board_init(void)
     ESP_RETURN_ON_ERROR(init_i2c(), TAG, "I2C init failed");
     ESP_RETURN_ON_ERROR(init_touch(), TAG, "Touch init failed");
     ESP_RETURN_ON_ERROR(init_speaker(), TAG, "Speaker init failed");
+    ESP_RETURN_ON_ERROR(init_battery(), TAG, "Battery init failed");
     return ESP_OK;
 }
 
@@ -288,6 +326,19 @@ esp_lcd_touch_handle_t board_get_touch(void)
 esp_codec_dev_handle_t board_get_speaker(void)
 {
     return s_speaker;
+}
+
+esp_err_t board_read_battery_mv(int *out_mv)
+{
+    int sum_mv = 0;
+
+    for (int i = 0; i < BATTERY_SAMPLES; i++) {
+        int mv;
+        ESP_RETURN_ON_ERROR(adc_oneshot_get_calibrated_result(s_battery_adc, s_battery_cali, s_battery_channel, &mv), TAG, "Battery ADC read failed");
+        sum_mv += mv;
+    }
+    *out_mv = sum_mv / BATTERY_SAMPLES * BOARD_BAT_DIVIDER;
+    return ESP_OK;
 }
 
 esp_err_t board_display_set_backlight(bool on)

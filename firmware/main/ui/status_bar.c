@@ -8,6 +8,9 @@
 
 #define BATTERY_FILL_MAX    12   /**< Bề rộng phần ruột khi pin đầy, pixel */
 
+static lv_obj_t *s_battery_fill;
+static lv_obj_t *s_battery_label;
+
 static lv_obj_t *create_box(lv_obj_t *parent, int32_t width, int32_t height)
 {
     lv_obj_t *box = lv_obj_create(parent);
@@ -57,7 +60,7 @@ static void create_bell(lv_obj_t *parent)
     lv_obj_set_style_outline_color(dot, THEME_COLOR_BG, 0);
 }
 
-static void create_battery(lv_obj_t *parent, int32_t percent)
+static void create_battery(lv_obj_t *parent)
 {
     lv_obj_t *battery = create_box(parent, 18, 10);
 
@@ -66,10 +69,13 @@ static void create_battery(lv_obj_t *parent, int32_t percent)
     lv_obj_set_style_border_width(body, 1, 0);
     lv_obj_set_style_border_color(body, THEME_COLOR_TEXT_DIM, 0);
     lv_obj_set_style_pad_all(body, 1, 0);
-    create_filled_box(body, BATTERY_FILL_MAX * percent / 100, LV_PCT(100), 0, THEME_COLOR_TEXT_DIM);
+    s_battery_fill = create_filled_box(body, 0, LV_PCT(100), 0, THEME_COLOR_TEXT_DIM);
 
     lv_obj_t *tip = create_filled_box(battery, 1, 4, 0, THEME_COLOR_TEXT_DIM);
     lv_obj_align(tip, LV_ALIGN_RIGHT_MID, 0, 0);
+
+    s_battery_label = lv_label_create(parent);
+    lv_label_set_text(s_battery_label, "--%");
 }
 
 void status_bar_create(void)
@@ -90,6 +96,12 @@ void status_bar_create(void)
 
     lv_obj_t *right = create_row(bar, LV_ALIGN_RIGHT_MID, 5);
     create_icon(right, &icon_wifi);
-    create_battery(right, 86);
-    lv_label_set_text_fmt(lv_label_create(right), "%d%%", 86);
+    create_battery(right);
+}
+
+void status_bar_set_battery(int percent)
+{
+    // Làm tròn lên để pin yếu vẫn còn thấy một vạch
+    lv_obj_set_width(s_battery_fill, (BATTERY_FILL_MAX * percent + 99) / 100);
+    lv_label_set_text_fmt(s_battery_label, "%d%%", percent);
 }

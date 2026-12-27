@@ -1,6 +1,7 @@
 set(SOURCES
     "main.c"
     "boards/es3c28p/board.c"
+    "core/battery.c"
     "core/sound.c"
     "core/sys_info.c"
     "core/usb_cdc.c"

@@ -21,4 +21,5 @@
 | Âm thanh | Codec ES8311 và khuếch đại SC8002B |
 | Micro | MEMS analog LMA2718B381 -> MIC1P/N của ES8311 |
 | USB | Type-C nối thẳng vào USB native của chip, không có chip chuyển USB-UART |
+| Pin | Đo qua GPIO9 (ADC1) |
 | Sạc | TP4054, dòng sạc thực tế khoảng 290 mA. Chân CHRG chỉ nối LED, không vào GPIO |

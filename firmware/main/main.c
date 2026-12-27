@@ -6,6 +6,7 @@
 #include "lvgl.h"
 
 #include "boards/board.h"
+#include "core/battery.h"
 #include "core/sound.h"
 #include "core/sys_info.h"
 #include "core/usb_cdc.h"
@@ -16,6 +17,8 @@
 
 #define SPLASH_MS           2500   /**< Thời gian hiện màn chào */
 #define SPLASH_FADE_MS      300    /**< Thời gian chuyển từ màn chào sang màn chính */
+
+#define BATTERY_PERIOD_MS   5000   /**< Chu kỳ đọc pin */
 
 #define FPS_PERIOD_MS       2000   /**< Chu kỳ tính và hiện FPS */
 #define DOT_SIZE            20     /**< Đường kính chấm, pixel */
@@ -81,6 +84,16 @@ static void show_test_screen(void)
     lv_screen_load_anim(screen, LV_SCREEN_LOAD_ANIM_FADE_IN, SPLASH_FADE_MS, 0, true);
 }
 
+static void update_battery(void)
+{
+    int percent;
+
+    if (battery_read_percent(&percent) != ESP_OK) return;
+    lvgl_port_lock(0);
+    status_bar_set_battery(percent);
+    lvgl_port_unlock();
+}
+
 void app_main(void)
 {
     ESP_LOGI(TAG, "Mega Box firmware started");
@@ -104,4 +117,9 @@ void app_main(void)
     show_test_screen();
     status_bar_create();
     lvgl_port_unlock();
+
+    while (true) {
+        update_battery();
+        vTaskDelay(pdMS_TO_TICKS(BATTERY_PERIOD_MS));
+    }
 }
