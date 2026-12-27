@@ -3,6 +3,7 @@
 #include "driver/gpio.h"
 #include "driver/i2c_master.h"
 #include "driver/i2s_std.h"
+#include "driver/ledc.h"
 #include "driver/spi_master.h"
 #include "esp_adc/adc_cali.h"
 #include "esp_adc/adc_cali_scheme.h"
@@ -23,6 +24,12 @@
 #define LCD_MAX_TRANSFER_BYTES  (BOARD_LCD_V_RES * 40 * sizeof(uint16_t))   /**< Một lần DMA gửi 40 dòng ngang */
 #define LCD_TRANS_QUEUE_DEPTH   10
 #define LCD_RESET_WAIT_MS       120   /**< ILI9341 cần 120 ms từ lúc reset đến lệnh thoát chế độ ngủ */
+
+#define BACKLIGHT_TIMER         LEDC_TIMER_0
+#define BACKLIGHT_CHANNEL       LEDC_CHANNEL_0
+#define BACKLIGHT_PWM_HZ        (20 * 1000)   /**< Tần số PWM */
+#define BACKLIGHT_DUTY_MIN      50   /**< Duty ở độ sáng 0%, khoảng 5%, màn mờ nhưng vẫn đọc được */
+#define BACKLIGHT_DUTY_MAX      ((1 << 10) - 1)   /**< Duty khi sáng nhất, theo độ phân giải 10 bit */
 
 #define I2C_CLOCK_HZ            (400 * 1000)   /**< Tần số I2C */
 
@@ -75,15 +82,26 @@ static const ili9341_lcd_init_cmd_t s_init_cmds[] = {
                        0x4D, 0x07, 0x10, 0x0C, 0x32, 0x34, 0x0F}, 15, 0},
 };
 
-static esp_err_t init_backlight_pin(void)
+static esp_err_t init_backlight(void)
 {
-    const gpio_config_t config = {
-        .pin_bit_mask = 1ULL << BOARD_LCD_PIN_BL,
-        .mode = GPIO_MODE_OUTPUT,
+    const ledc_timer_config_t timer_config = {
+        .speed_mode = LEDC_LOW_SPEED_MODE,
+        .timer_num = BACKLIGHT_TIMER,
+        .duty_resolution = LEDC_TIMER_10_BIT,
+        .freq_hz = BACKLIGHT_PWM_HZ,
+        .clk_cfg = LEDC_AUTO_CLK,
+    };
+    const ledc_channel_config_t channel_config = {
+        .gpio_num = BOARD_LCD_PIN_BL,
+        .speed_mode = LEDC_LOW_SPEED_MODE,
+        .channel = BACKLIGHT_CHANNEL,
+        .timer_sel = BACKLIGHT_TIMER,
+        .duty = 0,
+        .flags.output_invert = !BOARD_LCD_BL_ON_LEVEL,
     };
 
-    ESP_RETURN_ON_ERROR(board_display_set_backlight(false), TAG, "Cannot turn backlight off");
-    return gpio_config(&config);
+    ESP_RETURN_ON_ERROR(ledc_timer_config(&timer_config), TAG, "Cannot configure backlight timer");
+    return ledc_channel_config(&channel_config);
 }
 
 static esp_err_t init_panel_io(esp_lcd_panel_io_handle_t *out_io)
@@ -142,7 +160,7 @@ static esp_err_t init_panel(esp_lcd_panel_io_handle_t io, esp_lcd_panel_handle_t
 
 static esp_err_t init_display(void)
 {
-    ESP_RETURN_ON_ERROR(init_backlight_pin(), TAG, "Backlight init failed");
+    ESP_RETURN_ON_ERROR(init_backlight(), TAG, "Backlight init failed");
     ESP_RETURN_ON_ERROR(init_panel_io(&s_display.io), TAG, "Panel IO init failed");
     ESP_RETURN_ON_ERROR(init_panel(s_display.io, &s_display.panel), TAG, "Panel setup failed");
 
@@ -346,7 +364,10 @@ esp_err_t board_read_battery_mv(int *out_mv)
     return ESP_OK;
 }
 
-esp_err_t board_display_set_backlight(bool on)
+esp_err_t board_display_set_brightness(uint8_t percent)
 {
-    return gpio_set_level(BOARD_LCD_PIN_BL, on ? BOARD_LCD_BL_ON_LEVEL : !BOARD_LCD_BL_ON_LEVEL);
+    const uint32_t duty = BACKLIGHT_DUTY_MIN + (BACKLIGHT_DUTY_MAX - BACKLIGHT_DUTY_MIN) * percent / 100;
+
+    ESP_RETURN_ON_ERROR(ledc_set_duty(LEDC_LOW_SPEED_MODE, BACKLIGHT_CHANNEL, duty), TAG, "Cannot set brightness");
+    return ledc_update_duty(LEDC_LOW_SPEED_MODE, BACKLIGHT_CHANNEL);
 }

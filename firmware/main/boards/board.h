@@ -69,14 +69,14 @@ esp_codec_dev_handle_t board_get_speaker(void);
 esp_err_t board_read_battery_mv(int *out_mv);
 
 /**
- * @brief Bật hoặc tắt đèn backlight.
+ * @brief Đặt độ sáng backlight.
  *
  * @note Gọi sau board_init().
  *
- * @param[in] on  true: bật, false: tắt
+ * @param[in] percent  Độ sáng, 0 (mờ nhất, không tắt) đến 100
  *
  * @return
  *      - ESP_OK: thành công
- *      - Mã lỗi khác: từ driver GPIO
+ *      - Mã lỗi khác: từ driver LEDC
  */
-esp_err_t board_display_set_backlight(bool on);
+esp_err_t board_display_set_brightness(uint8_t percent);
