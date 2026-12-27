@@ -7,6 +7,7 @@ lv_obj_t *key_create(lv_obj_t *parent, bool primary, int32_t width, int32_t heig
     lv_obj_t *key = lv_obj_create(parent);
     lv_obj_remove_style_all(key);
     lv_obj_remove_flag(key, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(key, LV_OBJ_FLAG_PRESS_LOCK);   // Trượt tay ra khỏi nút thì không tính là bấm
     lv_obj_set_size(key, width, height);
     lv_obj_set_style_radius(key, primary ? 12 : 14, 0);
     lv_obj_set_style_bg_opa(key, LV_OPA_COVER, 0);
