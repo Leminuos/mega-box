@@ -8,6 +8,9 @@ CONFIG_SPIRAM=y
 CONFIG_SPIRAM_MODE_OCT=y
 CONFIG_SPIRAM_SPEED_80M=y
 
+# Chạy code và đọc font, icon từ PSRAM, nhanh hơn flash
+CONFIG_SPIRAM_XIP_FROM_PSRAM=y
+
 # Nếu không tìm thấy PSRAM thì vẫn khởi động để in được lỗi ra log.
 CONFIG_SPIRAM_IGNORE_NOTFOUND=y
 
