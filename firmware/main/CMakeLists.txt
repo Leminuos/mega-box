@@ -6,10 +6,12 @@ set(SOURCES
     "core/sys_info.c"
     "core/usb_cdc.c"
     "ui/dock.c"
+    "ui/key.c"
     "ui/screens.c"
     "ui/splash.c"
     "ui/status_bar.c"
     "ui/ui.c"
+    "ui/weather_card.c"
 )
 
 file(GLOB ICON_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/ui/icons/icon_*.c)

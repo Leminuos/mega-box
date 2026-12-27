@@ -10,6 +10,13 @@
  */
 
 /**
+ * @brief Tạo màn base để thêm nội dung vào.
+ *
+ * @return Màn vừa tạo, chưa được mở
+ */
+lv_obj_t *screen_create_base(void);
+
+/**
  * @brief Tạo màn trống có tên ở giữa, dùng cho màn chưa có nội dung.
  *
  * @param[in] name  Tên hiện giữa màn
@@ -66,3 +73,10 @@ lv_obj_t *screen_all_modes_create(void);
  * @return Màn vừa tạo, chưa được mở
  */
 lv_obj_t *screen_settings_create(void);
+
+/**
+ * @brief Tạo màn Thông báo.
+ *
+ * @return Màn vừa tạo, chưa được mở
+ */
+lv_obj_t *screen_notifications_create(void);

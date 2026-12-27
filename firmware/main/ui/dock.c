@@ -102,6 +102,7 @@ static void dock_open(void)
 
 static void dock_close(void)
 {
+    if (!s_is_open) return;
     s_is_open = false;
     lv_timer_pause(s_idle_timer);
     slide_bar(HIDDEN_Y, on_slide_out_done);

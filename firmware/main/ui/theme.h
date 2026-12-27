@@ -15,6 +15,10 @@
 #define THEME_COLOR_TEXT_DIM    lv_color_hex(0x5E594F)   /**< Chữ phụ */
 #define THEME_COLOR_TEXT_FAINT  lv_color_hex(0x8A8377)   /**< Chữ ít quan trọng */
 #define THEME_COLOR_ACCENT      lv_color_hex(0xC2410C)   /**< Màu nhấn */
+#define THEME_COLOR_ACCENT_DARK lv_color_hex(0x9A3409)   /**< Cạnh dưới và nền khi nhấn của nút màu nhấn */
 #define THEME_COLOR_ACCENT_SOFT lv_color_hex(0xFBE3D3)   /**< Nền nhạt của mục đang chọn */
 #define THEME_COLOR_TRACK       lv_color_hex(0xE4DED1)   /**< Nền thanh tiến độ */
 #define THEME_COLOR_HANDLE      lv_color_hex(0xD9D0BF)   /**< Vạch gợi ý vuốt */
+#define THEME_COLOR_KEY_EDGE    lv_color_hex(0xDDD3C1)   /**< Cạnh dưới của nút nổi */
+#define THEME_COLOR_KEY_PRESSED lv_color_hex(0xF7F3EC)   /**< Nền nút nổi khi nhấn */
+#define THEME_COLOR_KEY_SHADOW  lv_color_hex(0x503C1E)   /**< Bóng đổ của nút nổi */

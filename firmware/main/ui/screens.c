@@ -26,15 +26,22 @@ static const screen_info_t s_screens[SCREEN_COUNT] = {
     [SCREEN_FOCUS] = {"Tập trung", screen_focus_create},
     [SCREEN_ALL_MODES] = {"Tất cả chế độ", screen_all_modes_create},
     [SCREEN_SETTINGS] = {"Cài đặt", screen_settings_create},
+    [SCREEN_NOTIFICATIONS] = {"Thông báo", screen_notifications_create},
 };
 
 static screen_id_t s_current = SCREEN_HOME;
 
-lv_obj_t *screen_create_blank(const char *name)
+lv_obj_t *screen_create_base(void)
 {
     lv_obj_t *screen = lv_obj_create(NULL);
     lv_obj_set_style_bg_color(screen, THEME_COLOR_BG, 0);
     lv_obj_remove_flag(screen, LV_OBJ_FLAG_SCROLLABLE);
+    return screen;
+}
+
+lv_obj_t *screen_create_blank(const char *name)
+{
+    lv_obj_t *screen = screen_create_base();
 
     lv_obj_t *label = lv_label_create(screen);
     lv_label_set_text(label, name);

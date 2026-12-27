@@ -3,17 +3,18 @@
 #include <stdint.h>
 
 /**
- * @brief Các màn mở được từ dock
+ * @brief Các màn của box
  */
 typedef enum {
-    SCREEN_HOME,       /**< Trang chính */
-    SCREEN_MONITOR,    /**< Theo dõi PC */
-    SCREEN_MACRO,      /**< Phím macro */
-    SCREEN_MEDIA,      /**< Điều khiển nhạc */
-    SCREEN_FOCUS,      /**< Tập trung */
-    SCREEN_ALL_MODES,  /**< Tất cả chế độ */
-    SCREEN_SETTINGS,   /**< Cài đặt */
-    SCREEN_COUNT,      /**< Số màn */
+    SCREEN_HOME,                /**< Trang chính */
+    SCREEN_MONITOR,             /**< Theo dõi PC */
+    SCREEN_MACRO,               /**< Phím macro */
+    SCREEN_MEDIA,               /**< Điều khiển nhạc */
+    SCREEN_FOCUS,               /**< Tập trung */
+    SCREEN_ALL_MODES,           /**< Tất cả chế độ */
+    SCREEN_SETTINGS,            /**< Cài đặt */
+    SCREEN_NOTIFICATIONS,       /**< Thông báo */
+    SCREEN_COUNT,               /**< Số màn */
 } screen_id_t;
 
 /**
