@@ -1,0 +1,91 @@
+"""Sinh file .c và fonts.h trong main/ui/fonts từ file TTF.
+
+Cần Node.js và: pip install -r tools\\assets\\requirements.txt
+Chạy trong firmware/ sau khi đổi font hoặc bảng FONTS, trước khi build:
+
+    python tools\\assets\\gen_fonts.py
+"""
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from fontTools.ttLib import TTFont
+from fontTools.varLib.instancer import instantiateVariableFont
+
+FONT_DIR = Path(__file__).resolve().parents[2] / "main" / "ui" / "fonts"
+LV_FONT_CONV = "lv_font_conv@1.5.3"
+
+ASCII = "0x20-0x7E"
+VIETNAMESE = (
+    "0xB0,0xB7,0xC0-0xC3,0xC8-0xCA,0xCC-0xCD,0xD2-0xD5,0xD9-0xDA,0xDD,"
+    "0xE0-0xE3,0xE8-0xEA,0xEC-0xED,0xF2-0xF5,0xF9-0xFA,0xFD,"
+    "0x102-0x103,0x110-0x111,0x128-0x129,0x168-0x169,0x1A0-0x1A1,0x1AF-0x1B0,"
+    "0x1EA0-0x1EF9,0x2026"
+)
+
+# (tên, file TTF, độ đậm, cỡ chữ pixel, ký tự, ghi chú trong fonts.h)
+FONTS = [
+    ("manrope_12_bold", "Manrope.ttf", 700, 12, f"{ASCII},{VIETNAMESE}", "Có đủ dấu tiếng Việt"),
+    ("manrope_26_extrabold", "Manrope.ttf", 800, 26, ASCII, "Chỉ có chữ không dấu"),
+]
+
+HEADER = """#pragma once
+
+#include "lvgl.h"
+
+/**
+ * @file
+ * @brief Font Manrope lấy từ https://github.com/google/fonts/tree/main/ofl/manrope, giấy phép OFL.
+ */
+
+{declarations}
+"""
+
+
+def write_if_changed(path, text):
+    """Giữ nguyên file không đổi để lần build sau không phải biên dịch lại."""
+    if path.exists() and path.read_text(encoding="utf-8") == text:
+        return
+    path.write_text(text, encoding="utf-8", newline="\n")
+    print(f"updated {path.name}")
+
+
+def run_npx(work_dir, *args):
+    npx = shutil.which("npx")
+    if npx is None:
+        sys.exit("npx not found, install Node.js first")
+    result = subprocess.run([npx, "--yes", *args], cwd=work_dir, capture_output=True, text=True, encoding="utf-8")
+    if result.returncode != 0:
+        sys.exit(f"{args[0]} failed:\n{result.stdout}{result.stderr}")
+
+
+def generate_font(work_dir, name, ttf, weight, size, ranges):
+    font = TTFont(FONT_DIR / ttf)
+    if "fvar" in font:   # lv_font_conv không chọn được độ đậm của variable font
+        font = instantiateVariableFont(font, {"wght": weight})
+    font.save(work_dir / f"{name}.ttf")
+
+    run_npx(work_dir, LV_FONT_CONV, "--font", f"{name}.ttf", "--range", ranges, "--size", str(size),
+            "--bpp", "4", "--format", "lvgl", "--no-compress", "--force-fast-kern-format",
+            "--lv-include", "lvgl.h", "-o", f"{name}.c")
+    source = (work_dir / f"{name}.c").read_text(encoding="utf-8")
+    source = source[source.index("#ifdef"):]   # Bỏ khối ghi tham số ở đầu, đã có trong bảng FONTS
+    write_if_changed(FONT_DIR / f"{name}.c", source)
+
+
+def main():
+    with tempfile.TemporaryDirectory() as temp:
+        for name, ttf, weight, size, ranges, _ in FONTS:
+            generate_font(Path(temp), name, ttf, weight, size, ranges)
+
+    macros = [f"LV_FONT_DECLARE({font[0]})" for font in FONTS]
+    width = max(map(len, macros))
+    declarations = [f"{macro:<{width}}   /**< {font[5]} */" for macro, font in zip(macros, FONTS)]
+    write_if_changed(FONT_DIR / "fonts.h", HEADER.format(declarations="\n".join(declarations)))
+    print(f"done: {len(FONTS)} fonts")
+
+
+if __name__ == "__main__":
+    main()
