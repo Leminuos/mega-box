@@ -11,11 +11,9 @@
 #include "core/sys_info.h"
 #include "core/usb_cdc.h"
 #include "ui/dock.h"
-#include "ui/fonts/fonts.h"
 #include "ui/screens.h"
 #include "ui/splash.h"
 #include "ui/status_bar.h"
-#include "ui/theme.h"
 #include "ui/ui.h"
 
 #define SPLASH_MS           2500   /**< Thời gian hiện màn chào */
@@ -28,26 +26,6 @@ static const char *TAG = "main";
 static void echo(const uint8_t *data, size_t len)
 {
     usb_cdc_write(data, len);
-}
-
-static void on_dock_button(lv_event_t *e)
-{
-    dock_open();
-}
-
-// Nút tạm để thử dock, bỏ khi mở được bằng cách vuốt
-static void show_dock_button(void)
-{
-    lv_obj_t *button = lv_button_create(lv_layer_top());
-    lv_obj_set_size(button, 96, 44);
-    lv_obj_align(button, LV_ALIGN_BOTTOM_MID, 0, -12);
-    lv_obj_set_style_bg_color(button, THEME_COLOR_ACCENT, 0);
-    lv_obj_add_event_cb(button, on_dock_button, LV_EVENT_CLICKED, NULL);
-
-    lv_obj_t *label = lv_label_create(button);
-    lv_label_set_text(label, "Mở dock");
-    lv_obj_set_style_text_font(label, &manrope_12_bold, 0);
-    lv_obj_center(label);
 }
 
 static void update_battery(void)
@@ -81,8 +59,7 @@ void app_main(void)
 
     lvgl_port_lock(0);
     status_bar_create();
-    show_dock_button();
-    dock_create();   // Tạo sau cùng để dock nằm trên nút tạm
+    dock_create();
     screens_show(SCREEN_HOME, SPLASH_FADE_MS);
     lvgl_port_unlock();
 

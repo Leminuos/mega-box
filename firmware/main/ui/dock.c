@@ -1,5 +1,6 @@
 #include "ui/dock.h"
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "lvgl.h"
@@ -18,6 +19,16 @@
 #define KEY_RADIUS          12    /**< Bán kính góc nút, pixel */
 #define KEY_EXT_CLICK       2     /**< Nới vùng chạm mỗi phía để đủ 44 pixel */
 #define DIVIDER_HEIGHT      24    /**< Chiều cao vạch ngăn, pixel */
+
+#define SHOWN_Y             (-DOCK_MARGIN)       /**< Vị trí dock khi mở, so với đáy màn hình */
+#define HIDDEN_Y            (DOCK_HEIGHT + 12)   /**< Vị trí dock khi ẩn, dư 12 pixel để giấu cả bóng đổ */
+#define SLIDE_MS            200   /**< Thời gian trượt */
+
+#define EDGE_HEIGHT         20    /**< Chiều cao vùng bắt đầu vuốt ở mép dưới */
+#define SWIPE_MIN           20    /**< Vuốt lên ít nhất chừng này mới mở dock */
+
+#define AUTO_HIDE_MS        4000  /**< Không chạm trong thời gian này thì dock tự ẩn */
+#define IDLE_CHECK_MS       250   /**< Chu kỳ kiểm tra tự ẩn khi dock đang mở */
 
 /**
  * @brief Một nút trên dock
@@ -41,11 +52,76 @@ static const dock_key_t s_keys[] = {
 #define MODE_KEY_COUNT  5   /**< Số nút chế độ, đứng trước vạch ngăn */
 
 static lv_obj_t *s_scrim;
+static lv_obj_t *s_bar;
 static lv_obj_t *s_key_objs[KEY_COUNT];
+static lv_timer_t *s_idle_timer;
 
 static int32_t key_x(size_t index)
 {
     return DOCK_PADDING + (int32_t)index * (KEY_SIZE + KEY_GAP);
+}
+
+static void set_bar_y(void *bar, int32_t y)
+{
+    lv_obj_set_y(bar, y);
+}
+
+static void slide_bar(int32_t target_y, lv_anim_completed_cb_t on_completed)
+{
+    lv_anim_t anim;
+    lv_anim_init(&anim);
+    lv_anim_set_var(&anim, s_bar);
+    lv_anim_set_exec_cb(&anim, set_bar_y);
+    lv_anim_set_values(&anim, lv_obj_get_y_aligned(s_bar), target_y);
+    lv_anim_set_duration(&anim, SLIDE_MS);
+    lv_anim_set_path_cb(&anim, lv_anim_path_ease_out);
+    lv_anim_set_completed_cb(&anim, on_completed);
+    lv_anim_start(&anim);
+}
+
+static void on_slide_out_done(lv_anim_t *anim)
+{
+    lv_obj_add_flag(s_scrim, LV_OBJ_FLAG_HIDDEN);
+}
+
+static void dock_open(void)
+{
+    for (size_t i = 0; i < KEY_COUNT; i++) {
+        lv_obj_set_state(s_key_objs[i], LV_STATE_CHECKED, s_keys[i].screen == screens_get_current());
+    }
+    lv_obj_remove_flag(s_scrim, LV_OBJ_FLAG_HIDDEN);
+    slide_bar(SHOWN_Y, NULL);
+    lv_timer_resume(s_idle_timer);
+}
+
+static void dock_close(void)
+{
+    lv_timer_pause(s_idle_timer);
+    slide_bar(HIDDEN_Y, on_slide_out_done);
+}
+
+static void check_idle(lv_timer_t *timer)
+{
+    if (lv_display_get_inactive_time(NULL) >= AUTO_HIDE_MS) {
+        dock_close();
+    }
+}
+
+static void on_edge_touch(lv_event_t *e)
+{
+    static int32_t s_start_y;
+    static bool s_opened;   // Mỗi lần vuốt chỉ mở một lần
+
+    lv_point_t point;
+    lv_indev_get_point(lv_indev_active(), &point);
+
+    if (lv_event_get_code(e) == LV_EVENT_PRESSED) {
+        s_start_y = point.y;
+        s_opened = false;
+    } else if (!s_opened && s_start_y - point.y >= SWIPE_MIN) {
+        s_opened = true;
+        dock_open();
+    }
 }
 
 static void on_key_clicked(lv_event_t *e)
@@ -63,6 +139,26 @@ static void on_scrim_clicked(lv_event_t *e)
     dock_close();
 }
 
+static void create_edge(void)
+{
+    lv_obj_t *edge = lv_obj_create(lv_layer_top());
+    lv_obj_remove_style_all(edge);
+    lv_obj_remove_flag(edge, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_size(edge, LV_PCT(100), EDGE_HEIGHT);
+    lv_obj_align(edge, LV_ALIGN_BOTTOM_MID, 0, 0);
+    lv_obj_add_event_cb(edge, on_edge_touch, LV_EVENT_PRESSED, NULL);
+    lv_obj_add_event_cb(edge, on_edge_touch, LV_EVENT_PRESSING, NULL);
+
+    lv_obj_t *handle = lv_obj_create(edge);
+    lv_obj_remove_style_all(handle);
+    lv_obj_remove_flag(handle, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_size(handle, 40, 4);
+    lv_obj_align(handle, LV_ALIGN_BOTTOM_MID, 0, -5);
+    lv_obj_set_style_radius(handle, 2, 0);
+    lv_obj_set_style_bg_color(handle, THEME_COLOR_HANDLE, 0);
+    lv_obj_set_style_bg_opa(handle, LV_OPA_COVER, 0);
+}
+
 static lv_obj_t *create_scrim(void)
 {
     // Chừa thanh trạng thái, chỉ làm tối phần nội dung
@@ -73,6 +169,7 @@ static lv_obj_t *create_scrim(void)
     lv_obj_set_y(scrim, STATUS_BAR_HEIGHT);
     lv_obj_set_style_bg_color(scrim, THEME_COLOR_TEXT, 0);
     lv_obj_set_style_bg_opa(scrim, LV_OPA_COVER * 45 / 100, 0);
+    lv_obj_add_flag(scrim, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_event_cb(scrim, on_scrim_clicked, LV_EVENT_CLICKED, NULL);
     return scrim;
 }
@@ -83,7 +180,7 @@ static lv_obj_t *create_bar(lv_obj_t *parent)
     lv_obj_remove_style_all(bar);
     lv_obj_remove_flag(bar, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_size(bar, lv_display_get_horizontal_resolution(NULL) - 2 * DOCK_MARGIN, DOCK_HEIGHT);
-    lv_obj_align(bar, LV_ALIGN_BOTTOM_MID, 0, -DOCK_MARGIN);
+    lv_obj_align(bar, LV_ALIGN_BOTTOM_MID, 0, HIDDEN_Y);
     lv_obj_set_style_radius(bar, DOCK_RADIUS, 0);
     lv_obj_set_style_bg_color(bar, THEME_COLOR_SURFACE, 0);
     lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, 0);
@@ -133,25 +230,15 @@ static void create_divider(lv_obj_t *bar)
 
 void dock_create(void)
 {
+    create_edge();   // Tạo trước để nằm dưới dock
     s_scrim = create_scrim();
-    lv_obj_t *bar = create_bar(s_scrim);
+    s_bar = create_bar(s_scrim);
 
-    create_divider(bar);
+    create_divider(s_bar);
     for (size_t i = 0; i < KEY_COUNT; i++) {
-        s_key_objs[i] = create_key(bar, i);
+        s_key_objs[i] = create_key(s_bar, i);
     }
-    dock_close();
-}
 
-void dock_open(void)
-{
-    for (size_t i = 0; i < KEY_COUNT; i++) {
-        lv_obj_set_state(s_key_objs[i], LV_STATE_CHECKED, s_keys[i].screen == screens_get_current());
-    }
-    lv_obj_remove_flag(s_scrim, LV_OBJ_FLAG_HIDDEN);
-}
-
-void dock_close(void)
-{
-    lv_obj_add_flag(s_scrim, LV_OBJ_FLAG_HIDDEN);
+    s_idle_timer = lv_timer_create(check_idle, IDLE_CHECK_MS, NULL);
+    lv_timer_pause(s_idle_timer);
 }

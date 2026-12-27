@@ -17,3 +17,4 @@
 #define THEME_COLOR_ACCENT      lv_color_hex(0xC2410C)   /**< Màu nhấn */
 #define THEME_COLOR_ACCENT_SOFT lv_color_hex(0xFBE3D3)   /**< Nền nhạt của mục đang chọn */
 #define THEME_COLOR_TRACK       lv_color_hex(0xE4DED1)   /**< Nền thanh tiến độ */
+#define THEME_COLOR_HANDLE      lv_color_hex(0xD9D0BF)   /**< Vạch gợi ý vuốt */
