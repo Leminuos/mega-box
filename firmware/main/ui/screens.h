@@ -33,6 +33,11 @@ typedef enum {
 void screens_show(screen_id_t id, uint32_t fade_ms);
 
 /**
+ * @brief Hiện lại tên màn đang mở trên thanh trạng thái, sau khi bảng khác đã đổi tên đó.
+ */
+void screens_show_title(void);
+
+/**
  * @brief Lấy màn đang mở.
  *
  * @return Màn của lần gọi screens_show() gần nhất

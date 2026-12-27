@@ -7,8 +7,9 @@
 
 static void on_click(lv_event_t *e)
 {
-    const lv_obj_t *target = lv_event_get_param(e);
-    const bool is_background = lv_obj_get_parent(target) == NULL;   // LVGL coi nền màn hình cũng bấm được
+    lv_obj_t *target = lv_event_get_param(e);
+    // LVGL coi nền của màn và của bảng nhanh cũng bấm được
+    const bool is_background = lv_obj_get_parent(target) == NULL || lv_obj_get_event_count(target) == 0;
 
     if (settings_get()->touch_sound && !is_background && !lv_obj_check_type(target, &lv_slider_class)) {
         sound_play_touch();

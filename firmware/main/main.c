@@ -13,6 +13,7 @@
 #include "core/usb_cdc.h"
 #include "ui/auto_dim.h"
 #include "ui/dock.h"
+#include "ui/quick_panel.h"
 #include "ui/screens.h"
 #include "ui/splash.h"
 #include "ui/status_bar.h"
@@ -63,10 +64,11 @@ void app_main(void)
     ESP_ERROR_CHECK_WITHOUT_ABORT(sound_play_startup());
 
     lvgl_port_lock(0);
-    status_bar_create();
     auto_dim_start();
     touch_sound_start();
     dock_create();
+    quick_panel_create();
+    status_bar_create();
     screens_show(SCREEN_HOME, SPLASH_FADE_MS);
     lvgl_port_unlock();
 

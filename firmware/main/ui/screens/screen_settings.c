@@ -40,7 +40,13 @@ static void set_display_summary(lv_obj_t *label)
 
 static void set_sound_summary(lv_obj_t *label)
 {
-    lv_label_set_text_fmt(label, "Loa %d%%", settings_get()->speaker_volume);
+    const settings_t *settings = settings_get();
+
+    if (settings->muted) {
+        lv_label_set_text(label, "Đang tắt tiếng");
+    } else {
+        lv_label_set_text_fmt(label, "Loa %d%%", settings->speaker_volume);
+    }
 }
 
 static void set_device_summary(lv_obj_t *label)

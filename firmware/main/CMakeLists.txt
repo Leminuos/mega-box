@@ -9,6 +9,7 @@ set(SOURCES
     "ui/auto_dim.c"
     "ui/dock.c"
     "ui/key.c"
+    "ui/quick_panel.c"
     "ui/screens.c"
     "ui/settings_page.c"
     "ui/splash.c"

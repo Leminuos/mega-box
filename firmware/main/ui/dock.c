@@ -6,6 +6,7 @@
 #include "lvgl.h"
 
 #include "ui/icons/icons.h"
+#include "ui/quick_panel.h"
 #include "ui/screens.h"
 #include "ui/status_bar.h"
 #include "ui/theme.h"
@@ -118,6 +119,9 @@ static void check_idle(lv_timer_t *timer)
 // Nghe mọi lần chạm thay vì đặt một lớp che ở mép dưới, để nút của màn nằm ở đó vẫn bấm được
 static void on_press(lv_event_t *e)
 {
+    if (quick_panel_is_open()) {
+        return;   // Lúc này vuốt lên là để đóng bảng nhanh
+    }
     lv_indev_get_point(s_touch, &s_swipe_start);
     if (!s_is_open && s_swipe_start.y >= lv_display_get_vertical_resolution(NULL) - EDGE_HEIGHT) {
         lv_timer_resume(s_swipe_timer);

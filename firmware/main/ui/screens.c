@@ -66,9 +66,14 @@ void screens_show(screen_id_t id, uint32_t fade_ms)
         s_last_mode = screens_get_mode(id);
     }
 
-    status_bar_set_title(id == SCREEN_HOME ? "" : s_screens[id].name);
+    screens_show_title();
     lv_screen_load_anim(s_screens[id].create(), LV_SCREEN_LOAD_ANIM_FADE_IN, fade_ms, 0, true);
     ESP_LOGI(TAG, "Show %s", s_screens[id].name);
+}
+
+void screens_show_title(void)
+{
+    status_bar_set_title(s_current == SCREEN_HOME ? "" : s_screens[s_current].name);
 }
 
 screen_id_t screens_get_current(void)

@@ -15,6 +15,7 @@ static void on_volume_released(lv_event_t *e)
 {
     settings_t settings = *settings_get();
     settings.speaker_volume = lv_slider_get_value(lv_event_get_target_obj(e));
+    settings.muted = false;
     settings_save(&settings);
     sound_play_touch();   // Cho nghe thử âm lượng vừa chọn, kể cả khi đang tắt tiếng chạm
 }
