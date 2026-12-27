@@ -63,7 +63,7 @@ static esp_err_t find_samples(const uint8_t *wav, size_t len, const uint8_t **ou
     ESP_RETURN_ON_FALSE(len >= sizeof(header), ESP_ERR_INVALID_SIZE, TAG, "WAV file too short");
     memcpy(&header, wav, sizeof(header));
     ESP_RETURN_ON_FALSE((memcmp(header.riff, "RIFF", 4) == 0), ESP_ERR_NOT_SUPPORTED, TAG, "Not a RIFF file");
-    ESP_RETURN_ON_FALSE((memcmp(header.riff, "RIFF", 4) == 0), ESP_ERR_NOT_SUPPORTED, TAG, "Not a WAV file");
+    ESP_RETURN_ON_FALSE((memcmp(header.wave, "WAVE", 4) == 0), ESP_ERR_NOT_SUPPORTED, TAG, "Not a WAV file");
 
     bool format_ok = false;
     size_t pos = sizeof(header);
