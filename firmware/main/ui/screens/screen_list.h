@@ -1,0 +1,68 @@
+#pragma once
+
+#include "lvgl.h"
+
+/**
+ * @file
+ * @brief Hàm tạo của từng màn, mỗi màn nằm trong một file screen_*.c.
+ *
+ * Chỉ ui/screens.c gọi các hàm này, nơi khác mở màn bằng screens_show().
+ */
+
+/**
+ * @brief Tạo màn trống có tên ở giữa, dùng cho màn chưa có nội dung.
+ *
+ * @param[in] name  Tên hiện giữa màn
+ *
+ * @return Màn vừa tạo, chưa được mở
+ */
+lv_obj_t *screen_create_blank(const char *name);
+
+/**
+ * @brief Tạo màn Trang chính.
+ *
+ * @return Màn vừa tạo, chưa được mở
+ */
+lv_obj_t *screen_home_create(void);
+
+/**
+ * @brief Tạo màn Theo dõi PC.
+ *
+ * @return Màn vừa tạo, chưa được mở
+ */
+lv_obj_t *screen_monitor_create(void);
+
+/**
+ * @brief Tạo màn Macro.
+ *
+ * @return Màn vừa tạo, chưa được mở
+ */
+lv_obj_t *screen_macro_create(void);
+
+/**
+ * @brief Tạo màn Media.
+ *
+ * @return Màn vừa tạo, chưa được mở
+ */
+lv_obj_t *screen_media_create(void);
+
+/**
+ * @brief Tạo màn Tập trung.
+ *
+ * @return Màn vừa tạo, chưa được mở
+ */
+lv_obj_t *screen_focus_create(void);
+
+/**
+ * @brief Tạo màn Tất cả chế độ.
+ *
+ * @return Màn vừa tạo, chưa được mở
+ */
+lv_obj_t *screen_all_modes_create(void);
+
+/**
+ * @brief Tạo màn Cài đặt.
+ *
+ * @return Màn vừa tạo, chưa được mở
+ */
+lv_obj_t *screen_settings_create(void);

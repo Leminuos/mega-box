@@ -8,6 +8,7 @@
 
 #define BATTERY_FILL_MAX    12   /**< Bề rộng phần ruột khi pin đầy, pixel */
 
+static lv_obj_t *s_title;
 static lv_obj_t *s_battery_fill;
 static lv_obj_t *s_battery_label;
 
@@ -89,14 +90,19 @@ void status_bar_create(void)
     lv_label_set_text(lv_label_create(left), "14:32");
     create_bell(left);
 
-    lv_obj_t *title = lv_label_create(bar);
-    lv_label_set_text(title, "Theo dõi PC");
-    lv_obj_set_style_text_color(title, THEME_COLOR_TEXT, 0);
-    lv_obj_align(title, LV_ALIGN_CENTER, 0, -1);   // Bù làm tròn để thẳng hàng với chữ hai bên
+    s_title = lv_label_create(bar);
+    lv_label_set_text(s_title, "");
+    lv_obj_set_style_text_color(s_title, THEME_COLOR_TEXT, 0);
+    lv_obj_align(s_title, LV_ALIGN_CENTER, 0, -1);
 
     lv_obj_t *right = create_row(bar, LV_ALIGN_RIGHT_MID, 5);
     create_icon(right, &icon_wifi);
     create_battery(right);
+}
+
+void status_bar_set_title(const char *title)
+{
+    lv_label_set_text(s_title, title);
 }
 
 void status_bar_set_battery(int percent)

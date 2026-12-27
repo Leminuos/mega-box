@@ -1,0 +1,59 @@
+#include "ui/screens.h"
+
+#include "esp_log.h"
+#include "lvgl.h"
+
+#include "ui/fonts/fonts.h"
+#include "ui/screens/screen_list.h"
+#include "ui/status_bar.h"
+#include "ui/theme.h"
+
+static const char *TAG = "screens";
+
+/**
+ * @brief Thông tin một màn
+ */
+typedef struct {
+    const char *name;             /**< Tên hiện trên thanh trạng thái */
+    lv_obj_t *(*create)(void);    /**< Hàm tạo màn */
+} screen_info_t;
+
+static const screen_info_t s_screens[SCREEN_COUNT] = {
+    [SCREEN_HOME] = {"Trang chính", screen_home_create},
+    [SCREEN_MONITOR] = {"Theo dõi PC", screen_monitor_create},
+    [SCREEN_MACRO] = {"Macro", screen_macro_create},
+    [SCREEN_MEDIA] = {"Media", screen_media_create},
+    [SCREEN_FOCUS] = {"Tập trung", screen_focus_create},
+    [SCREEN_ALL_MODES] = {"Tất cả chế độ", screen_all_modes_create},
+    [SCREEN_SETTINGS] = {"Cài đặt", screen_settings_create},
+};
+
+static screen_id_t s_current = SCREEN_HOME;
+
+lv_obj_t *screen_create_blank(const char *name)
+{
+    lv_obj_t *screen = lv_obj_create(NULL);
+    lv_obj_set_style_bg_color(screen, THEME_COLOR_BG, 0);
+    lv_obj_remove_flag(screen, LV_OBJ_FLAG_SCROLLABLE);
+
+    lv_obj_t *label = lv_label_create(screen);
+    lv_label_set_text(label, name);
+    lv_obj_set_style_text_font(label, &manrope_12_bold, 0);
+    lv_obj_set_style_text_color(label, THEME_COLOR_TEXT_FAINT, 0);
+    lv_obj_center(label);
+    return screen;
+}
+
+void screens_show(screen_id_t id, uint32_t fade_ms)
+{
+    s_current = id;
+    
+    status_bar_set_title(id == SCREEN_HOME ? "" : s_screens[id].name);
+    lv_screen_load_anim(s_screens[id].create(), LV_SCREEN_LOAD_ANIM_FADE_IN, fade_ms, 0, true);
+    ESP_LOGI(TAG, "Show %s", s_screens[id].name);
+}
+
+screen_id_t screens_get_current(void)
+{
+    return s_current;
+}

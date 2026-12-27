@@ -8,6 +8,13 @@
 void status_bar_create(void);
 
 /**
+ * @brief Đổi tên màn ở giữa thanh trạng thái.
+ *
+ * @param[in] title  Tên màn, chuỗi rỗng thì không hiện gì
+ */
+void status_bar_set_title(const char *title);
+
+/**
  * @brief Cập nhật biểu tượng và phần trăm pin.
  *
  * @note Gọi sau status_bar_create(). Gọi từ task khác task LVGL thì phải giữ lvgl_port_lock().

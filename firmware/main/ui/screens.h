@@ -1,0 +1,32 @@
+#pragma once
+
+#include <stdint.h>
+
+/**
+ * @brief Các màn mở được từ dock
+ */
+typedef enum {
+    SCREEN_HOME,       /**< Trang chính */
+    SCREEN_MONITOR,    /**< Theo dõi PC */
+    SCREEN_MACRO,      /**< Phím macro */
+    SCREEN_MEDIA,      /**< Điều khiển nhạc */
+    SCREEN_FOCUS,      /**< Tập trung */
+    SCREEN_ALL_MODES,  /**< Tất cả chế độ */
+    SCREEN_SETTINGS,   /**< Cài đặt */
+    SCREEN_COUNT,      /**< Số màn */
+} screen_id_t;
+
+/**
+ * @brief Mở một màn và đổi tên trên thanh trạng thái.
+ *
+ * @param[in] id       Màn cần mở
+ * @param[in] fade_ms  Thời gian hiện dần, ms. 0: đổi ngay
+ */
+void screens_show(screen_id_t id, uint32_t fade_ms);
+
+/**
+ * @brief Lấy màn đang mở.
+ *
+ * @return Màn của lần gọi screens_show() gần nhất
+ */
+screen_id_t screens_get_current(void);

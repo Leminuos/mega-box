@@ -14,7 +14,7 @@ pip install -r tools\assets\requirements.txt
 
 1. Đặt file `.svg` vào `main/ui/icons`. `width` và `height` trong file là kích thước trên màn hình, tính bằng pixel.
 2. Chạy `python tools\assets\gen_icons.py`.
-3. Biểu tượng mới thì thêm file `.c` vào `main/CMakeLists.txt`.
+3. Biểu tượng mới thì chạy `idf.py reconfigure` rồi build. CMake tự gom mọi file `icon_*.c`, không cần sửa `main/CMakeLists.txt`.
 
 `home.svg` thành ảnh `icon_home`. Ảnh không có màu, tô màu trong code:
 
