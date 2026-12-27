@@ -1,0 +1,7 @@
+menu "Mega Box"
+
+    config MEGA_BOX_FONT_MANROPE
+        bool "Build Manrope font"
+        default y
+
+endmenu

@@ -6,8 +6,6 @@ set(SOURCES
     "core/sys_info.c"
     "core/usb_cdc.c"
     "ui/dock.c"
-    "ui/fonts/manrope_12_bold.c"
-    "ui/fonts/manrope_26_extrabold.c"
     "ui/screens.c"
     "ui/splash.c"
     "ui/status_bar.c"
@@ -17,6 +15,11 @@ set(SOURCES
 file(GLOB ICON_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/ui/icons/icon_*.c)
 file(GLOB SCREEN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/ui/screens/screen_*.c)
 list(APPEND SOURCES ${ICON_SOURCES} ${SCREEN_SOURCES})
+
+if(CONFIG_MEGA_BOX_FONT_MANROPE)
+    file(GLOB FONT_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/ui/fonts/manrope_*.c)
+    list(APPEND SOURCES ${FONT_SOURCES})
+endif()
 
 set(INCLUDE_DIRS ".")
 

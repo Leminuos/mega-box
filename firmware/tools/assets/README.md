@@ -38,7 +38,8 @@ lv_obj_set_style_image_recolor_opa(icon, LV_OPA_COVER, 0);
 Thứ tự: tên font trong code, file TTF, độ đậm, cỡ chữ (pixel), các ký tự cần có, ghi chú. Font có hiện tiếng Việt thì phải có `VIETNAMESE`.
 
 3. Chạy `python tools\assets\gen_fonts.py`.
-4. Font mới thì thêm file `.c` vào `main/CMakeLists.txt`.
+4. Thêm cỡ hoặc độ đậm mới cho Manrope thì chạy `idf.py reconfigure` rồi build. CMake tự gom mọi file `manrope_*.c` khi bật config `CONFIG_MEGA_BOX_FONT_MANROPE`.
+5. Họ font khác thì thêm một tùy chọn tương tự vào `main/Kconfig.projbuild` và `main/CMakeLists.txt`.
 
 ## Lưu ý
 
