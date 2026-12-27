@@ -9,6 +9,7 @@
 #include "esp_log.h"
 
 #include "boards/board.h"
+#include "core/settings.h"
 
 #define WAV_FORMAT_PCM  1
 
@@ -124,6 +125,12 @@ esp_err_t sound_set_volume(uint8_t percent)
     int ret = esp_codec_dev_set_out_vol(board_get_speaker(), percent);
     ESP_RETURN_ON_FALSE(ret == ESP_CODEC_DEV_OK, ESP_FAIL, TAG, "Cannot set volume");
     return ESP_OK;
+}
+
+esp_err_t sound_apply_settings(void)
+{
+    const settings_t *settings = settings_get();
+    return sound_set_volume(settings->muted ? 0 : settings->speaker_volume);
 }
 
 esp_err_t sound_play_startup(void)

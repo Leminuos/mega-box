@@ -11,6 +11,8 @@
 #define KEY_DIM_AFTER     "dim_after"
 #define KEY_VOLUME        "volume"
 #define KEY_TOUCH_SOUND   "touch_sound"
+#define KEY_MUTED         "muted"
+#define KEY_SILENT        "silent"
 
 static const char *TAG = "settings";
 
@@ -31,6 +33,8 @@ static void log_settings(const char *action)
     ESP_LOGI(TAG, "  dim after:   %u s", s_settings.dim_after_s);
     ESP_LOGI(TAG, "  volume:      %u%%", s_settings.speaker_volume);
     ESP_LOGI(TAG, "  touch sound: %d", s_settings.touch_sound);
+    ESP_LOGI(TAG, "  muted:       %d", s_settings.muted);
+    ESP_LOGI(TAG, "  silent:      %d", s_settings.silent);
 }
 
 static esp_err_t init_flash(void)
@@ -52,12 +56,16 @@ static void load(void)
     uint8_t auto_dim = s_settings.auto_dim;
     uint8_t volume = s_settings.speaker_volume;
     uint8_t touch_sound = s_settings.touch_sound;
+    uint8_t muted = s_settings.muted;
+    uint8_t silent = s_settings.silent;
 
     nvs_get_u8(s_nvs, KEY_BRIGHTNESS, &brightness);
     nvs_get_u8(s_nvs, KEY_AUTO_DIM, &auto_dim);
     nvs_get_u16(s_nvs, KEY_DIM_AFTER, &s_settings.dim_after_s);
     nvs_get_u8(s_nvs, KEY_VOLUME, &volume);
     nvs_get_u8(s_nvs, KEY_TOUCH_SOUND, &touch_sound);
+    nvs_get_u8(s_nvs, KEY_MUTED, &muted);
+    nvs_get_u8(s_nvs, KEY_SILENT, &silent);
 
     if (brightness <= 100) {
         s_settings.brightness = brightness;
@@ -67,6 +75,8 @@ static void load(void)
         s_settings.speaker_volume = volume;
     }
     s_settings.touch_sound = touch_sound != 0;
+    s_settings.muted = muted != 0;
+    s_settings.silent = silent != 0;
 }
 
 esp_err_t settings_init(void)
@@ -92,6 +102,8 @@ esp_err_t settings_save(const settings_t *settings)
     ESP_RETURN_ON_ERROR(nvs_set_u16(s_nvs, KEY_DIM_AFTER, s_settings.dim_after_s), TAG, "Cannot save dim time");
     ESP_RETURN_ON_ERROR(nvs_set_u8(s_nvs, KEY_VOLUME, s_settings.speaker_volume), TAG, "Cannot save volume");
     ESP_RETURN_ON_ERROR(nvs_set_u8(s_nvs, KEY_TOUCH_SOUND, s_settings.touch_sound), TAG, "Cannot save touch sound");
+    ESP_RETURN_ON_ERROR(nvs_set_u8(s_nvs, KEY_MUTED, s_settings.muted), TAG, "Cannot save muted");
+    ESP_RETURN_ON_ERROR(nvs_set_u8(s_nvs, KEY_SILENT, s_settings.silent), TAG, "Cannot save silent");
     ESP_RETURN_ON_ERROR(nvs_commit(s_nvs), TAG, "Cannot commit settings");
     log_settings("Saved");
     return ESP_OK;

@@ -16,6 +16,15 @@
 esp_err_t sound_set_volume(uint8_t percent);
 
 /**
+ * @brief Đặt âm lượng loa theo cài đặt, bằng 0 nếu box đang tắt tiếng.
+ *
+ * @note Gọi sau settings_init().
+ *
+ * @return Như sound_set_volume()
+ */
+esp_err_t sound_apply_settings(void);
+
+/**
  * @brief Phát âm thanh khởi động (assets/sounds/startup.wav).
  *
  * @return

@@ -14,6 +14,8 @@ typedef struct {
     uint16_t dim_after_s;   /**< Thời gian không chạm trước khi giảm sáng, giây */
     uint8_t speaker_volume; /**< Âm lượng loa, 0 (tắt tiếng) đến 100 */
     bool touch_sound;       /**< Phát tiếng khi bấm nút */
+    bool muted;             /**< Tắt mọi âm thanh của box, giữ nguyên speaker_volume */
+    bool silent;            /**< Im lặng: không phát âm báo khi có thông báo */
 } settings_t;
 
 /**
