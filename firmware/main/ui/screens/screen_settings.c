@@ -3,6 +3,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "esp_app_desc.h"
+
 #include "core/settings.h"
 #include "ui/icons/icons.h"
 #include "ui/screens.h"
@@ -41,12 +43,17 @@ static void set_sound_summary(lv_obj_t *label)
     lv_label_set_text_fmt(label, "Loa %d%%", settings_get()->speaker_volume);
 }
 
+static void set_device_summary(lv_obj_t *label)
+{
+    lv_label_set_text_fmt(label, "v%s", esp_app_get_description()->version);
+}
+
 static const settings_group_t s_groups[] = {
     {SCREEN_SETTINGS_DISPLAY, &icon_sun, "Hiển thị", set_display_summary},
     {SCREEN_SETTINGS_SOUND, &icon_speaker, "Âm thanh", set_sound_summary},
     {SCREEN_SETTINGS_DOCK, &icon_dock, "Biểu tượng trên dock", NULL},
     {SCREEN_SETTINGS_CONNECTION, &icon_link, "Kết nối", NULL},
-    {SCREEN_SETTINGS_DEVICE, &icon_chip, "Thiết bị", NULL},
+    {SCREEN_SETTINGS_DEVICE, &icon_chip, "Thiết bị", set_device_summary},
 };
 
 #define GROUP_COUNT   (sizeof(s_groups) / sizeof(s_groups[0]))   /**< Số nhóm cài đặt */

@@ -24,6 +24,19 @@
 lv_obj_t *settings_page_create(const char *title);
 
 /**
+ * @brief Tạo thẻ trắng có viền.
+ *
+ * @param[in] screen  Màn chứa thẻ
+ * @param[in] x       Mép trái, tính từ lề trái của nội dung, pixel
+ * @param[in] y       Mép trên, tính từ đỉnh màn hình, pixel
+ * @param[in] width   Chiều ngang, pixel
+ * @param[in] height  Chiều cao, pixel
+ *
+ * @return Thẻ vừa tạo
+ */
+lv_obj_t *settings_card_create(lv_obj_t *screen, int32_t x, int32_t y, int32_t width, int32_t height);
+
+/**
  * @brief Tạo khung trắng chứa các dòng.
  *
  * @param[in] screen     Màn chứa khung

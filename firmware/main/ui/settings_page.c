@@ -38,13 +38,18 @@ lv_obj_t *settings_page_create(const char *title)
     return screen;
 }
 
+lv_obj_t *settings_card_create(lv_obj_t *screen, int32_t x, int32_t y, int32_t width, int32_t height)
+{
+    lv_obj_t *card = box_create(screen, width, height, 14, THEME_COLOR_SURFACE);
+    lv_obj_set_pos(card, SCREEN_MARGIN + x, y);
+    lv_obj_set_style_outline_width(card, 1, 0);
+    lv_obj_set_style_outline_color(card, THEME_COLOR_OUTLINE, 0);
+    return card;
+}
+
 lv_obj_t *settings_list_create(lv_obj_t *screen, int32_t y, int32_t row_count)
 {
-    lv_obj_t *list = box_create(screen, SETTINGS_ROW_WIDTH, row_count * SETTINGS_ROW_HEIGHT, 14, THEME_COLOR_SURFACE);
-    lv_obj_set_pos(list, SCREEN_MARGIN, y);
-    lv_obj_set_style_outline_width(list, 1, 0);
-    lv_obj_set_style_outline_color(list, THEME_COLOR_OUTLINE, 0);
-    return list;
+    return settings_card_create(screen, 0, y, SETTINGS_ROW_WIDTH, row_count * SETTINGS_ROW_HEIGHT);
 }
 
 lv_obj_t *settings_row_create(lv_obj_t *list, int32_t index, const lv_image_dsc_t *icon, const char *name)
