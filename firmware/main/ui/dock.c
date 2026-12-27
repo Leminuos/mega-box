@@ -24,8 +24,8 @@
 #define HIDDEN_Y            (DOCK_HEIGHT + 12)   /**< Vị trí dock khi ẩn, dư 12 pixel để giấu cả bóng đổ */
 #define SLIDE_MS            200   /**< Thời gian trượt */
 
-#define EDGE_HEIGHT         20    /**< Chiều cao vùng bắt đầu vuốt ở mép dưới */
-#define SWIPE_MIN           20    /**< Vuốt lên ít nhất chừng này mới mở dock */
+#define EDGE_HEIGHT         40    /**< Chiều cao vùng bắt đầu vuốt ở mép dưới */
+#define SWIPE_MIN           15    /**< Vuốt lên ít nhất chừng này mới mở dock */
 
 #define AUTO_HIDE_MS        4000  /**< Không chạm trong thời gian này thì dock tự ẩn */
 #define IDLE_CHECK_MS       250   /**< Chu kỳ kiểm tra tự ẩn khi dock đang mở */
@@ -55,6 +55,11 @@ static lv_obj_t *s_scrim;
 static lv_obj_t *s_bar;
 static lv_obj_t *s_key_objs[KEY_COUNT];
 static lv_timer_t *s_idle_timer;
+static bool s_is_open;
+
+static lv_indev_t *s_touch;
+static lv_timer_t *s_swipe_timer;
+static lv_point_t s_swipe_start;
 
 static int32_t key_x(size_t index)
 {
@@ -86,6 +91,7 @@ static void on_slide_out_done(lv_anim_t *anim)
 
 static void dock_open(void)
 {
+    s_is_open = true;
     for (size_t i = 0; i < KEY_COUNT; i++) {
         lv_obj_set_state(s_key_objs[i], LV_STATE_CHECKED, s_keys[i].screen == screens_get_current());
     }
@@ -96,6 +102,7 @@ static void dock_open(void)
 
 static void dock_close(void)
 {
+    s_is_open = false;
     lv_timer_pause(s_idle_timer);
     slide_bar(HIDDEN_Y, on_slide_out_done);
 }
@@ -107,20 +114,32 @@ static void check_idle(lv_timer_t *timer)
     }
 }
 
-static void on_edge_touch(lv_event_t *e)
+// Nghe mọi lần chạm thay vì đặt một lớp che ở mép dưới, để nút của màn nằm ở đó vẫn bấm được
+static void on_press(lv_event_t *e)
 {
-    static int32_t s_start_y;
-    static bool s_opened;   // Mỗi lần vuốt chỉ mở một lần
+    lv_indev_get_point(s_touch, &s_swipe_start);
+    if (!s_is_open && s_swipe_start.y >= lv_display_get_vertical_resolution(NULL) - EDGE_HEIGHT) {
+        lv_timer_resume(s_swipe_timer);
+    }
+}
 
+// Chỉ chạy từ lúc chạm vào mép dưới tới lúc nhấc tay, vì LVGL không báo di chuyển cho thiết bị cảm ứng
+static void track_swipe(lv_timer_t *timer)
+{
+    const bool pressed = lv_indev_get_state(s_touch) == LV_INDEV_STATE_PRESSED;
     lv_point_t point;
-    lv_indev_get_point(lv_indev_active(), &point);
+    lv_indev_get_point(s_touch, &point);
 
-    if (lv_event_get_code(e) == LV_EVENT_PRESSED) {
-        s_start_y = point.y;
-        s_opened = false;
-    } else if (!s_opened && s_start_y - point.y >= SWIPE_MIN) {
-        s_opened = true;
+    const int32_t up = s_swipe_start.y - point.y;
+    const bool swiped = up >= SWIPE_MIN && up > LV_ABS(point.x - s_swipe_start.x);
+    if (swiped) {
+        if (pressed) {
+            lv_indev_wait_release(s_touch);   // Hủy lần chạm này để không bấm nhầm nút bên dưới
+        }
         dock_open();
+    }
+    if (swiped || !pressed) {
+        lv_timer_pause(timer);
     }
 }
 
@@ -139,17 +158,9 @@ static void on_scrim_clicked(lv_event_t *e)
     dock_close();
 }
 
-static void create_edge(void)
+static void create_handle(void)
 {
-    lv_obj_t *edge = lv_obj_create(lv_layer_top());
-    lv_obj_remove_style_all(edge);
-    lv_obj_remove_flag(edge, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_size(edge, LV_PCT(100), EDGE_HEIGHT);
-    lv_obj_align(edge, LV_ALIGN_BOTTOM_MID, 0, 0);
-    lv_obj_add_event_cb(edge, on_edge_touch, LV_EVENT_PRESSED, NULL);
-    lv_obj_add_event_cb(edge, on_edge_touch, LV_EVENT_PRESSING, NULL);
-
-    lv_obj_t *handle = lv_obj_create(edge);
+    lv_obj_t *handle = lv_obj_create(lv_layer_top());
     lv_obj_remove_style_all(handle);
     lv_obj_remove_flag(handle, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_size(handle, 40, 4);
@@ -230,7 +241,7 @@ static void create_divider(lv_obj_t *bar)
 
 void dock_create(void)
 {
-    create_edge();   // Tạo trước để nằm dưới dock
+    create_handle();   // Tạo trước để nằm dưới dock
     s_scrim = create_scrim();
     s_bar = create_bar(s_scrim);
 
@@ -238,6 +249,11 @@ void dock_create(void)
     for (size_t i = 0; i < KEY_COUNT; i++) {
         s_key_objs[i] = create_key(s_bar, i);
     }
+
+    s_touch = lv_indev_get_next(NULL);
+    s_swipe_timer = lv_timer_create(track_swipe, LV_DEF_REFR_PERIOD, NULL);
+    lv_timer_pause(s_swipe_timer);
+    lv_indev_add_event_cb(s_touch, on_press, LV_EVENT_PRESSED, NULL);
 
     s_idle_timer = lv_timer_create(check_idle, IDLE_CHECK_MS, NULL);
     lv_timer_pause(s_idle_timer);

@@ -26,6 +26,8 @@
 
 #define I2C_CLOCK_HZ            (400 * 1000)   /**< Tần số I2C */
 
+#define TOUCH_REG_CTRL          0x86   /**< 0: luôn quét nhanh, 1: tự chuyển sang quét chậm khi không chạm */
+
 #define SPEAKER_VOLUME          70    /**< Âm lượng mặc định, 0 đến 100 */
 #define CODEC_SETTLE_MS         100   /**< Chờ codec ổn định trước khi bật ampli */
 
@@ -183,6 +185,9 @@ static esp_err_t init_touch(void)
         },
     };
     ESP_RETURN_ON_ERROR(esp_lcd_touch_new_i2c_ft5x06(io, &config, &s_touch), TAG, "FT6336G not responding");
+
+    const uint8_t keep_active = 0;
+    ESP_RETURN_ON_ERROR(esp_lcd_panel_io_tx_param(io, TOUCH_REG_CTRL, &keep_active, 1), TAG, "Cannot keep touch active");
 
     ESP_LOGI(TAG, "Touch ready: FT6336G");
     return ESP_OK;
