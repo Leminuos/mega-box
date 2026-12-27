@@ -35,7 +35,6 @@
 
 #define TOUCH_REG_CTRL          0x86   /**< 0: luôn quét nhanh, 1: tự chuyển sang quét chậm khi không chạm */
 
-#define SPEAKER_VOLUME          70    /**< Âm lượng mặc định, 0 đến 100 */
 #define CODEC_SETTLE_MS         100   /**< Chờ codec ổn định trước khi bật ampli */
 
 #define BATTERY_ADC_ATTEN       ADC_ATTEN_DB_12
@@ -230,6 +229,7 @@ static esp_err_t init_amp_pin(void)
 static esp_err_t init_i2s(i2s_chan_handle_t *out_tx)
 {
     i2s_chan_config_t chan_config = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_MASTER);
+    chan_config.dma_frame_num = BOARD_SPEAKER_BLOCK_SAMPLES;
     chan_config.auto_clear = true;   // Hết dữ liệu thì im lặng, không lặp lại đoạn cũ
     ESP_RETURN_ON_ERROR(i2s_new_channel(&chan_config, out_tx, NULL), TAG, "Cannot create I2S channel");
 
@@ -287,7 +287,6 @@ static esp_err_t init_speaker(void)
         .sample_rate = BOARD_SPEAKER_SAMPLE_RATE_HZ,
     };
     ESP_RETURN_ON_FALSE(esp_codec_dev_open(s_speaker, &format) == ESP_CODEC_DEV_OK, ESP_FAIL, TAG, "Cannot open speaker");
-    ESP_RETURN_ON_FALSE(esp_codec_dev_set_out_vol(s_speaker, SPEAKER_VOLUME) == ESP_CODEC_DEV_OK, ESP_FAIL, TAG, "Cannot set volume");
 
     vTaskDelay(pdMS_TO_TICKS(CODEC_SETTLE_MS));
     ESP_RETURN_ON_ERROR(set_amp(true), TAG, "Cannot turn amplifier on");

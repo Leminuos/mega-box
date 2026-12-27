@@ -9,6 +9,8 @@
 #define KEY_BRIGHTNESS    "brightness"
 #define KEY_AUTO_DIM      "auto_dim"
 #define KEY_DIM_AFTER     "dim_after"
+#define KEY_VOLUME        "volume"
+#define KEY_TOUCH_SOUND   "touch_sound"
 
 static const char *TAG = "settings";
 
@@ -16,8 +18,20 @@ static settings_t s_settings = {
     .brightness = 70,
     .auto_dim = true,
     .dim_after_s = 30,
+    .speaker_volume = 70,
+    .touch_sound = true,
 };
 static nvs_handle_t s_nvs;
+
+static void log_settings(const char *action)
+{
+    ESP_LOGI(TAG, "%s:", action);
+    ESP_LOGI(TAG, "  brightness:  %u%%", s_settings.brightness);
+    ESP_LOGI(TAG, "  auto dim:    %d", s_settings.auto_dim);
+    ESP_LOGI(TAG, "  dim after:   %u s", s_settings.dim_after_s);
+    ESP_LOGI(TAG, "  volume:      %u%%", s_settings.speaker_volume);
+    ESP_LOGI(TAG, "  touch sound: %d", s_settings.touch_sound);
+}
 
 static esp_err_t init_flash(void)
 {
@@ -36,15 +50,23 @@ static void load(void)
 {
     uint8_t brightness = s_settings.brightness;
     uint8_t auto_dim = s_settings.auto_dim;
+    uint8_t volume = s_settings.speaker_volume;
+    uint8_t touch_sound = s_settings.touch_sound;
 
     nvs_get_u8(s_nvs, KEY_BRIGHTNESS, &brightness);
     nvs_get_u8(s_nvs, KEY_AUTO_DIM, &auto_dim);
     nvs_get_u16(s_nvs, KEY_DIM_AFTER, &s_settings.dim_after_s);
+    nvs_get_u8(s_nvs, KEY_VOLUME, &volume);
+    nvs_get_u8(s_nvs, KEY_TOUCH_SOUND, &touch_sound);
 
     if (brightness <= 100) {
         s_settings.brightness = brightness;
     }
     s_settings.auto_dim = auto_dim != 0;
+    if (volume <= 100) {
+        s_settings.speaker_volume = volume;
+    }
+    s_settings.touch_sound = touch_sound != 0;
 }
 
 esp_err_t settings_init(void)
@@ -52,8 +74,7 @@ esp_err_t settings_init(void)
     ESP_RETURN_ON_ERROR(init_flash(), TAG, "NVS init failed");
     ESP_RETURN_ON_ERROR(nvs_open(NVS_NAMESPACE, NVS_READWRITE, &s_nvs), TAG, "Cannot open NVS");
     load();
-    ESP_LOGI(TAG, "Loaded: brightness %u%%, auto dim %s, dim after %u s", s_settings.brightness,
-             s_settings.auto_dim ? "on" : "off", s_settings.dim_after_s);
+    log_settings("Loaded");
     return ESP_OK;
 }
 
@@ -69,8 +90,9 @@ esp_err_t settings_save(const settings_t *settings)
     ESP_RETURN_ON_ERROR(nvs_set_u8(s_nvs, KEY_BRIGHTNESS, s_settings.brightness), TAG, "Cannot save brightness");
     ESP_RETURN_ON_ERROR(nvs_set_u8(s_nvs, KEY_AUTO_DIM, s_settings.auto_dim), TAG, "Cannot save auto dim");
     ESP_RETURN_ON_ERROR(nvs_set_u16(s_nvs, KEY_DIM_AFTER, s_settings.dim_after_s), TAG, "Cannot save dim time");
+    ESP_RETURN_ON_ERROR(nvs_set_u8(s_nvs, KEY_VOLUME, s_settings.speaker_volume), TAG, "Cannot save volume");
+    ESP_RETURN_ON_ERROR(nvs_set_u8(s_nvs, KEY_TOUCH_SOUND, s_settings.touch_sound), TAG, "Cannot save touch sound");
     ESP_RETURN_ON_ERROR(nvs_commit(s_nvs), TAG, "Cannot commit settings");
-    ESP_LOGI(TAG, "Saved: brightness %u%%, auto dim %s, dim after %u s", s_settings.brightness,
-             s_settings.auto_dim ? "on" : "off", s_settings.dim_after_s);
+    log_settings("Saved");
     return ESP_OK;
 }

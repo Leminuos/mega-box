@@ -1,6 +1,19 @@
 #pragma once
 
+#include <stdint.h>
+
 #include "esp_err.h"
+
+/**
+ * @brief Đặt âm lượng loa.
+ *
+ * @param[in] percent  Âm lượng, 0 (tắt tiếng) đến 100
+ *
+ * @return
+ *      - ESP_OK: thành công
+ *      - ESP_FAIL: loa báo lỗi
+ */
+esp_err_t sound_set_volume(uint8_t percent);
 
 /**
  * @brief Phát âm thanh khởi động (assets/sounds/startup.wav).
@@ -12,3 +25,10 @@
  *      - ESP_FAIL: loa báo lỗi
  */
 esp_err_t sound_play_startup(void);
+
+/**
+ * @brief Phát tiếng chạm ngắn (assets/sounds/touch.wav).
+ *
+ * @return Như sound_play_startup()
+ */
+esp_err_t sound_play_touch(void);

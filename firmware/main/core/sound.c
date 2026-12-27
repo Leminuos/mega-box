@@ -46,6 +46,8 @@ static const char *TAG = "sound";
 // File nhúng lúc build, xem EMBED_FILES trong CMakeLists.txt
 extern const uint8_t startup_wav_start[] asm("_binary_startup_wav_start");
 extern const uint8_t startup_wav_end[] asm("_binary_startup_wav_end");
+extern const uint8_t touch_wav_start[] asm("_binary_touch_wav_start");
+extern const uint8_t touch_wav_end[] asm("_binary_touch_wav_end");
 
 static bool is_supported(const wav_format_t *format)
 {
@@ -96,18 +98,40 @@ static esp_err_t find_samples(const uint8_t *wav, size_t len, const uint8_t **ou
     return ESP_ERR_INVALID_SIZE;
 }
 
+static esp_err_t write_samples(const void *samples, size_t size)
+{
+    int ret = esp_codec_dev_write(board_get_speaker(), (void *)samples, size);
+    ESP_RETURN_ON_FALSE(ret == ESP_CODEC_DEV_OK, ESP_FAIL, TAG, "Cannot play sound");
+    return ESP_OK;
+}
+
 static esp_err_t play_wav(const uint8_t *wav, size_t len)
 {
     const uint8_t *samples;
     size_t size;
     ESP_RETURN_ON_ERROR(find_samples(wav, len, &samples, &size), TAG, "Cannot read WAV file");
 
-    int ret = esp_codec_dev_write(board_get_speaker(), (void *)samples, size);
-    ESP_RETURN_ON_FALSE(ret == ESP_CODEC_DEV_OK, ESP_FAIL, TAG, "Cannot play sound");
+    ESP_RETURN_ON_ERROR(write_samples(samples, size), TAG, "Cannot write samples");
+
+    // Thêm im lặng cho tròn khối DMA, nếu không âm sau sẽ ghi tiếp vào khối dở dang và bị mất phần đầu
+    static const int16_t silence[BOARD_SPEAKER_BLOCK_SAMPLES];
+    const size_t used = size % sizeof(silence);
+    return used ? write_samples(silence, sizeof(silence) - used) : ESP_OK;
+}
+
+esp_err_t sound_set_volume(uint8_t percent)
+{
+    int ret = esp_codec_dev_set_out_vol(board_get_speaker(), percent);
+    ESP_RETURN_ON_FALSE(ret == ESP_CODEC_DEV_OK, ESP_FAIL, TAG, "Cannot set volume");
     return ESP_OK;
 }
 
 esp_err_t sound_play_startup(void)
 {
     return play_wav(startup_wav_start, startup_wav_end - startup_wav_start);
+}
+
+esp_err_t sound_play_touch(void)
+{
+    return play_wav(touch_wav_start, touch_wav_end - touch_wav_start);
 }

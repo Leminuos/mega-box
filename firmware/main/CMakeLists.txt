@@ -32,5 +32,5 @@ set(INCLUDE_DIRS ".")
 idf_component_register(
     SRCS ${SOURCES}
     INCLUDE_DIRS ${INCLUDE_DIRS}
-    EMBED_FILES "assets/sounds/startup.wav"
+    EMBED_FILES "assets/sounds/startup.wav" "assets/sounds/touch.wav"
 )

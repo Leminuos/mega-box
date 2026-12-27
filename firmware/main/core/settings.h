@@ -12,6 +12,8 @@ typedef struct {
     uint8_t brightness;     /**< Độ sáng màn hình, 0 đến 100 */
     bool auto_dim;          /**< Tự giảm sáng khi không chạm */
     uint16_t dim_after_s;   /**< Thời gian không chạm trước khi giảm sáng, giây */
+    uint8_t speaker_volume; /**< Âm lượng loa, 0 (tắt tiếng) đến 100 */
+    bool touch_sound;       /**< Phát tiếng khi bấm nút */
 } settings_t;
 
 /**

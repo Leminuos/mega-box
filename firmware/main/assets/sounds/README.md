@@ -5,6 +5,7 @@ Các file ở đây được nhúng vào firmware lúc build.
 | File | Dùng khi | Nguồn |
 |---|---|---|
 | `startup.wav` | Khởi động | Tự tạo cho dự án |
+| `touch.wav` | Bấm nút | Tự tạo cho dự án: sóng sine 1500 Hz tắt dần trong 20 ms |
 
 Định dạng bắt buộc: **WAV PCM 16 bit, 1 kênh, 24000 Hz**. Đổi từ file khác bằng ffmpeg:
 

@@ -9,6 +9,7 @@
 #include "esp_lcd_types.h"
 
 #define BOARD_SPEAKER_SAMPLE_RATE_HZ 24000   /**< Tần số lấy mẫu của loa */
+#define BOARD_SPEAKER_BLOCK_SAMPLES  240     /**< Số mẫu trong một khối DMA của loa, bằng 10 ms */
 
 /**
  * @brief Màn hình của board
@@ -51,7 +52,8 @@ esp_lcd_touch_handle_t board_get_touch(void);
 /**
  * @brief Lấy loa của board
  *
- * Phát bằng esp_codec_dev_write() với PCM 16 bit, 1 kênh, BOARD_SPEAKER_SAMPLE_RATE_HZ.
+ * Phát bằng esp_codec_dev_write() với PCM 16 bit, 1 kênh, BOARD_SPEAKER_SAMPLE_RATE_HZ. Sau board_init()
+ * âm lượng là 0.
  *
  * @return Handle loa, chỉ dùng được sau khi board_init() thành công
  */
