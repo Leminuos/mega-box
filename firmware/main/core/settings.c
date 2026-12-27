@@ -14,6 +14,7 @@
 #define KEY_MUTED         "muted"
 #define KEY_SILENT        "silent"
 #define KEY_DOCK_HINT     "dock_hint_done"
+#define KEY_PANEL_HINT    "panel_hint_done"
 
 static const char *TAG = "settings";
 
@@ -37,6 +38,7 @@ static void log_settings(const char *action)
     ESP_LOGI(TAG, "  muted:       %d", s_settings.muted);
     ESP_LOGI(TAG, "  silent:      %d", s_settings.silent);
     ESP_LOGI(TAG, "  dock hint:   %d", s_settings.dock_hint_done);
+    ESP_LOGI(TAG, "  panel hint:  %d", s_settings.panel_hint_done);
 }
 
 static esp_err_t init_flash(void)
@@ -61,6 +63,7 @@ static void load(void)
     uint8_t muted = s_settings.muted;
     uint8_t silent = s_settings.silent;
     uint8_t dock_hint_done = s_settings.dock_hint_done;
+    uint8_t panel_hint_done = s_settings.panel_hint_done;
 
     nvs_get_u8(s_nvs, KEY_BRIGHTNESS, &brightness);
     nvs_get_u8(s_nvs, KEY_AUTO_DIM, &auto_dim);
@@ -70,6 +73,7 @@ static void load(void)
     nvs_get_u8(s_nvs, KEY_MUTED, &muted);
     nvs_get_u8(s_nvs, KEY_SILENT, &silent);
     nvs_get_u8(s_nvs, KEY_DOCK_HINT, &dock_hint_done);
+    nvs_get_u8(s_nvs, KEY_PANEL_HINT, &panel_hint_done);
 
     if (brightness <= 100) {
         s_settings.brightness = brightness;
@@ -82,6 +86,7 @@ static void load(void)
     s_settings.muted = muted != 0;
     s_settings.silent = silent != 0;
     s_settings.dock_hint_done = dock_hint_done != 0;
+    s_settings.panel_hint_done = panel_hint_done != 0;
 }
 
 esp_err_t settings_init(void)
@@ -110,6 +115,7 @@ esp_err_t settings_save(const settings_t *settings)
     ESP_RETURN_ON_ERROR(nvs_set_u8(s_nvs, KEY_MUTED, s_settings.muted), TAG, "Cannot save muted");
     ESP_RETURN_ON_ERROR(nvs_set_u8(s_nvs, KEY_SILENT, s_settings.silent), TAG, "Cannot save silent");
     ESP_RETURN_ON_ERROR(nvs_set_u8(s_nvs, KEY_DOCK_HINT, s_settings.dock_hint_done), TAG, "Cannot save dock hint");
+    ESP_RETURN_ON_ERROR(nvs_set_u8(s_nvs, KEY_PANEL_HINT, s_settings.panel_hint_done), TAG, "Cannot save panel hint");
     ESP_RETURN_ON_ERROR(nvs_commit(s_nvs), TAG, "Cannot commit settings");
     log_settings("Saved");
     return ESP_OK;

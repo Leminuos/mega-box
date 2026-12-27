@@ -15,6 +15,16 @@ lv_obj_t *box_create(lv_obj_t *parent, int32_t width, int32_t height, int32_t ra
     return box;
 }
 
+void floating_style_add(lv_obj_t *obj)
+{
+    lv_obj_set_style_outline_width(obj, 1, 0);
+    lv_obj_set_style_outline_color(obj, THEME_COLOR_OUTLINE, 0);
+    lv_obj_set_style_shadow_width(obj, 12, 0);
+    lv_obj_set_style_shadow_offset_y(obj, 4, 0);
+    lv_obj_set_style_shadow_color(obj, THEME_COLOR_TEXT, 0);
+    lv_obj_set_style_shadow_opa(obj, LV_OPA_COVER * 22 / 100, 0);
+}
+
 lv_obj_t *icon_create(lv_obj_t *parent, const lv_image_dsc_t *source, lv_color_t color)
 {
     lv_obj_t *icon = lv_image_create(parent);

@@ -12,6 +12,7 @@
 #include "ui/key.h"
 #include "ui/screens.h"
 #include "ui/status_bar.h"
+#include "ui/swipe_hint.h"
 #include "ui/theme.h"
 #include "ui/widgets.h"
 
@@ -154,6 +155,9 @@ static void panel_open(void)
 
 static void panel_close(void)
 {
+    if (s_is_open) {   // Kéo dở rồi hủy thì chưa tính là đã mở
+        swipe_hint_panel_used();
+    }
     s_is_open = false;
     lv_timer_pause(s_idle_timer);
     slide_panel(HIDDEN_Y);

@@ -34,6 +34,7 @@ LV_IMAGE_DECLARE(icon_settings);   /**< 22x22 */
 LV_IMAGE_DECLARE(icon_settings_small);   /**< 15x15 */
 LV_IMAGE_DECLARE(icon_speaker);   /**< 15x15 */
 LV_IMAGE_DECLARE(icon_sun);   /**< 15x15 */
+LV_IMAGE_DECLARE(icon_swipe_down);   /**< 16x16 */
 LV_IMAGE_DECLARE(icon_swipe_up);   /**< 16x16 */
 LV_IMAGE_DECLARE(icon_timer);   /**< 15x15 */
 LV_IMAGE_DECLARE(icon_touch);   /**< 15x15 */

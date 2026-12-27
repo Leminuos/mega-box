@@ -19,6 +19,13 @@
 lv_obj_t *box_create(lv_obj_t *parent, int32_t width, int32_t height, int32_t radius, lv_color_t color);
 
 /**
+ * @brief Thêm viền và bóng đổ cho thẻ nổi trên màn, ví dụ dock.
+ *
+ * @param[in] obj  Đối tượng cần thêm
+ */
+void floating_style_add(lv_obj_t *obj);
+
+/**
  * @brief Tạo biểu tượng.
  *
  * @param[in] parent  Đối tượng chứa biểu tượng

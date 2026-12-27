@@ -17,6 +17,7 @@
 #include "ui/screens.h"
 #include "ui/splash.h"
 #include "ui/status_bar.h"
+#include "ui/swipe_hint.h"
 #include "ui/touch_sound.h"
 #include "ui/ui.h"
 
@@ -69,6 +70,7 @@ void app_main(void)
     dock_create();
     quick_panel_create();
     status_bar_create();
+    swipe_hint_show();
     screens_show(SCREEN_HOME, SPLASH_FADE_MS);
     lvgl_port_unlock();
 

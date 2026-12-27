@@ -5,11 +5,11 @@
 
 #include "lvgl.h"
 
-#include "core/settings.h"
 #include "ui/icons/icons.h"
 #include "ui/quick_panel.h"
 #include "ui/screens.h"
 #include "ui/status_bar.h"
+#include "ui/swipe_hint.h"
 #include "ui/theme.h"
 #include "ui/widgets.h"
 
@@ -33,12 +33,6 @@
 #define AUTO_HIDE_MS        4000  /**< Không chạm trong thời gian này thì dock tự ẩn */
 #define IDLE_CHECK_MS       250   /**< Chu kỳ kiểm tra tự ẩn khi dock đang mở */
 
-#define HINT_WIDTH          180   /**< Chiều ngang gợi ý vuốt lên, pixel */
-#define HINT_HEIGHT         40    /**< Chiều cao gợi ý vuốt lên, pixel */
-#define HINT_Y              (-14) /**< Vị trí gợi ý so với đáy màn hình, nằm ngay trên vạch gợi ý */
-#define HINT_BOB            4     /**< Mũi tên nhún lên xuống chừng này, pixel */
-#define HINT_BOB_MS         500   /**< Thời gian một lần nhún lên hoặc xuống */
-
 /**
  * @brief Một nút trên dock
  */
@@ -60,7 +54,6 @@ static const dock_key_t s_keys[] = {
 #define KEY_COUNT       (sizeof(s_keys) / sizeof(s_keys[0]))   /**< Số nút trên dock */
 #define MODE_KEY_COUNT  5   /**< Số nút chế độ, đứng trước vạch ngăn */
 
-static lv_obj_t *s_hint;   // NULL khi không hiện
 static lv_obj_t *s_scrim;
 static lv_obj_t *s_bar;
 static lv_obj_t *s_key_objs[KEY_COUNT];
@@ -99,21 +92,8 @@ static void on_slide_out_done(lv_anim_t *anim)
     lv_obj_add_flag(s_scrim, LV_OBJ_FLAG_HIDDEN);
 }
 
-// Người dùng đã biết cách mở dock thì không nhắc lại, kể cả sau khi tắt box
-static void finish_hint(void)
-{
-    if (s_hint == NULL) return;
-    lv_obj_delete(s_hint);
-    s_hint = NULL;
-
-    settings_t settings = *settings_get();
-    settings.dock_hint_done = true;
-    settings_save(&settings);
-}
-
 static void dock_open(void)
 {
-    finish_hint();
     s_is_open = true;
     for (size_t i = 0; i < KEY_COUNT; i++) {
         lv_obj_set_state(s_key_objs[i], LV_STATE_CHECKED, s_keys[i].screen == screens_get_mode(screens_get_current()));
@@ -129,6 +109,7 @@ static void dock_close(void)
     s_is_open = false;
     lv_timer_pause(s_idle_timer);
     slide_bar(HIDDEN_Y, on_slide_out_done);
+    swipe_hint_dock_used();
 }
 
 static void check_idle(lv_timer_t *timer)
@@ -185,16 +166,6 @@ static void on_scrim_clicked(lv_event_t *e)
     dock_close();
 }
 
-static void set_floating_style(lv_obj_t *obj)
-{
-    lv_obj_set_style_outline_width(obj, 1, 0);
-    lv_obj_set_style_outline_color(obj, THEME_COLOR_OUTLINE, 0);
-    lv_obj_set_style_shadow_width(obj, 12, 0);
-    lv_obj_set_style_shadow_offset_y(obj, 4, 0);
-    lv_obj_set_style_shadow_color(obj, THEME_COLOR_TEXT, 0);
-    lv_obj_set_style_shadow_opa(obj, LV_OPA_COVER * 22 / 100, 0);
-}
-
 static void create_handle(void)
 {
     lv_obj_t *handle = lv_obj_create(lv_layer_top());
@@ -205,36 +176,6 @@ static void create_handle(void)
     lv_obj_set_style_radius(handle, 2, 0);
     lv_obj_set_style_bg_color(handle, THEME_COLOR_HANDLE, 0);
     lv_obj_set_style_bg_opa(handle, LV_OPA_COVER, 0);
-}
-
-static void set_arrow_y(void *arrow, int32_t y)
-{
-    lv_obj_set_style_translate_y(arrow, y, 0);
-}
-
-// Gợi ý không nhận chạm nên nút của màn nằm bên dưới vẫn bấm được
-static void create_hint(void)
-{
-    s_hint = box_create(lv_layer_top(), HINT_WIDTH, HINT_HEIGHT, 14, THEME_COLOR_SURFACE);
-    lv_obj_align(s_hint, LV_ALIGN_BOTTOM_MID, 0, HINT_Y);
-    set_floating_style(s_hint);
-
-    lv_obj_t *badge = box_create(s_hint, 26, 26, 9, THEME_COLOR_ACCENT_SOFT);
-    lv_obj_align(badge, LV_ALIGN_LEFT_MID, 8, 0);
-    lv_obj_t *arrow = icon_create(badge, &icon_swipe_up, THEME_COLOR_ACCENT);
-    lv_obj_center(arrow);
-    lv_obj_align(text_create(s_hint, "Vuốt lên để mở menu", THEME_COLOR_TEXT), LV_ALIGN_LEFT_MID, 42, 0);
-
-    lv_anim_t anim;
-    lv_anim_init(&anim);
-    lv_anim_set_var(&anim, arrow);
-    lv_anim_set_exec_cb(&anim, set_arrow_y);
-    lv_anim_set_values(&anim, HINT_BOB / 2, -HINT_BOB / 2);
-    lv_anim_set_duration(&anim, HINT_BOB_MS);
-    lv_anim_set_reverse_duration(&anim, HINT_BOB_MS);
-    lv_anim_set_repeat_count(&anim, LV_ANIM_REPEAT_INFINITE);
-    lv_anim_set_path_cb(&anim, lv_anim_path_ease_in_out);
-    lv_anim_start(&anim);
 }
 
 static lv_obj_t *create_scrim(void)
@@ -262,7 +203,7 @@ static lv_obj_t *create_bar(lv_obj_t *parent)
     lv_obj_set_style_radius(bar, DOCK_RADIUS, 0);
     lv_obj_set_style_bg_color(bar, THEME_COLOR_SURFACE, 0);
     lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, 0);
-    set_floating_style(bar);
+    floating_style_add(bar);
     return bar;
 }
 
@@ -303,11 +244,7 @@ static void create_divider(lv_obj_t *bar)
 
 void dock_create(void)
 {
-    // Tạo trước để nằm dưới dock
-    create_handle();
-    if (!settings_get()->dock_hint_done) {
-        create_hint();
-    }
+    create_handle();   // Tạo trước để nằm dưới dock
     s_scrim = create_scrim();
     s_bar = create_bar(s_scrim);
 
