@@ -13,6 +13,8 @@
 #define BACK_KEY_WIDTH    40   /**< Chiều ngang nút quay lại, pixel */
 #define BACK_KEY_HEIGHT   38   /**< Chiều cao nút quay lại, pixel */
 #define BACK_KEY_EXT_CLICK  22   /**< Nới vùng chạm mỗi phía, đủ phủ kín góc màn hình vì chạm ở mép hay bị lệch */
+#define SLIDER_WIDTH      120  /**< Chiều dài thanh trượt, pixel */
+#define PERCENT_WIDTH     34   /**< Chỗ dành cho số phần trăm, pixel */
 #define BADGE_SIZE        26   /**< Cạnh ô màu chứa biểu tượng, pixel */
 
 static void on_back_clicked(lv_event_t *e)
@@ -59,4 +61,27 @@ lv_obj_t *settings_row_create(lv_obj_t *list, int32_t index, const lv_image_dsc_
 
     lv_obj_align(text_create(row, name, THEME_COLOR_TEXT), LV_ALIGN_LEFT_MID, SETTINGS_ROW_PADDING + BADGE_SIZE + 8, 0);
     return row;
+}
+
+static void show_percent(lv_obj_t *label, int32_t percent)
+{
+    lv_label_set_text_fmt(label, "%d%%", (int)percent);
+    lv_obj_align(label, LV_ALIGN_RIGHT_MID, -SETTINGS_ROW_PADDING, 0);
+}
+
+static void on_slider_changed(lv_event_t *e)
+{
+    show_percent(lv_event_get_user_data(e), lv_slider_get_value(lv_event_get_target_obj(e)));
+}
+
+lv_obj_t *settings_slider_create(lv_obj_t *row, int32_t percent)
+{
+    lv_obj_t *label = text_create(row, "", THEME_COLOR_TEXT_DIM);
+    show_percent(label, percent);
+
+    lv_obj_t *slider = slider_create(row, SLIDER_WIDTH, 0, 100);
+    lv_slider_set_value(slider, percent, LV_ANIM_OFF);
+    lv_obj_align(slider, LV_ALIGN_RIGHT_MID, -SETTINGS_ROW_PADDING - PERCENT_WIDTH - 8, 0);
+    lv_obj_add_event_cb(slider, on_slider_changed, LV_EVENT_VALUE_CHANGED, label);
+    return slider;
 }

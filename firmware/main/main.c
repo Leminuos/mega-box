@@ -16,6 +16,7 @@
 #include "ui/screens.h"
 #include "ui/splash.h"
 #include "ui/status_bar.h"
+#include "ui/touch_sound.h"
 #include "ui/ui.h"
 
 #define SPLASH_MS           2500   /**< Thời gian hiện màn chào */
@@ -64,6 +65,7 @@ void app_main(void)
     lvgl_port_lock(0);
     status_bar_create();
     auto_dim_start();
+    touch_sound_start();
     dock_create();
     screens_show(SCREEN_HOME, SPLASH_FADE_MS);
     lvgl_port_unlock();

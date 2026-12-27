@@ -36,9 +36,14 @@ static void set_display_summary(lv_obj_t *label)
     }
 }
 
+static void set_sound_summary(lv_obj_t *label)
+{
+    lv_label_set_text_fmt(label, "Loa %d%%", settings_get()->speaker_volume);
+}
+
 static const settings_group_t s_groups[] = {
     {SCREEN_SETTINGS_DISPLAY, &icon_sun, "Hiển thị", set_display_summary},
-    {SCREEN_SETTINGS_SOUND, &icon_speaker, "Âm thanh", NULL},
+    {SCREEN_SETTINGS_SOUND, &icon_speaker, "Âm thanh", set_sound_summary},
     {SCREEN_SETTINGS_DOCK, &icon_dock, "Biểu tượng trên dock", NULL},
     {SCREEN_SETTINGS_CONNECTION, &icon_link, "Kết nối", NULL},
     {SCREEN_SETTINGS_DEVICE, &icon_chip, "Thiết bị", NULL},

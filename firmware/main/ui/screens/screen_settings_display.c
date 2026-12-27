@@ -11,8 +11,6 @@
 #include "ui/theme.h"
 #include "ui/widgets.h"
 
-#define SLIDER_WIDTH        120   /**< Chiều dài thanh độ sáng, pixel */
-#define PERCENT_WIDTH       34    /**< Chỗ dành cho số phần trăm, pixel */
 #define DIM_KEY_WIDTH       44    /**< Chiều ngang nút chọn thời gian, pixel */
 #define DIM_KEY_HEIGHT      28    /**< Chiều cao nút chọn thời gian, pixel */
 #define DIM_KEY_GAP         4     /**< Khoảng cách giữa hai nút chọn thời gian, pixel */
@@ -35,23 +33,13 @@ static const dim_option_t s_dim_options[] = {
 
 #define DIM_OPTION_COUNT   (sizeof(s_dim_options) / sizeof(s_dim_options[0]))   /**< Số lựa chọn thời gian */
 
-static lv_obj_t *s_percent;
 static lv_obj_t *s_dim_row;
 static lv_obj_t *s_dim_keys[DIM_OPTION_COUNT];
-
-static void show_percent(int32_t percent)
-{
-    lv_label_set_text_fmt(s_percent, "%d%%", (int)percent);
-    lv_obj_align(s_percent, LV_ALIGN_RIGHT_MID, -SETTINGS_ROW_PADDING, 0);
-}
 
 // Đang kéo thì chỉ đổi độ sáng, thả tay mới lưu để không ghi flash liên tục
 static void on_brightness_changed(lv_event_t *e)
 {
-    const int32_t percent = lv_slider_get_value(lv_event_get_target_obj(e));
-
-    show_percent(percent);
-    board_display_set_brightness(percent);
+    board_display_set_brightness(lv_slider_get_value(lv_event_get_target_obj(e)));
 }
 
 static void on_brightness_released(lv_event_t *e)
@@ -64,12 +52,7 @@ static void on_brightness_released(lv_event_t *e)
 static void create_brightness_row(lv_obj_t *list)
 {
     lv_obj_t *row = settings_row_create(list, 0, &icon_sun, "Độ sáng");
-    s_percent = text_create(row, "", THEME_COLOR_TEXT_DIM);
-    show_percent(settings_get()->brightness);
-
-    lv_obj_t *slider = slider_create(row, SLIDER_WIDTH, 0, 100);
-    lv_slider_set_value(slider, settings_get()->brightness, LV_ANIM_OFF);
-    lv_obj_align(slider, LV_ALIGN_RIGHT_MID, -SETTINGS_ROW_PADDING - PERCENT_WIDTH - 8, 0);
+    lv_obj_t *slider = settings_slider_create(row, settings_get()->brightness);
     lv_obj_add_event_cb(slider, on_brightness_changed, LV_EVENT_VALUE_CHANGED, NULL);
     lv_obj_add_event_cb(slider, on_brightness_released, LV_EVENT_RELEASED, NULL);
 }

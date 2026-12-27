@@ -45,3 +45,13 @@ lv_obj_t *settings_list_create(lv_obj_t *screen, int32_t y, int32_t row_count);
  * @return Dòng vừa tạo, chưa nhận chạm
  */
 lv_obj_t *settings_row_create(lv_obj_t *list, int32_t index, const lv_image_dsc_t *icon, const char *name);
+
+/**
+ * @brief Tạo thanh trượt 0 đến 100 ở bên phải một dòng, kèm số phần trăm tự đổi theo.
+ *
+ * @param[in] row      Dòng từ settings_row_create()
+ * @param[in] percent  Giá trị ban đầu
+ *
+ * @return Thanh trượt, bắt sự kiện như slider_create()
+ */
+lv_obj_t *settings_slider_create(lv_obj_t *row, int32_t percent);

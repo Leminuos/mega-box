@@ -13,6 +13,7 @@ set(SOURCES
     "ui/settings_page.c"
     "ui/splash.c"
     "ui/status_bar.c"
+    "ui/touch_sound.c"
     "ui/ui.c"
     "ui/weather_card.c"
     "ui/widgets.c"

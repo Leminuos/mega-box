@@ -31,6 +31,7 @@ LV_IMAGE_DECLARE(icon_settings);   /**< 22x22 */
 LV_IMAGE_DECLARE(icon_speaker);   /**< 15x15 */
 LV_IMAGE_DECLARE(icon_sun);   /**< 15x15 */
 LV_IMAGE_DECLARE(icon_timer);   /**< 15x15 */
+LV_IMAGE_DECLARE(icon_touch);   /**< 15x15 */
 LV_IMAGE_DECLARE(icon_weather_cloudy);   /**< 26x26 */
 LV_IMAGE_DECLARE(icon_weather_night);   /**< 26x26 */
 LV_IMAGE_DECLARE(icon_weather_rain);   /**< 26x26 */
