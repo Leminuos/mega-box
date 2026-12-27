@@ -4,8 +4,10 @@
 
 #include "esp_check.h"
 #include "esp_log.h"
+#include "esp_rom_sys.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "soc/rtc_cntl_reg.h"
 #include "tinyusb.h"
 #include "tinyusb_cdc_acm.h"
 #include "tinyusb_default_config.h"
@@ -15,6 +17,9 @@
 #define RX_TASK_STACK       4096
 #define RX_TASK_PRIORITY    5
 #define WRITE_STALL_MS      200
+#define DOWNLOAD_BAUD       1200    /**< PC mở rồi đóng cổng ở tốc độ này (bps) để yêu cầu vào chế độ nạp */
+#define PORT_CLOSE_MS       50      /**< Chờ PC đóng cổng trước khi ngắt USB */
+#define USB_DETACH_MS       200     /**< Chờ PC nhận ra USB đã ngắt trước khi reset */
 
 static const char *TAG = "usb";
 
@@ -37,7 +42,23 @@ static void on_device_event(tinyusb_event_t *event, void *arg)
     }
 }
 
-/** @brief Ghi log khi chương trình trên PC mở hoặc đóng cổng COM. */
+/** @brief Khởi động lại vào chế độ nạp, thay cho giữ BOOT và nhấn RESET. */
+static void enter_download_mode(void)
+{
+    ESP_LOGI(TAG, "Entering download mode");
+    vTaskDelay(pdMS_TO_TICKS(PORT_CLOSE_MS));
+    tud_disconnect();
+    vTaskDelay(pdMS_TO_TICKS(USB_DETACH_MS));
+
+    // Trả chân USB từ TinyUSB về USB-Serial/JTAG, cổng mà ROM dùng để nạp.
+    CLEAR_PERI_REG_MASK(RTC_CNTL_USB_CONF_REG, RTC_CNTL_SW_HW_USB_PHY_SEL | RTC_CNTL_SW_USB_PHY_SEL);
+    REG_SET_BIT(RTC_CNTL_OPTION1_REG, RTC_CNTL_FORCE_DOWNLOAD_BOOT);
+
+    // esp_restart() chỉ reset CPU, khối USB vẫn giữ cấu hình của TinyUSB nên PC không thấy cổng nạp.
+    esp_rom_software_reset_system();
+}
+
+/** @brief Theo dõi chương trình trên PC mở, đóng cổng COM và yêu cầu vào chế độ nạp. */
 static void on_line_state(int itf, cdcacm_event_t *event)
 {
     // Chương trình trên PC bật DTR khi mở cổng và tắt khi đóng.
@@ -46,6 +67,12 @@ static void on_line_state(int itf, cdcacm_event_t *event)
     if (open != s_port_open) {
         s_port_open = open;
         ESP_LOGI(TAG, "Port %s", open ? "opened" : "closed");
+
+        cdc_line_coding_t coding;
+        tud_cdc_n_get_line_coding(itf, &coding);
+        if (!open && coding.bit_rate == DOWNLOAD_BAUD) {
+            enter_download_mode();
+        }
     }
 }
 
