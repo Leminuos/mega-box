@@ -94,3 +94,38 @@ lv_obj_t *screen_audio_create(void);
  * @return Màn vừa tạo, chưa được mở
  */
 lv_obj_t *screen_power_create(void);
+
+/**
+ * @brief Tạo màn Cài đặt, nhóm Hiển thị.
+ *
+ * @return Màn vừa tạo, chưa được mở
+ */
+lv_obj_t *screen_settings_display_create(void);
+
+/**
+ * @brief Tạo màn Cài đặt, nhóm Âm thanh.
+ *
+ * @return Màn vừa tạo, chưa được mở
+ */
+lv_obj_t *screen_settings_sound_create(void);
+
+/**
+ * @brief Tạo màn Cài đặt, nhóm Biểu tượng trên dock.
+ *
+ * @return Màn vừa tạo, chưa được mở
+ */
+lv_obj_t *screen_settings_dock_create(void);
+
+/**
+ * @brief Tạo màn Cài đặt, nhóm Kết nối.
+ *
+ * @return Màn vừa tạo, chưa được mở
+ */
+lv_obj_t *screen_settings_connection_create(void);
+
+/**
+ * @brief Tạo màn Cài đặt, nhóm Thiết bị.
+ *
+ * @return Màn vừa tạo, chưa được mở
+ */
+lv_obj_t *screen_settings_device_create(void);

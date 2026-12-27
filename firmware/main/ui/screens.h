@@ -16,6 +16,11 @@ typedef enum {
     SCREEN_NOTIFICATIONS,       /**< Thông báo */
     SCREEN_AUDIO,               /**< Âm thanh của PC */
     SCREEN_POWER,               /**< Nguồn của PC */
+    SCREEN_SETTINGS_DISPLAY,    /**< Cài đặt: Hiển thị */
+    SCREEN_SETTINGS_SOUND,      /**< Cài đặt: Âm thanh */
+    SCREEN_SETTINGS_DOCK,       /**< Cài đặt: Biểu tượng trên dock */
+    SCREEN_SETTINGS_CONNECTION, /**< Cài đặt: Kết nối */
+    SCREEN_SETTINGS_DEVICE,     /**< Cài đặt: Thiết bị */
     SCREEN_COUNT,               /**< Số màn */
 } screen_id_t;
 
@@ -35,7 +40,7 @@ void screens_show(screen_id_t id, uint32_t fade_ms);
 screen_id_t screens_get_current(void);
 
 /**
- * @brief Lấy màn mở gần nhất, không tính Tất cả chế độ.
+ * @brief Lấy chế độ mở gần nhất, không tính Tất cả chế độ. Các nhóm cài đặt tính là Cài đặt.
  *
  * @return Màn người dùng đang dùng trước khi mở Tất cả chế độ
  */
@@ -49,3 +54,12 @@ screen_id_t screens_get_last_mode(void);
  * @return Tên tiếng Việt, không cần giải phóng
  */
 const char *screens_get_name(screen_id_t id);
+
+/**
+ * @brief Lấy chế độ chứa một màn, ví dụ các nhóm cài đặt đều thuộc Cài đặt.
+ *
+ * @param[in] id  Màn cần xem
+ *
+ * @return Màn chính của chế độ, là chính id nếu màn không nằm trong màn khác
+ */
+screen_id_t screens_get_mode(screen_id_t id);

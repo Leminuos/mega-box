@@ -1,5 +1,6 @@
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "lvgl.h"
@@ -38,3 +39,25 @@ lv_obj_t *icon_create(lv_obj_t *parent, const lv_image_dsc_t *source, lv_color_t
  * @return Nhãn chữ vừa tạo
  */
 lv_obj_t *text_create(lv_obj_t *parent, const char *text, lv_color_t color);
+
+/**
+ * @brief Tạo thanh trượt ngang.
+ *
+ * @param[in] parent  Đối tượng chứa thanh trượt
+ * @param[in] width   Chiều dài, pixel
+ * @param[in] min     Giá trị ở đầu trái
+ * @param[in] max     Giá trị ở đầu phải
+ *
+ * @return Thanh trượt, bắt LV_EVENT_VALUE_CHANGED khi kéo và LV_EVENT_RELEASED khi thả tay
+ */
+lv_obj_t *slider_create(lv_obj_t *parent, int32_t width, int32_t min, int32_t max);
+
+/**
+ * @brief Tạo công tắc bật/tắt.
+ *
+ * @param[in] parent  Đối tượng chứa công tắc
+ * @param[in] on      Trạng thái ban đầu
+ *
+ * @return Công tắc, bắt LV_EVENT_VALUE_CHANGED rồi xem LV_STATE_CHECKED
+ */
+lv_obj_t *switch_create(lv_obj_t *parent, bool on);

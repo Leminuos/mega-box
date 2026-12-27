@@ -10,6 +10,7 @@
 #define THEME_COLOR_BG          lv_color_hex(0xF3F0E8)   /**< Nền màn hình */
 #define THEME_COLOR_SURFACE     lv_color_hex(0xFFFFFF)   /**< Nền thẻ, nút và dock */
 #define THEME_COLOR_OUTLINE     lv_color_hex(0xE6DFD1)   /**< Viền và vạch ngăn trên nền trắng */
+#define THEME_COLOR_DIVIDER     lv_color_hex(0xEFE9DD)   /**< Vạch ngăn giữa các dòng trong danh sách */
 #define THEME_COLOR_PRESSED     lv_color_hex(0xF3EEE5)   /**< Nền nút trên dock khi đang nhấn */
 #define THEME_COLOR_TEXT        lv_color_hex(0x1B1A17)   /**< Chữ chính */
 #define THEME_COLOR_TEXT_DIM    lv_color_hex(0x5E594F)   /**< Chữ phụ */

@@ -9,6 +9,7 @@ set(SOURCES
     "ui/dock.c"
     "ui/key.c"
     "ui/screens.c"
+    "ui/settings_page.c"
     "ui/splash.c"
     "ui/status_bar.c"
     "ui/ui.c"

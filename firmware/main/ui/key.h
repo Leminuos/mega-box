@@ -15,3 +15,11 @@
  * @return Nút vừa tạo, bắt sự kiện LV_EVENT_CLICKED để xử lý khi chạm
  */
 lv_obj_t *key_create(lv_obj_t *parent, bool primary, int32_t width, int32_t height);
+
+/**
+ * @brief Đổi màu nút, dùng cho nhóm nút chọn một.
+ *
+ * @param[in] key      Nút từ key_create()
+ * @param[in] primary  true: nền màu nhấn, false: nền trắng
+ */
+void key_set_primary(lv_obj_t *key, bool primary);

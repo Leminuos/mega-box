@@ -29,6 +29,11 @@ static const screen_info_t s_screens[SCREEN_COUNT] = {
     [SCREEN_NOTIFICATIONS] = {"Thông báo", screen_notifications_create},
     [SCREEN_AUDIO] = {"Âm thanh", screen_audio_create},
     [SCREEN_POWER] = {"Nguồn", screen_power_create},
+    [SCREEN_SETTINGS_DISPLAY] = {"Cài đặt", screen_settings_display_create},
+    [SCREEN_SETTINGS_SOUND] = {"Cài đặt", screen_settings_sound_create},
+    [SCREEN_SETTINGS_DOCK] = {"Cài đặt", screen_settings_dock_create},
+    [SCREEN_SETTINGS_CONNECTION] = {"Cài đặt", screen_settings_connection_create},
+    [SCREEN_SETTINGS_DEVICE] = {"Cài đặt", screen_settings_device_create},
 };
 
 static screen_id_t s_current = SCREEN_HOME;
@@ -58,7 +63,7 @@ void screens_show(screen_id_t id, uint32_t fade_ms)
 {
     s_current = id;
     if (id != SCREEN_ALL_MODES) {
-        s_last_mode = id;
+        s_last_mode = screens_get_mode(id);
     }
 
     status_bar_set_title(id == SCREEN_HOME ? "" : s_screens[id].name);
@@ -79,4 +84,9 @@ screen_id_t screens_get_last_mode(void)
 const char *screens_get_name(screen_id_t id)
 {
     return s_screens[id].name;
+}
+
+screen_id_t screens_get_mode(screen_id_t id)
+{
+    return id >= SCREEN_SETTINGS_DISPLAY && id <= SCREEN_SETTINGS_DEVICE ? SCREEN_SETTINGS : id;
 }

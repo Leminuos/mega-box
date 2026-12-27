@@ -1,0 +1,62 @@
+#include "ui/settings_page.h"
+
+#include "ui/fonts/fonts.h"
+#include "ui/icons/icons.h"
+#include "ui/key.h"
+#include "ui/screens.h"
+#include "ui/screens/screen_list.h"
+#include "ui/theme.h"
+#include "ui/widgets.h"
+
+#define SCREEN_MARGIN     8    /**< Khoảng cách từ mép màn hình tới nội dung, pixel */
+#define HEADER_Y          22   /**< Mép trên của nút quay lại, pixel */
+#define BACK_KEY_WIDTH    40   /**< Chiều ngang nút quay lại, pixel */
+#define BACK_KEY_HEIGHT   38   /**< Chiều cao nút quay lại, pixel */
+#define BACK_KEY_EXT_CLICK  22   /**< Nới vùng chạm mỗi phía, đủ phủ kín góc màn hình vì chạm ở mép hay bị lệch */
+#define BADGE_SIZE        26   /**< Cạnh ô màu chứa biểu tượng, pixel */
+
+static void on_back_clicked(lv_event_t *e)
+{
+    screens_show(SCREEN_SETTINGS, 0);
+}
+
+lv_obj_t *settings_page_create(const char *title)
+{
+    lv_obj_t *screen = screen_create_base();
+
+    lv_obj_t *back = key_create(screen, false, BACK_KEY_WIDTH, BACK_KEY_HEIGHT);
+    lv_obj_set_pos(back, SCREEN_MARGIN, HEADER_Y);
+    lv_obj_set_ext_click_area(back, BACK_KEY_EXT_CLICK);
+    lv_obj_center(icon_create(back, &icon_back, THEME_COLOR_TEXT));
+    lv_obj_add_event_cb(back, on_back_clicked, LV_EVENT_CLICKED, NULL);
+
+    lv_obj_t *label = text_create(screen, title, THEME_COLOR_TEXT);
+    lv_obj_set_style_text_font(label, &manrope_16_extrabold, 0);
+    lv_obj_align_to(label, back, LV_ALIGN_OUT_RIGHT_MID, 8, 0);
+    return screen;
+}
+
+lv_obj_t *settings_list_create(lv_obj_t *screen, int32_t y, int32_t row_count)
+{
+    lv_obj_t *list = box_create(screen, SETTINGS_ROW_WIDTH, row_count * SETTINGS_ROW_HEIGHT, 14, THEME_COLOR_SURFACE);
+    lv_obj_set_pos(list, SCREEN_MARGIN, y);
+    lv_obj_set_style_outline_width(list, 1, 0);
+    lv_obj_set_style_outline_color(list, THEME_COLOR_OUTLINE, 0);
+    return list;
+}
+
+lv_obj_t *settings_row_create(lv_obj_t *list, int32_t index, const lv_image_dsc_t *icon, const char *name)
+{
+    lv_obj_t *row = box_create(list, SETTINGS_ROW_WIDTH, SETTINGS_ROW_HEIGHT, 14, THEME_COLOR_SURFACE);
+    lv_obj_set_y(row, index * SETTINGS_ROW_HEIGHT);
+    if (index > 0) {
+        box_create(row, SETTINGS_ROW_WIDTH, 1, 0, THEME_COLOR_DIVIDER);
+    }
+
+    lv_obj_t *badge = box_create(row, BADGE_SIZE, BADGE_SIZE, 8, THEME_COLOR_ACCENT_SOFT);
+    lv_obj_align(badge, LV_ALIGN_LEFT_MID, SETTINGS_ROW_PADDING, 0);
+    lv_obj_center(icon_create(badge, icon, THEME_COLOR_ACCENT));
+
+    lv_obj_align(text_create(row, name, THEME_COLOR_TEXT), LV_ALIGN_LEFT_MID, SETTINGS_ROW_PADDING + BADGE_SIZE + 8, 0);
+    return row;
+}

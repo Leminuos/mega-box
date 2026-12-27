@@ -1,0 +1,47 @@
+#pragma once
+
+#include <stdint.h>
+
+#include "lvgl.h"
+
+/**
+ * @file
+ * @brief Khung chung của các màn trong Cài đặt.
+ */
+
+#define SETTINGS_ROW_WIDTH      304   /**< Chiều ngang một dòng, pixel */
+#define SETTINGS_ROW_HEIGHT     40    /**< Chiều cao một dòng, pixel */
+#define SETTINGS_ROW_PADDING    10    /**< Khoảng cách từ mép dòng tới nội dung, pixel */
+#define SETTINGS_PAGE_LIST_Y    64    /**< Mép trên của danh sách trong một nhóm, dưới tiêu đề, pixel */
+
+/**
+ * @brief Tạo màn của một nhóm: tiêu đề và nút quay lại danh sách nhóm.
+ *
+ * @param[in] title  Tên nhóm
+ *
+ * @return Màn vừa tạo, chưa được mở
+ */
+lv_obj_t *settings_page_create(const char *title);
+
+/**
+ * @brief Tạo khung trắng chứa các dòng.
+ *
+ * @param[in] screen     Màn chứa khung
+ * @param[in] y          Mép trên của khung, pixel
+ * @param[in] row_count  Số dòng
+ *
+ * @return Khung vừa tạo
+ */
+lv_obj_t *settings_list_create(lv_obj_t *screen, int32_t y, int32_t row_count);
+
+/**
+ * @brief Tạo một dòng có biểu tượng và tên bên trái, phần bên phải để trống.
+ *
+ * @param[in] list   Khung từ settings_list_create()
+ * @param[in] index  Thứ tự dòng, từ 0
+ * @param[in] icon   Biểu tượng 15 pixel
+ * @param[in] name   Tên dòng
+ *
+ * @return Dòng vừa tạo, chưa nhận chạm
+ */
+lv_obj_t *settings_row_create(lv_obj_t *list, int32_t index, const lv_image_dsc_t *icon, const char *name);

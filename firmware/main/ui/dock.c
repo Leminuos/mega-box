@@ -93,7 +93,7 @@ static void dock_open(void)
 {
     s_is_open = true;
     for (size_t i = 0; i < KEY_COUNT; i++) {
-        lv_obj_set_state(s_key_objs[i], LV_STATE_CHECKED, s_keys[i].screen == screens_get_current());
+        lv_obj_set_state(s_key_objs[i], LV_STATE_CHECKED, s_keys[i].screen == screens_get_mode(screens_get_current()));
     }
     lv_obj_remove_flag(s_scrim, LV_OBJ_FLAG_HIDDEN);
     slide_bar(SHOWN_Y, NULL);
