@@ -8,9 +8,12 @@
 #include "esp_err.h"
 #include "esp_flash.h"
 #include "esp_heap_caps.h"
+#include "esp_image_format.h"
 #include "esp_log.h"
 #include "esp_mac.h"
+#include "esp_ota_ops.h"
 #include "esp_system.h"
+#include "esp_timer.h"
 
 #if CONFIG_SPIRAM
 #include "esp_psram.h"
@@ -95,4 +98,39 @@ void sys_info_log(void)
     log_chip();
     log_flash();
     log_ram();
+}
+
+static uint32_t read_firmware_size(void)
+{
+    const esp_partition_t *partition = esp_ota_get_running_partition();
+    const esp_partition_pos_t position = {.offset = partition->address, .size = partition->size};
+    esp_image_metadata_t image;
+
+    esp_err_t err = esp_image_get_metadata(&position, &image);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "Cannot read firmware size (%s)", esp_err_to_name(err));
+        return 0;
+    }
+    return image.image_len;
+}
+
+void sys_info_get_stats(sys_stats_t *out_stats)
+{
+    static uint32_t s_firmware_size;
+    static uint32_t s_flash_size;
+    if (s_flash_size == 0) {
+        s_firmware_size = read_firmware_size();
+        ESP_ERROR_CHECK(esp_flash_get_size(NULL, &s_flash_size));
+    }
+
+    const size_t ram_total = heap_caps_get_total_size(MALLOC_CAP_INTERNAL);
+    const size_t ram_free = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
+
+    *out_stats = (sys_stats_t){
+        .ram_used_kb = (ram_total - ram_free) / BYTES_PER_KB,
+        .ram_total_kb = ram_total / BYTES_PER_KB,
+        .flash_used_kb = s_firmware_size / BYTES_PER_KB,
+        .flash_total_kb = s_flash_size / BYTES_PER_KB,
+        .uptime_s = esp_timer_get_time() / 1000000,
+    };
 }

@@ -10,6 +10,8 @@
 
 static const char *TAG = "battery";
 
+static volatile int s_last_percent = -1;
+
 // Điện áp gần đúng của pin Li-ion 1 cell ở mức 0, 10, ... 100%
 static const int s_curve_mv[] = {3300, 3690, 3730, 3770, 3800, 3840, 3870, 3950, 4020, 4110, 4200};
 
@@ -33,7 +35,6 @@ static int mv_to_percent(int mv)
 esp_err_t battery_read_percent(int *out_percent)
 {
     static int s_filtered_mv;
-    static int s_last_percent = -1;
 
     int mv;
     ESP_RETURN_ON_ERROR(board_read_battery_mv(&mv), TAG, "Cannot read battery voltage");
@@ -51,4 +52,9 @@ esp_err_t battery_read_percent(int *out_percent)
     }
     *out_percent = percent;
     return ESP_OK;
+}
+
+int battery_get_percent(void)
+{
+    return s_last_percent;
 }

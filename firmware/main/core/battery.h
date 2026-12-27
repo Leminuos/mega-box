@@ -14,3 +14,12 @@
  *      - Mã lỗi khác: từ driver ADC
  */
 esp_err_t battery_read_percent(int *out_percent);
+
+/**
+ * @brief Lấy phần trăm pin của lần đọc gần nhất, không đo lại.
+ *
+ * @note Gọi được từ mọi task.
+ *
+ * @return Phần trăm pin, 0 đến 100, hoặc -1 nếu chưa đọc được lần nào
+ */
+int battery_get_percent(void);
