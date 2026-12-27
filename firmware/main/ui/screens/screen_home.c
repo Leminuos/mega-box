@@ -3,12 +3,12 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "ui/fonts/fonts.h"
 #include "ui/icons/icons.h"
 #include "ui/key.h"
 #include "ui/screens.h"
 #include "ui/theme.h"
 #include "ui/weather_card.h"
+#include "ui/widgets.h"
 
 #define SCREEN_MARGIN        8    /**< Khoảng cách từ mép màn hình tới các thẻ, pixel */
 #define WEATHER_CARD_Y       24   /**< Mép trên của khối thời tiết, pixel */
@@ -32,41 +32,10 @@ static const weather_t s_weathers[] = {
 static size_t s_weather_index;
 static bool s_playing = true;
 
-static lv_obj_t *create_box(lv_obj_t *parent, int32_t width, int32_t height, int32_t radius, lv_color_t color)
-{
-    lv_obj_t *box = lv_obj_create(parent);
-    lv_obj_remove_style_all(box);
-    lv_obj_remove_flag(box, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_size(box, width, height);
-    lv_obj_set_style_radius(box, radius, 0);
-    lv_obj_set_style_bg_color(box, color, 0);
-    lv_obj_set_style_bg_opa(box, LV_OPA_COVER, 0);
-    return box;
-}
-
-static lv_obj_t *create_icon(lv_obj_t *parent, const lv_image_dsc_t *source, lv_color_t color)
-{
-    lv_obj_t *icon = lv_image_create(parent);
-    lv_image_set_src(icon, source);
-    lv_obj_set_style_image_recolor(icon, color, 0);
-    lv_obj_set_style_image_recolor_opa(icon, LV_OPA_COVER, 0);
-    lv_obj_center(icon);
-    return icon;
-}
-
-static lv_obj_t *create_text(lv_obj_t *parent, const char *text, lv_color_t color)
-{
-    lv_obj_t *label = lv_label_create(parent);
-    lv_label_set_text(label, text);
-    lv_obj_set_style_text_font(label, &manrope_12_bold, 0);
-    lv_obj_set_style_text_color(label, color, 0);
-    return label;
-}
-
 // Chữ dài hơn width thì cắt bớt và thêm dấu ba chấm
 static lv_obj_t *create_short_text(lv_obj_t *parent, const char *text, lv_color_t color, int32_t width)
 {
-    lv_obj_t *label = create_text(parent, text, color);
+    lv_obj_t *label = text_create(parent, text, color);
     lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_DOTS);
     lv_obj_set_size(label, width, TEXT_LINE_HEIGHT);
     return label;
@@ -96,7 +65,8 @@ static void create_play_key(lv_obj_t *card)
     lv_obj_t *key = key_create(card, true, 40, 40);
     lv_obj_set_pos(key, BOTTOM_CARD_WIDTH - 48, BOTTOM_CARD_HEIGHT - 47);
 
-    lv_obj_t *icon = create_icon(key, s_playing ? &icon_pause : &icon_play, lv_color_white());
+    lv_obj_t *icon = icon_create(key, s_playing ? &icon_pause : &icon_play, lv_color_white());
+    lv_obj_center(icon);
     lv_obj_add_event_cb(key, on_play_clicked, LV_EVENT_CLICKED, icon);
 }
 
@@ -104,29 +74,29 @@ static void create_media_card(lv_obj_t *screen)
 {
     lv_obj_t *card = create_card(screen, SCREEN_MARGIN, SCREEN_MEDIA);
 
-    lv_obj_t *badge = create_box(card, 26, 26, 8, THEME_COLOR_ACCENT);
+    lv_obj_t *badge = box_create(card, 26, 26, 8, THEME_COLOR_ACCENT);
     lv_obj_set_pos(badge, BOTTOM_CARD_PADDING, 7);
-    create_icon(badge, &icon_note, lv_color_white());
+    lv_obj_center(icon_create(badge, &icon_note, lv_color_white()));
 
     const int32_t text_x = BOTTOM_CARD_PADDING + 26 + 8;
     const int32_t text_width = BOTTOM_CARD_WIDTH - BOTTOM_CARD_PADDING - text_x;
     lv_obj_set_pos(create_short_text(card, "Midnight Drive", THEME_COLOR_TEXT, text_width), text_x, 2);
     lv_obj_set_pos(create_short_text(card, "Lena Hart", THEME_COLOR_TEXT_DIM, text_width), text_x, 16);
 
-    lv_obj_t *track = create_box(card, SONG_PROGRESS_WIDTH, 4, 2, THEME_COLOR_TRACK);
+    lv_obj_t *track = box_create(card, SONG_PROGRESS_WIDTH, 4, 2, THEME_COLOR_TRACK);
     lv_obj_set_pos(track, BOTTOM_CARD_PADDING, 53);
-    create_box(track, SONG_PROGRESS_WIDTH * 38 / 100, 4, 2, THEME_COLOR_ACCENT);
-    lv_obj_set_pos(create_text(card, "1:24 / 3:40", THEME_COLOR_TEXT_DIM), BOTTOM_CARD_PADDING, 58);
+    box_create(track, SONG_PROGRESS_WIDTH * 38 / 100, 4, 2, THEME_COLOR_ACCENT);
+    lv_obj_set_pos(text_create(card, "1:24 / 3:40", THEME_COLOR_TEXT_DIM), BOTTOM_CARD_PADDING, 58);
 
     create_play_key(card);
 }
 
 static void create_notification(lv_obj_t *card, int32_t y, lv_color_t color, const char *app, const char *message)
 {
-    lv_obj_t *dot = create_box(card, 6, 6, LV_RADIUS_CIRCLE, color);
+    lv_obj_t *dot = box_create(card, 6, 6, LV_RADIUS_CIRCLE, color);
     lv_obj_set_pos(dot, BOTTOM_CARD_PADDING, y + 9);
 
-    lv_obj_t *name = create_text(card, app, THEME_COLOR_TEXT);
+    lv_obj_t *name = text_create(card, app, THEME_COLOR_TEXT);
     lv_obj_set_pos(name, BOTTOM_CARD_PADDING + 11, y);
     lv_obj_update_layout(name);   // Cần bề rộng của tên để biết còn bao nhiêu chỗ cho nội dung
 
@@ -139,12 +109,12 @@ static void create_notification_card(lv_obj_t *screen)
 {
     lv_obj_t *card = create_card(screen, SCREEN_MARGIN + BOTTOM_CARD_WIDTH + BOTTOM_CARD_GAP, SCREEN_NOTIFICATIONS);
 
-    lv_obj_t *badge = create_box(card, 24, 24, 8, THEME_COLOR_ACCENT_SOFT);
+    lv_obj_t *badge = box_create(card, 24, 24, 8, THEME_COLOR_ACCENT_SOFT);
     lv_obj_set_pos(badge, BOTTOM_CARD_PADDING, 8);
-    create_icon(badge, &icon_bell, THEME_COLOR_ACCENT);
+    lv_obj_center(icon_create(badge, &icon_bell, THEME_COLOR_ACCENT));
 
-    lv_obj_set_pos(create_text(card, "3 mới", THEME_COLOR_TEXT), BOTTOM_CARD_PADDING + 24 + 6, 8);
-    lv_obj_align(create_text(card, "2 phút", THEME_COLOR_TEXT_DIM), LV_ALIGN_TOP_RIGHT, -BOTTOM_CARD_PADDING, 8);
+    lv_obj_set_pos(text_create(card, "3 mới", THEME_COLOR_TEXT), BOTTOM_CARD_PADDING + 24 + 6, 8);
+    lv_obj_align(text_create(card, "2 phút", THEME_COLOR_TEXT_DIM), LV_ALIGN_TOP_RIGHT, -BOTTOM_CARD_PADDING, 8);
 
     create_notification(card, 35, lv_color_hex(0x5B47A8), "Minh", "Tối nay 8h họp nhé");
     create_notification(card, 58, lv_color_hex(0x2463A6), "Mail", "Hóa đơn tháng 12");

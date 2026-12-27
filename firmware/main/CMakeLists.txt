@@ -12,6 +12,7 @@ set(SOURCES
     "ui/status_bar.c"
     "ui/ui.c"
     "ui/weather_card.c"
+    "ui/widgets.c"
 )
 
 file(GLOB ICON_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/ui/icons/icon_*.c)
