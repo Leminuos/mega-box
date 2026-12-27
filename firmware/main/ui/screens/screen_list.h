@@ -80,3 +80,17 @@ lv_obj_t *screen_settings_create(void);
  * @return Màn vừa tạo, chưa được mở
  */
 lv_obj_t *screen_notifications_create(void);
+
+/**
+ * @brief Tạo màn Âm thanh.
+ *
+ * @return Màn vừa tạo, chưa được mở
+ */
+lv_obj_t *screen_audio_create(void);
+
+/**
+ * @brief Tạo màn Nguồn.
+ *
+ * @return Màn vừa tạo, chưa được mở
+ */
+lv_obj_t *screen_power_create(void);

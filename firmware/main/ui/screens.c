@@ -27,9 +27,12 @@ static const screen_info_t s_screens[SCREEN_COUNT] = {
     [SCREEN_ALL_MODES] = {"Tất cả chế độ", screen_all_modes_create},
     [SCREEN_SETTINGS] = {"Cài đặt", screen_settings_create},
     [SCREEN_NOTIFICATIONS] = {"Thông báo", screen_notifications_create},
+    [SCREEN_AUDIO] = {"Âm thanh", screen_audio_create},
+    [SCREEN_POWER] = {"Nguồn", screen_power_create},
 };
 
 static screen_id_t s_current = SCREEN_HOME;
+static screen_id_t s_last_mode = SCREEN_HOME;
 
 lv_obj_t *screen_create_base(void)
 {
@@ -54,7 +57,10 @@ lv_obj_t *screen_create_blank(const char *name)
 void screens_show(screen_id_t id, uint32_t fade_ms)
 {
     s_current = id;
-    
+    if (id != SCREEN_ALL_MODES) {
+        s_last_mode = id;
+    }
+
     status_bar_set_title(id == SCREEN_HOME ? "" : s_screens[id].name);
     lv_screen_load_anim(s_screens[id].create(), LV_SCREEN_LOAD_ANIM_FADE_IN, fade_ms, 0, true);
     ESP_LOGI(TAG, "Show %s", s_screens[id].name);
@@ -63,4 +69,14 @@ void screens_show(screen_id_t id, uint32_t fade_ms)
 screen_id_t screens_get_current(void)
 {
     return s_current;
+}
+
+screen_id_t screens_get_last_mode(void)
+{
+    return s_last_mode;
+}
+
+const char *screens_get_name(screen_id_t id)
+{
+    return s_screens[id].name;
 }

@@ -259,3 +259,13 @@ void dock_create(void)
     s_idle_timer = lv_timer_create(check_idle, IDLE_CHECK_MS, NULL);
     lv_timer_pause(s_idle_timer);
 }
+
+bool dock_has_mode(screen_id_t screen)
+{
+    for (size_t i = 0; i < MODE_KEY_COUNT; i++) {
+        if (s_keys[i].screen == screen) {
+            return true;
+        }
+    }
+    return false;
+}

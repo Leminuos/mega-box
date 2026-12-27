@@ -14,6 +14,8 @@ typedef enum {
     SCREEN_ALL_MODES,           /**< Tất cả chế độ */
     SCREEN_SETTINGS,            /**< Cài đặt */
     SCREEN_NOTIFICATIONS,       /**< Thông báo */
+    SCREEN_AUDIO,               /**< Âm thanh của PC */
+    SCREEN_POWER,               /**< Nguồn của PC */
     SCREEN_COUNT,               /**< Số màn */
 } screen_id_t;
 
@@ -31,3 +33,19 @@ void screens_show(screen_id_t id, uint32_t fade_ms);
  * @return Màn của lần gọi screens_show() gần nhất
  */
 screen_id_t screens_get_current(void);
+
+/**
+ * @brief Lấy màn mở gần nhất, không tính Tất cả chế độ.
+ *
+ * @return Màn người dùng đang dùng trước khi mở Tất cả chế độ
+ */
+screen_id_t screens_get_last_mode(void);
+
+/**
+ * @brief Lấy tên của một màn.
+ *
+ * @param[in] id  Màn cần lấy tên
+ *
+ * @return Tên tiếng Việt, không cần giải phóng
+ */
+const char *screens_get_name(screen_id_t id);
