@@ -5,8 +5,6 @@
 
 #include "boards/board.h"
 
-#define LVGL_BUFFER_LINES   40     /**< Số dòng LVGL vẽ mỗi lần */
-
 static const char *TAG = "ui";
 
 esp_err_t ui_init(void)
@@ -18,8 +16,7 @@ esp_err_t ui_init(void)
     const lvgl_port_display_cfg_t disp_config = {
         .io_handle = display->io,
         .panel_handle = display->panel,
-        .buffer_size = display->width * LVGL_BUFFER_LINES,
-        .double_buffer = true,
+        .buffer_size = display->width * display->height,
         .hres = display->width,
         .vres = display->height,
         .rotation = {
@@ -29,7 +26,7 @@ esp_err_t ui_init(void)
         },
         .color_format = LV_COLOR_FORMAT_RGB565,
         .flags = {
-            .buff_dma = true,
+            .buff_spiram = true,
             .swap_bytes = true,   // Màn hình nhận byte cao trước
         },
     };

@@ -21,8 +21,8 @@
 #include "board_pins.h"
 
 #define LCD_PIXEL_CLOCK_HZ      (40 * 1000 * 1000)   /**< Tần số SPI */
-#define LCD_MAX_TRANSFER_BYTES  (BOARD_LCD_V_RES * 40 * sizeof(uint16_t))   /**< Một lần DMA gửi 40 dòng ngang */
-#define LCD_TRANS_QUEUE_DEPTH   10
+#define LCD_MAX_TRANSFER_BYTES  (BOARD_LCD_V_RES * 16 * sizeof(uint16_t))   /**< Một lần DMA gửi 16 dòng ngang */
+#define LCD_TRANS_QUEUE_DEPTH   3   /**< Mỗi lần DMA đang chờ giữ một bản sao trong RAM nội, 10 KB */
 #define LCD_RESET_WAIT_MS       120   /**< ILI9341 cần 120 ms từ lúc reset đến lệnh thoát chế độ ngủ */
 
 #define BACKLIGHT_TIMER         LEDC_TIMER_0
