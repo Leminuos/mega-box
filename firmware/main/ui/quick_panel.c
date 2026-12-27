@@ -18,9 +18,8 @@
 
 #define PANEL_WIDTH         320   /**< Chiều ngang bảng, pixel */
 #define PANEL_HEIGHT        220   /**< Chiều cao bảng, bằng phần dưới thanh trạng thái, pixel */
-#define SHOWN_Y             STATUS_BAR_HEIGHT          /**< Vị trí bảng khi mở, pixel */
-#define HIDDEN_Y            (SHOWN_Y - PANEL_HEIGHT)   /**< Vị trí bảng khi đóng, pixel */
-#define SLIDE_MS            200   /**< Thời gian trượt */
+#define LIP_HEIGHT          20    /**< Chiều cao mép dưới của bảng, chứa vạch để kéo, pixel */
+#define SLIDE_MS            200   /**< Thời gian kéo ra hoặc cuộn lại */
 
 #define EDGE_HEIGHT         40    /**< Chiều cao vùng bắt đầu vuốt ở mép trên, pixel */
 #define SWIPE_MIN           15    /**< Kéo ít nhất chừng này mới tính là vuốt, pixel */
@@ -120,9 +119,25 @@ static void change_settings(const settings_t *settings)
     show_settings();
 }
 
-static void set_panel_y(void *panel, int32_t y)
+// Bảng mở như kéo rèm: nội dung đứng yên, chỉ mép dưới chạy. Vẽ lại cả bảng mất hơn 100 ms nên
+// mỗi khung chỉ vẽ dải mà mép dưới vừa đi qua.
+static void set_revealed_height(void *panel, int32_t height)
 {
-    lv_obj_set_y(panel, y);
+    lv_obj_update_layout(panel);   // Thay đổi khác đang chờ, ví dụ tên trên thanh trạng thái, vẫn phải được vẽ
+    const int32_t old_height = lv_obj_get_height(panel);
+
+    lv_display_enable_invalidation(NULL, false);
+    lv_obj_set_height(panel, height);
+    lv_obj_update_layout(panel);
+    lv_display_enable_invalidation(NULL, true);
+
+    const lv_area_t changed = {
+        .x1 = 0,
+        .y1 = STATUS_BAR_HEIGHT + LV_MAX(LV_MIN(old_height, height) - LIP_HEIGHT, 0),
+        .x2 = PANEL_WIDTH - 1,
+        .y2 = STATUS_BAR_HEIGHT + LV_MAX(old_height, height) - 1,
+    };
+    lv_obj_invalidate_area(lv_layer_top(), &changed);
 }
 
 static void on_slide_done(lv_anim_t *anim)
@@ -132,13 +147,13 @@ static void on_slide_done(lv_anim_t *anim)
     }
 }
 
-static void slide_panel(int32_t target_y)
+static void slide_panel(int32_t target_height)
 {
     lv_anim_t anim;
     lv_anim_init(&anim);
     lv_anim_set_var(&anim, s_panel);
-    lv_anim_set_exec_cb(&anim, set_panel_y);
-    lv_anim_set_values(&anim, lv_obj_get_y_aligned(s_panel), target_y);
+    lv_anim_set_exec_cb(&anim, set_revealed_height);
+    lv_anim_set_values(&anim, lv_obj_get_height(s_panel), target_height);
     lv_anim_set_duration(&anim, SLIDE_MS);
     lv_anim_set_path_cb(&anim, lv_anim_path_ease_out);
     lv_anim_set_completed_cb(&anim, on_slide_done);
@@ -149,7 +164,7 @@ static void panel_open(void)
 {
     s_is_open = true;
     status_bar_set_title("Bảng nhanh");
-    slide_panel(SHOWN_Y);
+    slide_panel(PANEL_HEIGHT);
     lv_timer_resume(s_idle_timer);
 }
 
@@ -160,7 +175,7 @@ static void panel_close(void)
     }
     s_is_open = false;
     lv_timer_pause(s_idle_timer);
-    slide_panel(HIDDEN_Y);
+    slide_panel(0);
 
     if (s_is_changed && screens_get_mode(screens_get_current()) == SCREEN_SETTINGS) {
         screens_show(screens_get_current(), 0);   // Màn cài đặt bên dưới còn hiện giá trị cũ
@@ -196,10 +211,10 @@ static void begin_drag(bool pressed)
     if (pressed) {
         lv_indev_wait_release(s_touch);   // Hủy lần chạm này để không bấm nhầm nút bên dưới
     }
-    lv_anim_delete(s_panel, set_panel_y);
+    lv_anim_delete(s_panel, set_revealed_height);
     if (!s_is_open) {
         show_settings();
-        lv_obj_set_y(s_panel, HIDDEN_Y);
+        set_revealed_height(s_panel, 0);
         lv_obj_remove_flag(s_panel, LV_OBJ_FLAG_HIDDEN);
     }
 }
@@ -226,8 +241,8 @@ static void track_drag(lv_timer_t *timer)
 
     s_drag_farthest = LV_MAX(s_drag_farthest, distance);
     if (pressed) {
-        const int32_t from_y = s_is_open ? SHOWN_Y : HIDDEN_Y;
-        lv_obj_set_y(s_panel, LV_CLAMP(HIDDEN_Y, from_y + down, SHOWN_Y));
+        const int32_t from_height = s_is_open ? PANEL_HEIGHT : 0;
+        set_revealed_height(s_panel, LV_CLAMP(0, from_height + down, PANEL_HEIGHT));
         return;
     }
 
@@ -352,14 +367,20 @@ static void create_tile(tile_t *tile, int32_t column, int32_t row, const lv_imag
 
 static void create_panel(void)
 {
-    s_panel = box_create(lv_layer_top(), PANEL_WIDTH, PANEL_HEIGHT, 0, THEME_COLOR_BG);
+    s_panel = box_create(lv_layer_top(), PANEL_WIDTH, 0, 0, THEME_COLOR_BG);
     lv_obj_add_flag(s_panel, LV_OBJ_FLAG_CLICKABLE);   // Chặn chạm xuống màn bên dưới
     lv_obj_add_flag(s_panel, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_set_y(s_panel, HIDDEN_Y);
+    lv_obj_set_y(s_panel, STATUS_BAR_HEIGHT);
+}
+
+static void create_lip(void)
+{
+    lv_obj_t *lip = box_create(s_panel, PANEL_WIDTH, LIP_HEIGHT, 0, THEME_COLOR_BG);
+    lv_obj_align(lip, LV_ALIGN_BOTTOM_MID, 0, 0);
 
     // Nền bảng cùng màu nền màn, cần một vạch để thấy mép khi đang kéo
-    lv_obj_align(box_create(s_panel, PANEL_WIDTH, 2, 0, THEME_COLOR_KEY_EDGE), LV_ALIGN_BOTTOM_MID, 0, 0);
-    lv_obj_align(box_create(s_panel, 32, 4, 2, THEME_COLOR_HANDLE), LV_ALIGN_BOTTOM_MID, 0, -8);
+    lv_obj_align(box_create(lip, PANEL_WIDTH, 2, 0, THEME_COLOR_KEY_EDGE), LV_ALIGN_BOTTOM_MID, 0, 0);
+    lv_obj_align(box_create(lip, 32, 4, 2, THEME_COLOR_HANDLE), LV_ALIGN_BOTTOM_MID, 0, -8);
 }
 
 void quick_panel_create(void)
@@ -373,6 +394,7 @@ void quick_panel_create(void)
     create_tile(&s_muted, 1, 0, &icon_mute, "Tắt tiếng box", on_muted_clicked);
     create_tile(&s_auto_dim, 0, 1, &icon_contrast, "Tự giảm sáng", on_auto_dim_clicked);
     create_tile(&open_settings, 1, 1, &icon_settings_small, "Cài đặt", on_settings_clicked);
+    create_lip();   // Tạo sau cùng để che nội dung chưa kéo tới
 
     s_touch = lv_indev_get_next(NULL);
     s_drag_timer = lv_timer_create(track_drag, LV_DEF_REFR_PERIOD, NULL);
