@@ -16,6 +16,7 @@ typedef struct {
     bool touch_sound;       /**< Phát tiếng khi bấm nút */
     bool muted;             /**< Tắt mọi âm thanh của box, giữ nguyên speaker_volume */
     bool silent;            /**< Im lặng: không phát âm báo khi có thông báo */
+    bool dock_hint_done;    /**< Đã từng mở dock, không cần hiện gợi ý vuốt lên nữa */
 } settings_t;
 
 /**
