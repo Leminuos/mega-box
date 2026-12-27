@@ -6,6 +6,7 @@
  * File do tools/assets/gen_icons.py sinh ra
  */
 
+LV_IMAGE_DECLARE(icon_audio);   /**< 22x22 */
 LV_IMAGE_DECLARE(icon_bell);   /**< 13x13 */
 LV_IMAGE_DECLARE(icon_bolt);   /**< 18x32 */
 LV_IMAGE_DECLARE(icon_focus);   /**< 22x22 */
@@ -15,8 +16,10 @@ LV_IMAGE_DECLARE(icon_media);   /**< 22x22 */
 LV_IMAGE_DECLARE(icon_monitor);   /**< 22x22 */
 LV_IMAGE_DECLARE(icon_more);   /**< 22x22 */
 LV_IMAGE_DECLARE(icon_note);   /**< 16x16 */
+LV_IMAGE_DECLARE(icon_notifications);   /**< 22x22 */
 LV_IMAGE_DECLARE(icon_pause);   /**< 18x18 */
 LV_IMAGE_DECLARE(icon_play);   /**< 18x18 */
+LV_IMAGE_DECLARE(icon_power);   /**< 22x22 */
 LV_IMAGE_DECLARE(icon_raindrops);   /**< 24x36 */
 LV_IMAGE_DECLARE(icon_settings);   /**< 22x22 */
 LV_IMAGE_DECLARE(icon_weather_cloudy);   /**< 26x26 */
