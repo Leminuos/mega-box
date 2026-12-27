@@ -11,6 +11,7 @@
 #include "core/sound.h"
 #include "core/sys_info.h"
 #include "core/usb_cdc.h"
+#include "ui/auto_dim.h"
 #include "ui/dock.h"
 #include "ui/screens.h"
 #include "ui/splash.h"
@@ -61,6 +62,7 @@ void app_main(void)
 
     lvgl_port_lock(0);
     status_bar_create();
+    auto_dim_start();
     dock_create();
     screens_show(SCREEN_HOME, SPLASH_FADE_MS);
     lvgl_port_unlock();

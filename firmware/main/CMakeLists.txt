@@ -6,6 +6,7 @@ set(SOURCES
     "core/sound.c"
     "core/sys_info.c"
     "core/usb_cdc.c"
+    "ui/auto_dim.c"
     "ui/dock.c"
     "ui/key.c"
     "ui/screens.c"
