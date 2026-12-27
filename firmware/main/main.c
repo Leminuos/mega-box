@@ -10,6 +10,7 @@
 #include "core/sys_info.h"
 #include "core/usb_cdc.h"
 #include "ui/splash.h"
+#include "ui/status_bar.h"
 #include "ui/theme.h"
 #include "ui/ui.h"
 
@@ -59,7 +60,7 @@ static void show_test_screen(void)
 
     lv_obj_t *fps = lv_label_create(screen);
     lv_label_set_text(fps, "-- FPS");
-    lv_obj_align(fps, LV_ALIGN_TOP_RIGHT, -8, 8);
+    lv_obj_align(fps, LV_ALIGN_TOP_RIGHT, -8, STATUS_BAR_HEIGHT + 8);
 
     lv_obj_t *dot = lv_obj_create(screen);
     lv_obj_remove_style_all(dot);
@@ -101,5 +102,6 @@ void app_main(void)
 
     lvgl_port_lock(0);
     show_test_screen();
+    status_bar_create();
     lvgl_port_unlock();
 }

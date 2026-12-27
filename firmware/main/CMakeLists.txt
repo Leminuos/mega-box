@@ -9,6 +9,7 @@ set(SOURCES
     "ui/icons/icon_bell.c"
     "ui/icons/icon_wifi.c"
     "ui/splash.c"
+    "ui/status_bar.c"
     "ui/ui.c"
 )
 
