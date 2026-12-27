@@ -7,6 +7,7 @@
 
 #include "boards/board.h"
 #include "core/battery.h"
+#include "core/settings.h"
 #include "core/sound.h"
 #include "core/sys_info.h"
 #include "core/usb_cdc.h"
@@ -42,6 +43,7 @@ void app_main(void)
 {
     ESP_LOGI(TAG, "Mega Box firmware started");
     sys_info_log();
+    ESP_ERROR_CHECK_WITHOUT_ABORT(settings_init());   // Lỗi thì vẫn chạy được với cài đặt mặc định
     ESP_ERROR_CHECK(usb_cdc_init(echo));
     ESP_ERROR_CHECK(board_init());
     ESP_ERROR_CHECK(ui_init());
@@ -52,7 +54,7 @@ void app_main(void)
     lvgl_port_unlock();
 
     vTaskDelay(pdMS_TO_TICKS(200));
-    ESP_ERROR_CHECK(board_display_set_brightness(100));
+    ESP_ERROR_CHECK(board_display_set_brightness(settings_get()->brightness));
 
     xTaskDelayUntil(&splash_start, pdMS_TO_TICKS(SPLASH_MS));
     ESP_ERROR_CHECK_WITHOUT_ABORT(sound_play_startup());

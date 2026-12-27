@@ -1,0 +1,48 @@
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "esp_err.h"
+
+/**
+ * @brief Cài đặt của box
+ */
+typedef struct {
+    uint8_t brightness;     /**< Độ sáng màn hình, 0 đến 100 */
+    bool auto_dim;          /**< Tự giảm sáng khi không chạm */
+    uint16_t dim_after_s;   /**< Thời gian không chạm trước khi giảm sáng, giây */
+} settings_t;
+
+/**
+ * @brief Khởi động NVS và đọc cài đặt đã lưu, mục chưa có thì dùng mặc định.
+ *
+ * @note Chỉ gọi một lần lúc khởi động, trước các hàm settings_*() khác.
+ *
+ * @return
+ *      - ESP_OK: đọc xong
+ *      - Mã lỗi khác: từ NVS, khi đó các cài đặt giữ giá trị mặc định
+ */
+esp_err_t settings_init(void);
+
+/**
+ * @brief Lấy cài đặt hiện tại.
+ *
+ * @return Con trỏ luôn hợp lệ, nội dung đổi theo settings_save()
+ */
+const settings_t *settings_get(void);
+
+/**
+ * @brief Đổi cài đặt và lưu vào NVS.
+ *
+ * Hàm blocking trong lúc ghi flash. Mục không đổi thì không ghi lại.
+ *
+ * @note Không thread-safe, chỉ gọi khi đang giữ lvgl_port_lock() hoặc từ task LVGL.
+ *
+ * @param[in] settings  Toàn bộ cài đặt mới
+ *
+ * @return
+ *      - ESP_OK: đã lưu
+ *      - Mã lỗi khác: từ NVS, khi đó cài đặt mới vẫn có hiệu lực tới khi tắt box
+ */
+esp_err_t settings_save(const settings_t *settings);
