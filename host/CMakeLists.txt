@@ -15,6 +15,16 @@ qt_add_executable(megabox-studio
     ui/MainWindow.h
     ui/Theme.cpp
     ui/Theme.h
+    ui/widgets/Button.cpp
+    ui/widgets/Button.h
+    ui/widgets/Card.cpp
+    ui/widgets/Card.h
+    ui/widgets/FocusOutline.cpp
+    ui/widgets/FocusOutline.h
+    ui/widgets/StatusLabel.cpp
+    ui/widgets/StatusLabel.h
+    ui/widgets/Switch.cpp
+    ui/widgets/Switch.h
 )
 
 # Dùng chung file font với firmware
