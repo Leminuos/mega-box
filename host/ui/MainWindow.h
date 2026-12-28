@@ -2,6 +2,9 @@
 
 #include <QMainWindow>
 
+/**
+ * Cửa sổ chính của app.
+ */
 class MainWindow : public QMainWindow
 {
     Q_OBJECT

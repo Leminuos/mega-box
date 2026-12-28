@@ -6,18 +6,33 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-find_package(Qt6 6.10 REQUIRED COMPONENTS Widgets)
+find_package(Qt6 6.10 REQUIRED COMPONENTS Svg Widgets)
 qt_standard_project_setup(REQUIRES 6.10)
 
 qt_add_executable(megabox-studio
     main.cpp
     ui/MainWindow.cpp
     ui/MainWindow.h
+    ui/Theme.cpp
+    ui/Theme.h
+)
+
+# Dùng chung file font với firmware
+set(MANROPE_FONT ../firmware/main/ui/fonts/Manrope.ttf)
+set_source_files_properties(${MANROPE_FONT} PROPERTIES QT_RESOURCE_ALIAS Manrope.ttf)
+qt_add_resources(megabox-studio fonts PREFIX /fonts FILES ${MANROPE_FONT})
+
+qt_add_resources(megabox-studio icons PREFIX /icons BASE assets/icons FILES
+    assets/icons/status_connected.svg
+    assets/icons/status_connecting.svg
+    assets/icons/status_disconnected.svg
+    assets/icons/status_error.svg
+    assets/icons/status_updating.svg
 )
 
 target_compile_definitions(megabox-studio PRIVATE APP_VERSION="${PROJECT_VERSION}")
 target_compile_options(megabox-studio PRIVATE -Wall -Wextra)
-target_link_libraries(megabox-studio PRIVATE Qt6::Widgets)
+target_link_libraries(megabox-studio PRIVATE Qt6::Svg Qt6::Widgets)
 
 # Bản Debug giữ cửa sổ console để xem log
 set_target_properties(megabox-studio PROPERTIES
