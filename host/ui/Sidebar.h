@@ -26,6 +26,13 @@ public:
     void addItem(const QString &icon, const QString &title);
 
     /**
+     * Chọn một mục như khi người dùng bấm vào.
+     *
+     * @param index  Thứ tự của mục theo lúc thêm, từ 0
+     */
+    void selectItem(int index);
+
+    /**
      * Thêm khoảng trống co giãn, đẩy các mục thêm sau xuống đáy menu.
      */
     void addStretch();

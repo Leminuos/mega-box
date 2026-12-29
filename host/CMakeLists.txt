@@ -21,6 +21,8 @@ qt_add_executable(megabox-studio
     ui/Theme.h
     ui/TitleBar.cpp
     ui/TitleBar.h
+    ui/pages/OverviewPage.cpp
+    ui/pages/OverviewPage.h
     ui/pages/Page.cpp
     ui/pages/Page.h
     ui/widgets/BoxPreview.cpp
@@ -87,6 +89,7 @@ qt_add_resources(megabox-studio icons PREFIX /icons BASE assets/icons FILES
     assets/icons/nav_overview.svg
     assets/icons/nav_power.svg
     assets/icons/nav_settings.svg
+    assets/icons/pause.svg
     assets/icons/status_connected.svg
     assets/icons/status_connecting.svg
     assets/icons/status_disconnected.svg

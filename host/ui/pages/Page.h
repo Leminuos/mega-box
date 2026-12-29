@@ -2,6 +2,9 @@
 
 #include <QWidget>
 
+class QHBoxLayout;
+class QVBoxLayout;
+
 /**
  * Khung chung của mọi trang: tiêu đề ở trên, nội dung ở dưới.
  */
@@ -24,6 +27,25 @@ public:
      */
     QString title() const;
 
+protected:
+    static constexpr int ContentGap = 20;   /* Khoảng cách giữa các phần trong trang, px */
+
+    /**
+     * Thêm widget vào bên phải tiêu đề.
+     *
+     * @param widget  Widget cần thêm, trang giữ quyền xóa
+     */
+    void addHeaderWidget(QWidget *widget);
+
+    /**
+     * Lấy layout của vùng nội dung bên dưới tiêu đề, đã có lề của trang.
+     *
+     * @return Layout còn trống, trang kế thừa tự thêm nội dung
+     */
+    QVBoxLayout *contentLayout() const;
+
 private:
     QString m_title;
+    QHBoxLayout *m_headerLayout;
+    QVBoxLayout *m_contentLayout;
 };

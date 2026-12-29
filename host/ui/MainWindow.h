@@ -22,7 +22,11 @@ protected:
 private:
     void addPages();
     void addPage(const QString &icon, Page *page);
+    void openMacroPage();
+    void openSettingsPage();
 
     Sidebar *m_sidebar;
     QStackedWidget *m_pages;
+    Page *m_macroPage;
+    Page *m_settingsPage;
 };

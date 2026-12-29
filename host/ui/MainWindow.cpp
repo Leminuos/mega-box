@@ -5,6 +5,7 @@
 
 #include "Sidebar.h"
 #include "TitleBar.h"
+#include "pages/OverviewPage.h"
 #include "pages/Page.h"
 
 namespace {
@@ -18,7 +19,9 @@ constexpr int FullSidebarMinWidth = 1100;
 MainWindow::MainWindow(QWidget *parent)
     : FramelessWindow(parent),
       m_sidebar(new Sidebar),
-      m_pages(new QStackedWidget)
+      m_pages(new QStackedWidget),
+      m_macroPage(new Page("Macro")),
+      m_settingsPage(new Page("Cài đặt"))
 {
     setWindowTitle("Mega Box Studio");
     setMinimumSize(MinimumSize);
@@ -46,19 +49,38 @@ void MainWindow::resizeEvent(QResizeEvent *event)
 
 void MainWindow::addPages()
 {
-    addPage("nav_overview", new Page("Tổng quan"));
-    addPage("nav_macro", new Page("Macro"));
+    auto *overviewPage = new OverviewPage;
+    connect(overviewPage, &OverviewPage::macroEditRequested, this, &MainWindow::openMacroPage);
+    connect(
+        overviewPage,
+        &OverviewPage::firmwareUpdateRequested,
+        this,
+        &MainWindow::openSettingsPage
+    );
+
+    addPage("nav_overview", overviewPage);
+    addPage("nav_macro", m_macroPage);
     addPage("nav_home", new Page("Trang chính & Dock"));
     addPage("nav_monitor", new Page("Theo dõi PC"));
     addPage("nav_audio", new Page("Âm thanh & Media"));
     addPage("nav_notifications", new Page("Thông báo"));
     addPage("nav_power", new Page("Nguồn"));
     m_sidebar->addStretch();
-    addPage("nav_settings", new Page("Cài đặt"));
+    addPage("nav_settings", m_settingsPage);
 }
 
 void MainWindow::addPage(const QString &icon, Page *page)
 {
     m_sidebar->addItem(icon, page->title());
     m_pages->addWidget(page);
+}
+
+void MainWindow::openMacroPage()
+{
+    m_sidebar->selectItem(m_pages->indexOf(m_macroPage));
+}
+
+void MainWindow::openSettingsPage()
+{
+    m_sidebar->selectItem(m_pages->indexOf(m_settingsPage));
 }

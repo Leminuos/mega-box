@@ -41,6 +41,11 @@ void Sidebar::addItem(const QString &icon, const QString &title)
     m_buttons.append(button);
 }
 
+void Sidebar::selectItem(int index)
+{
+    m_buttons.at(index)->click();
+}
+
 void Sidebar::addStretch()
 {
     m_layout->addStretch();
