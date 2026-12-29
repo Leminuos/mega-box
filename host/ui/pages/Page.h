@@ -28,7 +28,9 @@ public:
     QString title() const;
 
 protected:
-    static constexpr int ContentGap = 20;   /* Khoảng cách giữa các phần trong trang, px */
+    static constexpr int HorizontalMargin = 28;   /* Lề trái và phải của trang, px */
+    static constexpr int VerticalMargin = 24;     /* Lề trên và dưới của trang, px */
+    static constexpr int ContentGap = 20;         /* Khoảng cách giữa các phần trong trang, px */
 
     /**
      * Thêm widget vào bên phải tiêu đề.

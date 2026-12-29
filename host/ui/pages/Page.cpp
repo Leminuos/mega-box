@@ -8,8 +8,6 @@
 
 namespace {
 
-constexpr int HorizontalMargin = 28;
-constexpr int VerticalMargin = 24;
 constexpr int TitleHeight = 36;
 
 } // namespace

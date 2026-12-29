@@ -4,6 +4,7 @@
 
 class Page;
 class QStackedWidget;
+class SettingsPage;
 class Sidebar;
 
 /**
@@ -23,10 +24,10 @@ private:
     void addPages();
     void addPage(const QString &icon, Page *page);
     void openMacroPage();
-    void openSettingsPage();
+    void openFirmwareSettings();
 
     Sidebar *m_sidebar;
     QStackedWidget *m_pages;
     Page *m_macroPage;
-    Page *m_settingsPage;
+    SettingsPage *m_settingsPage;
 };

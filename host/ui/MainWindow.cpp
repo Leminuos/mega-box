@@ -7,6 +7,7 @@
 #include "TitleBar.h"
 #include "pages/OverviewPage.h"
 #include "pages/Page.h"
+#include "pages/SettingsPage.h"
 
 namespace {
 
@@ -21,7 +22,7 @@ MainWindow::MainWindow(QWidget *parent)
       m_sidebar(new Sidebar),
       m_pages(new QStackedWidget),
       m_macroPage(new Page("Macro")),
-      m_settingsPage(new Page("Cài đặt"))
+      m_settingsPage(new SettingsPage)
 {
     setWindowTitle("Mega Box Studio");
     setMinimumSize(MinimumSize);
@@ -55,7 +56,7 @@ void MainWindow::addPages()
         overviewPage,
         &OverviewPage::firmwareUpdateRequested,
         this,
-        &MainWindow::openSettingsPage
+        &MainWindow::openFirmwareSettings
     );
 
     addPage("nav_overview", overviewPage);
@@ -80,7 +81,8 @@ void MainWindow::openMacroPage()
     m_sidebar->selectItem(m_pages->indexOf(m_macroPage));
 }
 
-void MainWindow::openSettingsPage()
+void MainWindow::openFirmwareSettings()
 {
+    m_settingsPage->showSection(SettingsPage::Section::Firmware);
     m_sidebar->selectItem(m_pages->indexOf(m_settingsPage));
 }

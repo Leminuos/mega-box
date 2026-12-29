@@ -25,6 +25,8 @@ qt_add_executable(megabox-studio
     ui/pages/OverviewPage.h
     ui/pages/Page.cpp
     ui/pages/Page.h
+    ui/pages/SettingsPage.cpp
+    ui/pages/SettingsPage.h
     ui/widgets/BoxPreview.cpp
     ui/widgets/BoxPreview.h
     ui/widgets/Button.cpp
@@ -77,6 +79,9 @@ qt_add_resources(megabox-studio code_font PREFIX /fonts BASE assets/fonts FILES
 
 qt_add_resources(megabox-studio icons PREFIX /icons BASE assets/icons FILES
     assets/icons/chevron_down.svg
+    assets/icons/copy.svg
+    assets/icons/delete.svg
+    assets/icons/download.svg
     assets/icons/macro_add.svg
     assets/icons/macro_browser.svg
     assets/icons/macro_build.svg
@@ -101,11 +106,15 @@ qt_add_resources(megabox-studio icons PREFIX /icons BASE assets/icons FILES
     assets/icons/nav_power.svg
     assets/icons/nav_settings.svg
     assets/icons/pause.svg
+    assets/icons/settings_connection.svg
+    assets/icons/settings_display.svg
+    assets/icons/settings_sound.svg
     assets/icons/status_connected.svg
     assets/icons/status_connecting.svg
     assets/icons/status_disconnected.svg
     assets/icons/status_error.svg
     assets/icons/status_updating.svg
+    assets/icons/upload.svg
     assets/icons/window_close.svg
     assets/icons/window_maximize.svg
     assets/icons/window_minimize.svg
