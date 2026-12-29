@@ -17,6 +17,7 @@ namespace {
 constexpr int FocusGap = 2;
 constexpr int FocusLineWidth = 2;
 constexpr int FocusMargin = FocusGap + FocusLineWidth;
+constexpr int SliderKnobSize = 16;
 
 QString fontFamily = "Segoe UI";
 
@@ -32,6 +33,7 @@ public:
     ) const override
     {
         if (metric == PM_FocusFrameHMargin || metric == PM_FocusFrameVMargin)  return FocusMargin;
+        if (metric == PM_SliderLength || metric == PM_SliderThickness) return SliderKnobSize;
         return QProxyStyle::pixelMetric(metric, option, widget);
     }
 
@@ -44,6 +46,10 @@ public:
     {
         // Mặt nạ mặc định cắt mất bốn góc bo của viền
         if (hint == SH_FocusFrame_Mask) return 0;
+        // Fusion mở danh sách đè lên ô chọn, đổi thành xổ xuống bên dưới
+        if (hint == SH_ComboBox_Popup) return 0;
+        // Mặc định bấm vào thanh trượt chỉ nhích một nấc, không tới chỗ bấm
+        if (hint == SH_Slider_AbsoluteSetButtons) return Qt::LeftButton;
         return QProxyStyle::styleHint(hint, option, widget, returnData);
     }
 
@@ -123,12 +129,14 @@ void Theme::apply(QApplication &app)
 QFont Theme::font(TextStyle style)
 {
     switch (style) {
-    case TextStyle::PageTitle: return createFont(26, QFont::ExtraBold);
-    case TextStyle::CardTitle: return createFont(16, QFont::ExtraBold);
-    case TextStyle::Body:      return createFont(14, QFont::DemiBold);
-    case TextStyle::BodyBold:  return createFont(14, QFont::Bold);
-    case TextStyle::Note:      return createFont(13, QFont::DemiBold);
-    case TextStyle::Small:     return createFont(12, QFont::Bold);
+    case TextStyle::PageTitle:    return createFont(26, QFont::ExtraBold);
+    case TextStyle::SectionTitle: return createFont(18, QFont::ExtraBold);
+    case TextStyle::CardTitle:    return createFont(16, QFont::ExtraBold);
+    case TextStyle::Body:         return createFont(14, QFont::DemiBold);
+    case TextStyle::BodyBold:     return createFont(14, QFont::Bold);
+    case TextStyle::Note:         return createFont(13, QFont::DemiBold);
+    case TextStyle::Small:        return createFont(12, QFont::Bold);
+    case TextStyle::Number:       return createFont(30, QFont::ExtraBold);
     }
     Q_UNREACHABLE_RETURN({});
 }
@@ -148,6 +156,8 @@ void Theme::drawIcon(
 
     QByteArray svg = file.readAll();
     svg.replace("currentColor", color.name().toLatin1());
+    // Icon của firmware dùng màu đen thay cho currentColor
+    svg.replace("\"#000\"", "\"" + color.name().toLatin1() + "\"");
     QSvgRenderer renderer(svg);
     renderer.render(&painter, rect);
 }

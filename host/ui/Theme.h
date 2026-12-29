@@ -21,6 +21,7 @@ inline constexpr QColor Background{0xF3, 0xF0, 0xE8};      /* Nền cửa sổ *
 inline constexpr QColor FrameBackground{0xEB, 0xE6, 0xDB}; /* Nền thanh tiêu đề và menu */
 inline constexpr QColor Surface{0xFF, 0xFF, 0xFF};         /* Nền thẻ, nút phụ */
 inline constexpr QColor SurfaceAlt{0xF7, 0xF3, 0xEC};      /* Bề mặt phụ, nền khi rê chuột */
+inline constexpr QColor SurfaceEdge{0xDD, 0xD3, 0xC1};     /* Cạnh dưới của phím nổi */
 inline constexpr QColor Line{0xE0, 0xD8, 0xC8};            /* Đường kẻ, viền thẻ */
 inline constexpr QColor ControlBorder{0x96, 0x8D, 0x7D};   /* Viền nút, công tắc khi tắt */
 
@@ -41,12 +42,14 @@ inline constexpr int CardRadius = 14;     /* Bo góc thẻ, px */
  * Các kiểu chữ dùng trong app.
  */
 enum class TextStyle {
-    PageTitle,   /* Tiêu đề màn, cỡ 26 px, độ đậm 800 */
-    CardTitle,   /* Tiêu đề thẻ, cỡ 16 px, độ đậm 800 */
-    Body,        /* Nội dung, cỡ 14 px, độ đậm 600 */
-    BodyBold,    /* Nội dung đậm, cỡ 14 px, độ đậm 700 */
-    Note,        /* Ghi chú, cỡ 13 px, độ đậm 600 */
-    Small,       /* Chữ nhỏ nhất, cỡ 12 px, độ đậm 700 */
+    PageTitle,      /* Tiêu đề màn, cỡ 26 px, độ đậm 800 */
+    SectionTitle,   /* Tiêu đề phần trong trang, cỡ 18 px, độ đậm 800 */
+    CardTitle,      /* Tiêu đề thẻ, cỡ 16 px, độ đậm 800 */
+    Body,           /* Nội dung, cỡ 14 px, độ đậm 600 */
+    BodyBold,       /* Nội dung đậm, cỡ 14 px, độ đậm 700 */
+    Note,           /* Ghi chú, cỡ 13 px, độ đậm 600 */
+    Small,          /* Chữ nhỏ nhất, cỡ 12 px, độ đậm 700 */
+    Number,         /* Số liệu lớn, cỡ 30 px, độ đậm 800 */
 };
 
 /**
@@ -75,9 +78,10 @@ QFont font(TextStyle style);
  * không vẽ gì.
  *
  * @param painter  Painter đang mở trên widget
- * @param name     Tên file trong assets/icons, không có đuôi .svg
+ * @param name     Tên file trong assets/icons, không có đuôi .svg. Thêm box/ ở đầu để lấy icon của
+ *                 firmware
  * @param rect     Vùng vẽ, pixel
- * @param color    Màu thay cho currentColor trong file SVG
+ * @param color    Màu thay cho màu có sẵn trong file SVG
  */
 void drawIcon(QPainter &painter, const QString &name, const QRectF &rect, const QColor &color);
 

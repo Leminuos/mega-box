@@ -33,6 +33,13 @@ public:
         QWidget *parent = nullptr
     );
 
+    /**
+     * Thêm icon đứng trước chữ.
+     *
+     * @param name  Tên file trong assets/icons, không có đuôi .svg
+     */
+    void setIconName(const QString &name);
+
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
 
@@ -51,8 +58,11 @@ private:
     QColor textColor() const;
     void drawPrimaryBackground(QPainter &painter) const;
     void drawOutlinedBackground(QPainter &painter) const;
-    void drawText(QPainter &painter) const;
+    void drawContent(QPainter &painter) const;
+    int iconSpace() const;
+    int textWidth() const;
 
     Variant m_variant;
+    QString m_iconName;
     FocusOutline *m_focusOutline;
 };

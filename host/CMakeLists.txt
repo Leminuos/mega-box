@@ -29,14 +29,26 @@ qt_add_executable(megabox-studio
     ui/widgets/CaptionButton.h
     ui/widgets/Card.cpp
     ui/widgets/Card.h
+    ui/widgets/ComboBox.cpp
+    ui/widgets/ComboBox.h
+    ui/widgets/Divider.cpp
+    ui/widgets/Divider.h
     ui/widgets/FocusOutline.cpp
     ui/widgets/FocusOutline.h
+    ui/widgets/LinkButton.cpp
+    ui/widgets/LinkButton.h
     ui/widgets/NavButton.cpp
     ui/widgets/NavButton.h
+    ui/widgets/Slider.cpp
+    ui/widgets/Slider.h
+    ui/widgets/StatusDot.cpp
+    ui/widgets/StatusDot.h
     ui/widgets/StatusLabel.cpp
     ui/widgets/StatusLabel.h
     ui/widgets/Switch.cpp
     ui/widgets/Switch.h
+    ui/widgets/TextLabel.cpp
+    ui/widgets/TextLabel.h
 )
 
 # Dùng chung file font với firmware
@@ -45,6 +57,7 @@ set_source_files_properties(${MANROPE_FONT} PROPERTIES QT_RESOURCE_ALIAS Manrope
 qt_add_resources(megabox-studio fonts PREFIX /fonts FILES ${MANROPE_FONT})
 
 qt_add_resources(megabox-studio icons PREFIX /icons BASE assets/icons FILES
+    assets/icons/chevron_down.svg
     assets/icons/nav_audio.svg
     assets/icons/nav_home.svg
     assets/icons/nav_macro.svg

@@ -11,6 +11,8 @@ namespace {
 
 constexpr int Height = 36;
 constexpr int HorizontalPadding = 14;
+constexpr int IconSize = 16;
+constexpr int IconGap = 8;
 constexpr int EdgeHeight = 2;
 constexpr int ShadowBlur = 5;
 constexpr int ShadowOffsetY = 2;
@@ -32,10 +34,16 @@ Button::Button(const QString &text, Variant variant, QWidget *parent)
     if (variant == Variant::Primary) addShadow();
 }
 
+void Button::setIconName(const QString &name)
+{
+    m_iconName = name;
+    updateGeometry();
+    update();
+}
+
 QSize Button::sizeHint() const
 {
-    const int textWidth = fontMetrics().size(Qt::TextShowMnemonic, text()).width();
-    return {textWidth + 2 * HorizontalPadding, Height};
+    return {iconSpace() + textWidth() + 2 * HorizontalPadding, Height};
 }
 
 QSize Button::minimumSizeHint() const
@@ -54,7 +62,7 @@ void Button::paintEvent(QPaintEvent *)
         drawPrimaryBackground(painter);
     else
         drawOutlinedBackground(painter);
-    drawText(painter);
+    drawContent(painter);
 }
 
 void Button::focusInEvent(QFocusEvent *event)
@@ -143,8 +151,27 @@ void Button::drawOutlinedBackground(QPainter &painter) const
     painter.drawRoundedRect(frame, radius, radius);
 }
 
-void Button::drawText(QPainter &painter) const
+void Button::drawContent(QPainter &painter) const
 {
+    const QRectF face = faceRect();
+    if (!m_iconName.isEmpty()) {
+        const qreal iconLeft = (width() - iconSpace() - textWidth()) / 2.0;
+        const qreal iconTop = (face.height() - IconSize) / 2;
+        const QRectF iconRect(iconLeft, iconTop, IconSize, IconSize);
+        Theme::drawIcon(painter, m_iconName, iconRect, textColor());
+    }
+
+    const QRectF textRect = face.adjusted(iconSpace(), 0, 0, 0);
     painter.setPen(textColor());
-    painter.drawText(faceRect(), Qt::AlignCenter | Qt::TextShowMnemonic, text());
+    painter.drawText(textRect, Qt::AlignCenter | Qt::TextShowMnemonic, text());
+}
+
+int Button::iconSpace() const
+{
+    return m_iconName.isEmpty() ? 0 : IconSize + IconGap;
+}
+
+int Button::textWidth() const
+{
+    return fontMetrics().size(Qt::TextShowMnemonic, text()).width();
 }
