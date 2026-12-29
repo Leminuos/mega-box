@@ -23,6 +23,8 @@ qt_add_executable(megabox-studio
     ui/TitleBar.h
     ui/pages/Page.cpp
     ui/pages/Page.h
+    ui/widgets/BoxPreview.cpp
+    ui/widgets/BoxPreview.h
     ui/widgets/Button.cpp
     ui/widgets/Button.h
     ui/widgets/CaptionButton.cpp
@@ -37,6 +39,10 @@ qt_add_executable(megabox-studio
     ui/widgets/FocusOutline.h
     ui/widgets/LinkButton.cpp
     ui/widgets/LinkButton.h
+    ui/widgets/MacroButton.cpp
+    ui/widgets/MacroButton.h
+    ui/widgets/MacroPanel.cpp
+    ui/widgets/MacroPanel.h
     ui/widgets/NavButton.cpp
     ui/widgets/NavButton.h
     ui/widgets/Slider.cpp
@@ -58,6 +64,21 @@ qt_add_resources(megabox-studio fonts PREFIX /fonts FILES ${MANROPE_FONT})
 
 qt_add_resources(megabox-studio icons PREFIX /icons BASE assets/icons FILES
     assets/icons/chevron_down.svg
+    assets/icons/macro_add.svg
+    assets/icons/macro_browser.svg
+    assets/icons/macro_build.svg
+    assets/icons/macro_camera.svg
+    assets/icons/macro_chat.svg
+    assets/icons/macro_folder.svg
+    assets/icons/macro_git.svg
+    assets/icons/macro_leave.svg
+    assets/icons/macro_lock.svg
+    assets/icons/macro_mic_off.svg
+    assets/icons/macro_play.svg
+    assets/icons/macro_record.svg
+    assets/icons/macro_screenshot.svg
+    assets/icons/macro_terminal.svg
+    assets/icons/macro_text.svg
     assets/icons/nav_audio.svg
     assets/icons/nav_home.svg
     assets/icons/nav_macro.svg
@@ -75,6 +96,16 @@ qt_add_resources(megabox-studio icons PREFIX /icons BASE assets/icons FILES
     assets/icons/window_maximize.svg
     assets/icons/window_minimize.svg
     assets/icons/window_restore.svg
+)
+
+# Icon của firmware, dùng cho phần xem trước màn box
+set(BOX_ICONS ../firmware/main/ui/icons)
+qt_add_resources(megabox-studio box_icons PREFIX /icons/box BASE ${BOX_ICONS} FILES
+    ${BOX_ICONS}/bell.svg
+    ${BOX_ICONS}/note.svg
+    ${BOX_ICONS}/pause.svg
+    ${BOX_ICONS}/weather_sunny.svg
+    ${BOX_ICONS}/wifi.svg
 )
 
 target_compile_definitions(megabox-studio PRIVATE APP_VERSION="${PROJECT_VERSION}")
