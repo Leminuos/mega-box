@@ -27,8 +27,10 @@ NavButton::NavButton(const QString &icon, const QString &title, QWidget *parent)
     setAttribute(Qt::WA_Hover);
     setCheckable(true);
     setCursor(Qt::PointingHandCursor);
-    setFocusPolicy(Qt::StrongFocus);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+
+    updateFocusPolicy();
+    connect(this, &NavButton::toggled, this, &NavButton::updateFocusPolicy);
 }
 
 void NavButton::setCompact(bool isCompact)
@@ -69,6 +71,12 @@ void NavButton::focusOutEvent(QFocusEvent *event)
 {
     QAbstractButton::focusOutEvent(event);
     m_focusOutline->focusOut();
+}
+
+void NavButton::updateFocusPolicy()
+{
+    // Phím Tab chỉ dừng ở mục đang chọn, đổi mục bằng phím mũi tên
+    setFocusPolicy(isChecked() ? Qt::StrongFocus : Qt::ClickFocus);
 }
 
 QRect NavButton::iconRect() const

@@ -37,6 +37,7 @@ protected:
     void focusOutEvent(QFocusEvent *event) override;
 
 private:
+    void updateFocusPolicy();
     QRect iconRect() const;
     QColor backgroundColor() const;
     QColor contentColor() const;
