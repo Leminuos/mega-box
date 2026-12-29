@@ -11,12 +11,18 @@ qt_standard_project_setup(REQUIRES 6.10)
 
 qt_add_executable(megabox-studio
     main.cpp
+    ui/FramelessWindow.cpp
+    ui/FramelessWindow.h
     ui/MainWindow.cpp
     ui/MainWindow.h
     ui/Theme.cpp
     ui/Theme.h
+    ui/TitleBar.cpp
+    ui/TitleBar.h
     ui/widgets/Button.cpp
     ui/widgets/Button.h
+    ui/widgets/CaptionButton.cpp
+    ui/widgets/CaptionButton.h
     ui/widgets/Card.cpp
     ui/widgets/Card.h
     ui/widgets/FocusOutline.cpp
@@ -38,6 +44,10 @@ qt_add_resources(megabox-studio icons PREFIX /icons BASE assets/icons FILES
     assets/icons/status_disconnected.svg
     assets/icons/status_error.svg
     assets/icons/status_updating.svg
+    assets/icons/window_close.svg
+    assets/icons/window_maximize.svg
+    assets/icons/window_minimize.svg
+    assets/icons/window_restore.svg
 )
 
 target_compile_definitions(megabox-studio PRIVATE APP_VERSION="${PROJECT_VERSION}")

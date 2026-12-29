@@ -18,6 +18,7 @@ inline constexpr QColor AccentSoft{0xFB, 0xE3, 0xD3};      /* Nền cam nhạt *
 inline constexpr QColor OnAccent{0xFF, 0xFF, 0xFF};        /* Chữ và hình trên nền cam */
 
 inline constexpr QColor Background{0xF3, 0xF0, 0xE8};      /* Nền cửa sổ */
+inline constexpr QColor FrameBackground{0xEB, 0xE6, 0xDB}; /* Nền thanh tiêu đề và menu */
 inline constexpr QColor Surface{0xFF, 0xFF, 0xFF};         /* Nền thẻ, nút phụ */
 inline constexpr QColor SurfaceAlt{0xF7, 0xF3, 0xEC};      /* Bề mặt phụ, nền khi rê chuột */
 inline constexpr QColor Line{0xE0, 0xD8, 0xC8};            /* Đường kẻ, viền thẻ */

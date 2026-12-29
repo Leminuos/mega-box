@@ -1,11 +1,11 @@
 #pragma once
 
-#include <QMainWindow>
+#include "FramelessWindow.h"
 
 /**
  * Cửa sổ chính của app.
  */
-class MainWindow : public QMainWindow
+class MainWindow : public FramelessWindow
 {
     Q_OBJECT
 
