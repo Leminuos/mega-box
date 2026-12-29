@@ -29,6 +29,13 @@ public:
      */
     void setCompact(bool isCompact);
 
+    /**
+     * Hiện chấm cam ở cuối mục để báo có việc cần xem. Dạng chỉ có icon thì không hiện chấm.
+     *
+     * @param notice  Nội dung báo cho trình đọc màn hình, để trống thì ẩn chấm
+     */
+    void setNotice(const QString &notice);
+
     QSize sizeHint() const override;
 
 protected:
@@ -43,9 +50,11 @@ private:
     QColor contentColor() const;
     void drawBackground(QPainter &painter) const;
     void drawTitle(QPainter &painter) const;
+    void drawNotice(QPainter &painter) const;
 
     QString m_icon;
     QString m_title;
+    QString m_notice;
     bool m_isCompact = false;
     FocusOutline *m_focusOutline;
 };

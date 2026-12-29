@@ -13,6 +13,7 @@ constexpr int HorizontalPadding = 12;
 constexpr int IconSize = 20;
 constexpr int IconGap = 12;
 constexpr int TitleLeft = HorizontalPadding + IconSize + IconGap;
+constexpr int DotSize = 8;
 
 } // namespace
 
@@ -43,6 +44,13 @@ void NavButton::setCompact(bool isCompact)
     update();
 }
 
+void NavButton::setNotice(const QString &notice)
+{
+    m_notice = notice;
+    setAccessibleDescription(notice);
+    update();
+}
+
 QSize NavButton::sizeHint() const
 {
     if (m_isCompact) return {Height, Height};
@@ -58,7 +66,10 @@ void NavButton::paintEvent(QPaintEvent *)
 
     drawBackground(painter);
     Theme::drawIcon(painter, m_icon, iconRect(), contentColor());
-    if (!m_isCompact) drawTitle(painter);
+    if (m_isCompact) return;
+
+    drawTitle(painter);
+    if (!m_notice.isEmpty()) drawNotice(painter);
 }
 
 void NavButton::focusInEvent(QFocusEvent *event)
@@ -116,4 +127,12 @@ void NavButton::drawTitle(QPainter &painter) const
     painter.setFont(font);
     painter.setPen(contentColor());
     painter.drawText(titleRect, Qt::AlignLeft | Qt::AlignVCenter, m_title);
+}
+
+void NavButton::drawNotice(QPainter &painter) const
+{
+    const int left = width() - HorizontalPadding - DotSize;
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(Theme::Accent);
+    painter.drawEllipse(left, (height() - DotSize) / 2, DotSize, DotSize);
 }

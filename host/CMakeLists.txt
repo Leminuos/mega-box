@@ -39,14 +39,22 @@ qt_add_executable(megabox-studio
     ui/widgets/Divider.h
     ui/widgets/FocusOutline.cpp
     ui/widgets/FocusOutline.h
+    ui/widgets/IconLabel.cpp
+    ui/widgets/IconLabel.h
     ui/widgets/LinkButton.cpp
     ui/widgets/LinkButton.h
+    ui/widgets/LogView.cpp
+    ui/widgets/LogView.h
     ui/widgets/MacroButton.cpp
     ui/widgets/MacroButton.h
     ui/widgets/MacroPanel.cpp
     ui/widgets/MacroPanel.h
     ui/widgets/NavButton.cpp
     ui/widgets/NavButton.h
+    ui/widgets/PercentLabel.cpp
+    ui/widgets/PercentLabel.h
+    ui/widgets/SegmentedControl.cpp
+    ui/widgets/SegmentedControl.h
     ui/widgets/Slider.cpp
     ui/widgets/Slider.h
     ui/widgets/StatusDot.cpp
@@ -63,6 +71,9 @@ qt_add_executable(megabox-studio
 set(MANROPE_FONT ../firmware/main/ui/fonts/Manrope.ttf)
 set_source_files_properties(${MANROPE_FONT} PROPERTIES QT_RESOURCE_ALIAS Manrope.ttf)
 qt_add_resources(megabox-studio fonts PREFIX /fonts FILES ${MANROPE_FONT})
+qt_add_resources(megabox-studio code_font PREFIX /fonts BASE assets/fonts FILES
+    assets/fonts/JetBrainsMono-Medium.ttf
+)
 
 qt_add_resources(megabox-studio icons PREFIX /icons BASE assets/icons FILES
     assets/icons/chevron_down.svg

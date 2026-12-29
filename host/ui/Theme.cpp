@@ -18,8 +18,10 @@ constexpr int FocusGap = 2;
 constexpr int FocusLineWidth = 2;
 constexpr int FocusMargin = FocusGap + FocusLineWidth;
 constexpr int SliderKnobSize = 16;
+constexpr int ScrollHandleInset = 4;
 
 QString fontFamily = "Segoe UI";
+QString codeFontFamily = "Consolas";
 
 class AppStyle : public QProxyStyle
 {
@@ -64,7 +66,34 @@ public:
         else QProxyStyle::drawControl(element, option, painter, widget);
     }
 
+    void drawComplexControl(
+        ComplexControl control,
+        const QStyleOptionComplex *option,
+        QPainter *painter,
+        const QWidget *widget
+    ) const override
+    {
+        if (control == CC_ScrollBar)
+            drawScrollHandle(*painter, subControlRect(control, option, SC_ScrollBarSlider, widget));
+        else
+            QProxyStyle::drawComplexControl(control, option, painter, widget);
+    }
+
 private:
+    static void drawScrollHandle(QPainter &painter, const QRectF &slider)
+    {
+        const qreal inset = ScrollHandleInset;
+        const QRectF handle = slider.adjusted(inset, inset, -inset, -inset);
+        const qreal radius = qMin(handle.width(), handle.height()) / 2;
+
+        painter.save();
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(Theme::ControlBorder);
+        painter.drawRoundedRect(handle, radius, radius);
+        painter.restore();
+    }
+
     static void drawFocusOutline(QPainter &painter, const QRectF &frame)
     {
         const qreal inset = FocusLineWidth / 2.0;
@@ -81,15 +110,15 @@ private:
     }
 };
 
-void loadFont()
+void loadFont(const QString &file, QString &family)
 {
-    const int id = QFontDatabase::addApplicationFont(":/fonts/Manrope.ttf");
+    const int id = QFontDatabase::addApplicationFont(":/fonts/" + file);
     const QStringList families = QFontDatabase::applicationFontFamilies(id);
     if (families.isEmpty()) {
-        qCWarning(lcTheme) << "Cannot load Manrope, using" << fontFamily;
+        qCWarning(lcTheme) << "Cannot load" << file << "using" << family;
         return;
     }
-    fontFamily = families.first();
+    family = families.first();
 }
 
 QPalette createPalette()
@@ -108,9 +137,13 @@ QPalette createPalette()
     return palette;
 }
 
-QFont createFont(int pixelSize, QFont::Weight weight)
+QFont createFont(
+    int pixelSize,
+    QFont::Weight weight,
+    const QString &family = fontFamily
+)
 {
-    QFont font(fontFamily);
+    QFont font(family);
     font.setPixelSize(pixelSize);
     font.setWeight(weight);
     return font;
@@ -120,7 +153,8 @@ QFont createFont(int pixelSize, QFont::Weight weight)
 
 void Theme::apply(QApplication &app)
 {
-    loadFont();
+    loadFont("Manrope.ttf", fontFamily);
+    loadFont("JetBrainsMono-Medium.ttf", codeFontFamily);
     app.setStyle(new AppStyle);
     app.setFont(font(TextStyle::Body));
     app.setPalette(createPalette());
@@ -130,6 +164,7 @@ QFont Theme::font(TextStyle style)
 {
     switch (style) {
     case TextStyle::PageTitle:    return createFont(26, QFont::ExtraBold);
+    case TextStyle::GroupTitle:   return createFont(20, QFont::ExtraBold);
     case TextStyle::SectionTitle: return createFont(18, QFont::ExtraBold);
     case TextStyle::CardTitle:    return createFont(16, QFont::ExtraBold);
     case TextStyle::Body:         return createFont(14, QFont::DemiBold);
@@ -137,6 +172,7 @@ QFont Theme::font(TextStyle style)
     case TextStyle::Note:         return createFont(13, QFont::DemiBold);
     case TextStyle::Small:        return createFont(12, QFont::Bold);
     case TextStyle::Number:       return createFont(30, QFont::ExtraBold);
+    case TextStyle::Code:         return createFont(13, QFont::Medium, codeFontFamily);
     }
     Q_UNREACHABLE_RETURN({});
 }

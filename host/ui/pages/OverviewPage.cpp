@@ -10,6 +10,7 @@
 #include "../widgets/Divider.h"
 #include "../widgets/LinkButton.h"
 #include "../widgets/MacroPanel.h"
+#include "../widgets/PercentLabel.h"
 #include "../widgets/Slider.h"
 #include "../widgets/StatusDot.h"
 #include "../widgets/TextLabel.h"
@@ -25,7 +26,6 @@ constexpr int HeaderGap = 4;
 constexpr int RowHeight = 62;
 constexpr int MinRowHeight = 40;
 constexpr int SliderGap = 14;
-constexpr int PercentWidth = 40;
 constexpr int PreviewBarGap = 12;
 constexpr int LabelGap = 8;
 constexpr int ProfileGap = 14;
@@ -78,11 +78,6 @@ QStringList profileNames()
     return names;
 }
 
-QString percentText(int percent)
-{
-    return QString("%1%").arg(percent);
-}
-
 // Khi cửa sổ thiếu chỗ, dòng co lại còn MinRowHeight
 QHBoxLayout *createRow(const QString &name)
 {
@@ -106,17 +101,10 @@ QHBoxLayout *createSliderRow(const QString &name, int percent)
     auto *slider = new Slider(name);
     slider->setValue(percent);
 
-    auto *percentLabel = new TextLabel(percentText(percent), Theme::TextStyle::BodyBold);
-    percentLabel->setFixedWidth(PercentWidth);
-    percentLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    QObject::connect(slider, &Slider::valueChanged, percentLabel, [percentLabel](int value) {
-        percentLabel->setText(percentText(value));
-    });
-
     QHBoxLayout *row = createRow(name);
     row->addWidget(slider);
     row->addSpacing(SliderGap);
-    row->addWidget(percentLabel);
+    row->addWidget(new PercentLabel(slider));
     return row;
 }
 
