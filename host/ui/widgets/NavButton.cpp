@@ -1,0 +1,111 @@
+#include "NavButton.h"
+
+#include <QFocusEvent>
+#include <QPainter>
+
+#include "../Theme.h"
+#include "FocusOutline.h"
+
+namespace {
+
+constexpr int Height = 40;
+constexpr int HorizontalPadding = 12;
+constexpr int IconSize = 20;
+constexpr int IconGap = 12;
+constexpr int TitleLeft = HorizontalPadding + IconSize + IconGap;
+
+} // namespace
+
+NavButton::NavButton(const QString &icon, const QString &title, QWidget *parent)
+    : QAbstractButton(parent),
+      m_icon(icon),
+      m_title(title),
+      m_focusOutline(new FocusOutline(this))
+{
+    // Không dùng setText() vì dấu '&' trong tên sẽ bị hiểu là phím tắt
+    setAccessibleName(title);
+    setAttribute(Qt::WA_Hover);
+    setCheckable(true);
+    setCursor(Qt::PointingHandCursor);
+    setFocusPolicy(Qt::StrongFocus);
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+}
+
+void NavButton::setCompact(bool isCompact)
+{
+    if (m_isCompact == isCompact) return;
+
+    m_isCompact = isCompact;
+    setToolTip(isCompact ? m_title : QString());
+    updateGeometry();
+    update();
+}
+
+QSize NavButton::sizeHint() const
+{
+    if (m_isCompact) return {Height, Height};
+
+    const int titleWidth = fontMetrics().horizontalAdvance(m_title);
+    return {TitleLeft + titleWidth + HorizontalPadding, Height};
+}
+
+void NavButton::paintEvent(QPaintEvent *)
+{
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing);
+
+    drawBackground(painter);
+    Theme::drawIcon(painter, m_icon, iconRect(), contentColor());
+    if (!m_isCompact) drawTitle(painter);
+}
+
+void NavButton::focusInEvent(QFocusEvent *event)
+{
+    QAbstractButton::focusInEvent(event);
+    m_focusOutline->focusIn(event->reason());
+}
+
+void NavButton::focusOutEvent(QFocusEvent *event)
+{
+    QAbstractButton::focusOutEvent(event);
+    m_focusOutline->focusOut();
+}
+
+QRect NavButton::iconRect() const
+{
+    const int left = m_isCompact ? (width() - IconSize) / 2 : HorizontalPadding;
+    const int top = (height() - IconSize) / 2;
+    return {left, top, IconSize, IconSize};
+}
+
+QColor NavButton::backgroundColor() const
+{
+    if (isChecked()) return Theme::AccentSoft;
+    if (underMouse()) return Theme::SurfaceAlt;
+    return Qt::transparent;
+}
+
+QColor NavButton::contentColor() const
+{
+    if (isChecked()) return Theme::AccentText;
+    if (underMouse()) return Theme::Text;
+    return Theme::TextMuted;
+}
+
+void NavButton::drawBackground(QPainter &painter) const
+{
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(backgroundColor());
+    painter.drawRoundedRect(rect(), Theme::ButtonRadius, Theme::ButtonRadius);
+}
+
+void NavButton::drawTitle(QPainter &painter) const
+{
+    QFont font = Theme::font(Theme::TextStyle::Body);
+    if (isChecked()) font.setWeight(QFont::ExtraBold);
+
+    const QRect titleRect = rect().adjusted(TitleLeft, 0, 0, 0);
+    painter.setFont(font);
+    painter.setPen(contentColor());
+    painter.drawText(titleRect, Qt::AlignLeft | Qt::AlignVCenter, m_title);
+}

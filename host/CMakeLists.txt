@@ -15,10 +15,14 @@ qt_add_executable(megabox-studio
     ui/FramelessWindow.h
     ui/MainWindow.cpp
     ui/MainWindow.h
+    ui/Sidebar.cpp
+    ui/Sidebar.h
     ui/Theme.cpp
     ui/Theme.h
     ui/TitleBar.cpp
     ui/TitleBar.h
+    ui/pages/Page.cpp
+    ui/pages/Page.h
     ui/widgets/Button.cpp
     ui/widgets/Button.h
     ui/widgets/CaptionButton.cpp
@@ -27,6 +31,8 @@ qt_add_executable(megabox-studio
     ui/widgets/Card.h
     ui/widgets/FocusOutline.cpp
     ui/widgets/FocusOutline.h
+    ui/widgets/NavButton.cpp
+    ui/widgets/NavButton.h
     ui/widgets/StatusLabel.cpp
     ui/widgets/StatusLabel.h
     ui/widgets/Switch.cpp
@@ -39,6 +45,14 @@ set_source_files_properties(${MANROPE_FONT} PROPERTIES QT_RESOURCE_ALIAS Manrope
 qt_add_resources(megabox-studio fonts PREFIX /fonts FILES ${MANROPE_FONT})
 
 qt_add_resources(megabox-studio icons PREFIX /icons BASE assets/icons FILES
+    assets/icons/nav_audio.svg
+    assets/icons/nav_home.svg
+    assets/icons/nav_macro.svg
+    assets/icons/nav_monitor.svg
+    assets/icons/nav_notifications.svg
+    assets/icons/nav_overview.svg
+    assets/icons/nav_power.svg
+    assets/icons/nav_settings.svg
     assets/icons/status_connected.svg
     assets/icons/status_connecting.svg
     assets/icons/status_disconnected.svg

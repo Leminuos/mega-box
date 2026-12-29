@@ -2,8 +2,12 @@
 
 #include "FramelessWindow.h"
 
+class Page;
+class QStackedWidget;
+class Sidebar;
+
 /**
- * Cửa sổ chính của app.
+ * Cửa sổ chính của app, gồm thanh tiêu đề, menu bên trái và trang đang mở.
  */
 class MainWindow : public FramelessWindow
 {
@@ -11,4 +15,14 @@ class MainWindow : public FramelessWindow
 
 public:
     explicit MainWindow(QWidget *parent = nullptr);
+
+protected:
+    void resizeEvent(QResizeEvent *event) override;
+
+private:
+    void addPages();
+    void addPage(const QString &icon, Page *page);
+
+    Sidebar *m_sidebar;
+    QStackedWidget *m_pages;
 };
