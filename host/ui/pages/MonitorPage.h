@@ -24,5 +24,7 @@ public:
 
 private:
     TextLabel *m_cpuValue;
+    TextLabel *m_gpuValue;
     TextLabel *m_memoryValue;
+    TextLabel *m_networkValue;
 };

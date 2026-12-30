@@ -36,7 +36,9 @@ inline constexpr QColor Danger{0xB4, 0x2D, 0x3A};          /* Lỗi, thao tác n
 inline constexpr QColor DangerSoft{0xF8, 0xDC, 0xDE};      /* Nền của lỗi */
 
 inline constexpr QColor Cpu{0x0F, 0x76, 0x6E};             /* Số liệu CPU */
+inline constexpr QColor Gpu{0x4D, 0x7C, 0x0F};             /* Số liệu GPU */
 inline constexpr QColor Memory{0x6D, 0x4F, 0xC2};          /* Số liệu bộ nhớ */
+inline constexpr QColor Network{0xC2, 0x41, 0x0C};         /* Số liệu mạng */
 
 inline constexpr QColor LogBackground{0x1B, 0x19, 0x16};   /* Nền khung log */
 inline constexpr QColor LogText{0xED, 0xE6, 0xDA};         /* Chữ trong khung log */

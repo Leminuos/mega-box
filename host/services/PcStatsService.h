@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QElapsedTimer>
 #include <QObject>
 #include <QTimer>
 
@@ -8,12 +9,19 @@
 #include "../device/Device.h"
 #include "../platform/SystemStats.h"
 
+struct NetworkSpeed {
+    quint64 down = 0;   /* Tốc độ tải xuống, byte mỗi giây */
+    quint64 up = 0;     /* Tốc độ tải lên, byte mỗi giây */
+};
+
 /**
  * Số liệu PC tại một thời điểm. Trường trống là chưa có hoặc không đọc được.
  */
 struct PcStats {
     std::optional<int> cpuLoad;                       /* Tải CPU, 0 đến 100 */
     std::optional<SystemStats::MemoryUsage> memory;   /* Dung lượng RAM */
+    std::optional<SystemStats::GpuUsage> gpu;         /* Tải và nhiệt độ GPU */
+    std::optional<NetworkSpeed> network;              /* Tốc độ mạng */
 };
 
 /**
@@ -32,7 +40,7 @@ public:
     explicit PcStatsService(Device *device, QObject *parent = nullptr);
 
     /**
-     * Bắt đầu đọc. Tải CPU có từ lần đọc thứ hai, vì phải so hai lần đọc.
+     * Bắt đầu đọc. Tải CPU và tốc độ mạng có từ lần đọc thứ hai, vì phải so hai lần đọc.
      */
     void start();
 
@@ -61,6 +69,7 @@ signals:
 private:
     void readStats();
     std::optional<int> readCpuLoad();
+    std::optional<NetworkSpeed> readNetworkSpeed();
     void logReadErrors(const PcStats &stats);
     void updateConnection(Device::State state);
     void sendInfo();
@@ -69,6 +78,8 @@ private:
     Device *m_device;
     QTimer m_timer;
     std::optional<SystemStats::CpuTimes> m_lastCpuTimes;
+    std::optional<SystemStats::NetworkCounters> m_lastNetworkCounters;
+    QElapsedTimer m_sinceNetworkRead;
     bool m_hasReadError = false;
     bool m_isPaused = false;
 };

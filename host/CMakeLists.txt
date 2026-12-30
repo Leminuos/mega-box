@@ -16,6 +16,7 @@ qt_add_executable(megabox-studio
     device/Device.cpp
     device/Device.h
     platform/SystemStats.h
+    platform/SystemStatsNvidia.cpp
     platform/SystemStatsWindows.cpp
     protocol/Frame.cpp
     protocol/Frame.h
@@ -124,7 +125,9 @@ qt_add_resources(megabox-studio icons PREFIX /icons BASE assets/icons FILES
     assets/icons/macro_terminal.svg
     assets/icons/macro_text.svg
     assets/icons/monitor_cpu.svg
+    assets/icons/monitor_gpu.svg
     assets/icons/monitor_memory.svg
+    assets/icons/monitor_network.svg
     assets/icons/nav_audio.svg
     assets/icons/nav_home.svg
     assets/icons/nav_macro.svg
@@ -151,7 +154,7 @@ qt_add_resources(megabox-studio icons PREFIX /icons BASE assets/icons FILES
 
 target_compile_definitions(megabox-studio PRIVATE APP_VERSION="${PROJECT_VERSION}")
 target_compile_options(megabox-studio PRIVATE -Wall -Wextra)
-target_link_libraries(megabox-studio PRIVATE Qt6::SerialPort Qt6::Svg Qt6::Widgets)
+target_link_libraries(megabox-studio PRIVATE Qt6::SerialPort Qt6::Svg Qt6::Widgets iphlpapi)
 
 # Bản Debug giữ cửa sổ console để xem log
 set_target_properties(megabox-studio PROPERTIES
