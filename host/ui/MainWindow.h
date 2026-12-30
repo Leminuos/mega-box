@@ -6,8 +6,10 @@
 
 class ConfirmDialog;
 class Device;
+class MonitorPage;
 class OverviewPage;
 class Page;
+struct PcStats;
 class QStackedWidget;
 class SettingsPage;
 class Sidebar;
@@ -34,6 +36,13 @@ public:
      */
     void appendLog(const QString &line);
 
+    /**
+     * Đổi số liệu PC đang hiện.
+     *
+     * @param stats  Số liệu mới
+     */
+    void showPcStats(const PcStats &stats);
+
 private:
     void updateConnection();
     void updateInfo();
@@ -52,6 +61,7 @@ private:
     QStackedWidget *m_pages;
     OverviewPage *m_overviewPage;
     Page *m_macroPage;
+    MonitorPage *m_monitorPage;
     SettingsPage *m_settingsPage;
     ConfirmDialog *m_resetDialog;
     QTimer m_uptimeTimer;

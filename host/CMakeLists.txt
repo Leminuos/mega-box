@@ -15,12 +15,16 @@ qt_add_executable(megabox-studio
     device/BoxSettings.h
     device/Device.cpp
     device/Device.h
+    platform/SystemStats.h
+    platform/SystemStatsWindows.cpp
     protocol/Frame.cpp
     protocol/Frame.h
     protocol/ScreenImage.cpp
     protocol/ScreenImage.h
     services/LogService.cpp
     services/LogService.h
+    services/PcStatsService.cpp
+    services/PcStatsService.h
     services/TimeService.cpp
     services/TimeService.h
     ui/FramelessWindow.cpp
@@ -33,6 +37,8 @@ qt_add_executable(megabox-studio
     ui/Theme.h
     ui/TitleBar.cpp
     ui/TitleBar.h
+    ui/pages/MonitorPage.cpp
+    ui/pages/MonitorPage.h
     ui/pages/OverviewPage.cpp
     ui/pages/OverviewPage.h
     ui/pages/Page.cpp
@@ -59,6 +65,8 @@ qt_add_executable(megabox-studio
     ui/widgets/Divider.h
     ui/widgets/FocusOutline.cpp
     ui/widgets/FocusOutline.h
+    ui/widgets/IconBadge.cpp
+    ui/widgets/IconBadge.h
     ui/widgets/IconLabel.cpp
     ui/widgets/IconLabel.h
     ui/widgets/LinkButton.cpp
@@ -115,6 +123,8 @@ qt_add_resources(megabox-studio icons PREFIX /icons BASE assets/icons FILES
     assets/icons/macro_screenshot.svg
     assets/icons/macro_terminal.svg
     assets/icons/macro_text.svg
+    assets/icons/monitor_cpu.svg
+    assets/icons/monitor_memory.svg
     assets/icons/nav_audio.svg
     assets/icons/nav_home.svg
     assets/icons/nav_macro.svg

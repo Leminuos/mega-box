@@ -8,6 +8,7 @@
 #include "../device/Device.h"
 #include "Sidebar.h"
 #include "TitleBar.h"
+#include "pages/MonitorPage.h"
 #include "pages/OverviewPage.h"
 #include "pages/Page.h"
 #include "pages/SettingsPage.h"
@@ -33,6 +34,7 @@ MainWindow::MainWindow(Device *device, QWidget *parent)
       m_pages(new QStackedWidget),
       m_overviewPage(new OverviewPage),
       m_macroPage(new Page("Macro")),
+      m_monitorPage(new MonitorPage),
       m_settingsPage(new SettingsPage),
       m_resetDialog(new ConfirmDialog(ResetTitle, ResetMessage, "Đặt lại"))
 {
@@ -66,6 +68,11 @@ MainWindow::MainWindow(Device *device, QWidget *parent)
 void MainWindow::appendLog(const QString &line)
 {
     m_settingsPage->appendLog(line);
+}
+
+void MainWindow::showPcStats(const PcStats &stats)
+{
+    m_monitorPage->setStats(stats);
 }
 
 void MainWindow::updateConnection()
@@ -147,7 +154,7 @@ void MainWindow::addPages()
     addPage("nav_overview", m_overviewPage);
     addPage("nav_macro", m_macroPage);
     addPage("nav_home", new Page("Trang chính & Dock"));
-    addPage("nav_monitor", new Page("Theo dõi PC"));
+    addPage("nav_monitor", m_monitorPage);
     addPage("nav_audio", new Page("Âm thanh & Media"));
     addPage("nav_notifications", new Page("Thông báo"));
     addPage("nav_power", new Page("Nguồn"));
