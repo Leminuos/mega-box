@@ -1,0 +1,52 @@
+#pragma once
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#define PROTOCOL_VERSION    1      /**< Phiên bản giao thức trong docs/protocol.md */
+#define FRAME_MAX_PAYLOAD   1024   /**< Số byte payload tối đa */
+#define FRAME_HEADER_SIZE   8
+#define FRAME_CRC_SIZE      2
+#define FRAME_MAX_SIZE      (FRAME_HEADER_SIZE + FRAME_MAX_PAYLOAD + FRAME_CRC_SIZE)
+
+/**
+ * @brief Các message box đang hỗ trợ
+ */
+typedef enum {
+    MSG_PING = 0x01,   /**< App hỏi box còn kết nối không */
+    MSG_PONG = 0x02,   /**< Box trả lời MSG_PING */
+} msg_type_t;
+
+/**
+ * @brief Một frame trước khi mã hóa COBS
+ */
+typedef struct {
+    uint8_t version;          /**< Phiên bản giao thức của bên gửi */
+    uint8_t type;             /**< Loại message, xem msg_type_t */
+    uint8_t flags;            /**< Các cờ đổi cách xử lý frame */
+    uint16_t seq;             /**< Số thứ tự */
+    uint16_t length;          /**< Số byte trong payload, 0 đến FRAME_MAX_PAYLOAD */
+    const uint8_t *payload;   /**< Dữ liệu của message, NULL khi length bằng 0 */
+} frame_t;
+
+/**
+ * @brief Ghi frame thành dãy byte, gồm header, payload và CRC.
+ *
+ * @param[in]  frame  Frame cần ghi
+ * @param[out] out    Bộ đệm nhận kết quả, cần FRAME_MAX_SIZE byte
+ *
+ * @return Số byte đã ghi vào out, 0 nếu payload quá dài
+ */
+size_t frame_write(const frame_t *frame, uint8_t *out);
+
+/**
+ * @brief Đọc frame từ dãy byte, kiểm tra độ dài và CRC.
+ *
+ * @param[in]  data       Dữ liệu sau khi giải mã COBS
+ * @param[in]  len        Số byte trong data
+ * @param[out] out_frame  Frame đọc được, payload trỏ vào data
+ *
+ * @return true nếu frame đúng độ dài và CRC
+ */
+bool frame_read(const uint8_t *data, size_t len, frame_t *out_frame);

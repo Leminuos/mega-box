@@ -11,6 +11,7 @@
 #include "core/sound.h"
 #include "core/sys_info.h"
 #include "core/usb_cdc.h"
+#include "protocol/link.h"
 #include "ui/auto_dim.h"
 #include "ui/dock.h"
 #include "ui/quick_panel.h"
@@ -28,9 +29,17 @@
 
 static const char *TAG = "main";
 
-static void echo(const uint8_t *data, size_t len)
+static const usb_cdc_callbacks_t s_usb_callbacks = {
+    .on_port_changed = link_handle_port_changed,
+    .on_rx = link_handle_rx,
+    .on_tick = link_check_timeout,
+};
+
+static void update_connection(void)
 {
-    usb_cdc_write(data, len);
+    lvgl_port_lock(0);
+    status_bar_set_connected(link_is_connected());
+    lvgl_port_unlock();
 }
 
 static void update_battery(void)
@@ -48,7 +57,7 @@ void app_main(void)
     ESP_LOGI(TAG, "Mega Box firmware started");
     sys_info_log();
     ESP_ERROR_CHECK_WITHOUT_ABORT(settings_init());   // Lỗi thì vẫn chạy được với cài đặt mặc định
-    ESP_ERROR_CHECK(usb_cdc_init(echo));
+    ESP_ERROR_CHECK(usb_cdc_init(&s_usb_callbacks));
     ESP_ERROR_CHECK(board_init());
     ESP_ERROR_CHECK(sound_apply_settings());
     ESP_ERROR_CHECK(ui_init());
@@ -73,6 +82,10 @@ void app_main(void)
     swipe_hint_show();
     screens_show(SCREEN_HOME, SPLASH_FADE_MS);
     lvgl_port_unlock();
+
+    // App có thể đã kết nối trong lúc khởi động, khi chưa có thanh trạng thái để cập nhật
+    link_set_on_changed(update_connection);
+    update_connection();
 
     while (true) {
         update_battery();

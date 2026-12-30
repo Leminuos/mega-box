@@ -16,6 +16,7 @@
 #define RX_CHUNK_SIZE       256     /**< Số byte tối đa mỗi lần gọi on_rx */
 #define RX_TASK_STACK       4096
 #define RX_TASK_PRIORITY    5
+#define TICK_PERIOD_MS      100     /**< Chu kỳ gọi on_tick khi không có dữ liệu */
 #define WRITE_STALL_MS      200
 #define DOWNLOAD_BAUD       1200    /**< PC mở rồi đóng cổng ở tốc độ này (bps) để yêu cầu vào chế độ nạp */
 #define PORT_CLOSE_MS       50      /**< Chờ PC đóng cổng trước khi ngắt USB */
@@ -23,11 +24,23 @@
 
 static const char *TAG = "usb";
 
-static usb_cdc_rx_cb_t s_on_rx;
+static usb_cdc_callbacks_t s_callbacks;
 static TaskHandle_t s_rx_task;
 static bool s_port_open;
+static volatile bool s_port_changed;   // Task của TinyUSB đặt, rx_task xóa
 
-/** @brief Ghi log khi box được nối vào hoặc ngắt khỏi PC. */
+/** @brief Ghi nhận cổng vừa mở hoặc đóng, rx_task sẽ gọi on_port_changed. */
+static void set_port_open(bool open)
+{
+    if (open == s_port_open) return;
+
+    s_port_open = open;
+    s_port_changed = true;
+    ESP_LOGI(TAG, "Port %s", open ? "opened" : "closed");
+    xTaskNotifyGive(s_rx_task);
+}
+
+/** @brief Ghi log khi box được kết nối hoặc ngắt khỏi PC. */
 static void on_device_event(tinyusb_event_t *event, void *arg)
 {
     switch (event->id) {
@@ -36,6 +49,7 @@ static void on_device_event(tinyusb_event_t *event, void *arg)
         break;
     case TINYUSB_EVENT_DETACHED:
         ESP_LOGI(TAG, "Disconnected from PC");
+        set_port_open(false);
         break;
     default:
         break;
@@ -65,8 +79,7 @@ static void on_line_state(int itf, cdcacm_event_t *event)
     bool open = event->line_state_changed_data.dtr;
 
     if (open != s_port_open) {
-        s_port_open = open;
-        ESP_LOGI(TAG, "Port %s", open ? "opened" : "closed");
+        set_port_open(open);
 
         cdc_line_coding_t coding;
         tud_cdc_n_get_line_coding(itf, &coding);
@@ -83,28 +96,41 @@ static void on_rx_ready(int itf, cdcacm_event_t *event)
 }
 
 /**
- * @brief Task đọc dữ liệu từ PC và chuyển cho on_rx.
+ * @brief Task đọc dữ liệu từ PC và gọi các callback.
  *
- * Tách khỏi task của TinyUSB để on_rx được phép blocking mà không làm dừng USB.
+ * Tách khỏi task của TinyUSB để callback được phép blocking mà không làm dừng USB.
  */
 static void rx_task(void *arg)
 {
     static uint8_t buf[RX_CHUNK_SIZE];
 
     while (true) {
-        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(TICK_PERIOD_MS));
 
-        size_t len = 0;
-        while (tinyusb_cdcacm_read(CDC_PORT, buf, sizeof(buf), &len) == ESP_OK && len > 0) {
-            s_on_rx(buf, len);
-        }
+        size_t len;
+        do {
+            len = 0;
+            tinyusb_cdcacm_read(CDC_PORT, buf, sizeof(buf), &len);
+
+            // Báo cổng vừa mở trước khi chuyển dữ liệu đầu tiên của lần mở đó
+            if (s_port_changed) {
+                s_port_changed = false;
+                s_callbacks.on_port_changed();
+            }
+            if (len > 0) {
+                s_callbacks.on_rx(buf, len);
+            }
+        } while (len > 0);
+
+        s_callbacks.on_tick();
     }
 }
 
-esp_err_t usb_cdc_init(usb_cdc_rx_cb_t on_rx)
+esp_err_t usb_cdc_init(const usb_cdc_callbacks_t *callbacks)
 {
-    ESP_RETURN_ON_FALSE(on_rx != NULL, ESP_ERR_INVALID_ARG, TAG, "on_rx is NULL");
-    s_on_rx = on_rx;
+    const bool is_complete = callbacks->on_port_changed != NULL && callbacks->on_rx != NULL && callbacks->on_tick != NULL;
+    ESP_RETURN_ON_FALSE(is_complete, ESP_ERR_INVALID_ARG, TAG, "Missing callback");
+    s_callbacks = *callbacks;
 
     // Tạo task trước khi bật USB, vì on_rx_ready cần s_rx_task ngay khi có dữ liệu.
     BaseType_t created = xTaskCreate(rx_task, "usb_rx", RX_TASK_STACK, NULL, RX_TASK_PRIORITY, &s_rx_task);

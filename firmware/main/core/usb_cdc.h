@@ -6,25 +6,26 @@
 #include "esp_err.h"
 
 /**
- * @brief Callback nhận dữ liệu từ PC.
- *
- * @param[in] data  Dữ liệu nhận được
- * @param[in] len   Số byte trong data
+ * @brief Các callback của cổng COM, đều chạy trong cùng một task và được phép blocking
  */
-typedef void (*usb_cdc_rx_cb_t)(const uint8_t *data, size_t len);
+typedef struct {
+    void (*on_port_changed)(void);                    /**< Chương trình trên PC vừa mở hoặc đóng cổng */
+    void (*on_rx)(const uint8_t *data, size_t len);   /**< Dữ liệu từ PC, len là số byte trong data */
+    void (*on_tick)(void);                            /**< Gọi ít nhất mỗi 100 ms */
+} usb_cdc_callbacks_t;
 
 /**
  * @brief Khởi động cổng COM trên Type-C.
  *
- * @param[in] on_rx  Callback nhận dữ liệu
+ * @param[in] callbacks  Các callback, phải có đủ
  *
  * @return
  *      - ESP_OK: khởi động thành công
- *      - ESP_ERR_INVALID_ARG: on_rx là NULL
+ *      - ESP_ERR_INVALID_ARG: thiếu callback
  *      - ESP_ERR_NO_MEM: không đủ bộ nhớ tạo task nhận
  *      - Mã lỗi khác: từ TinyUSB
  */
-esp_err_t usb_cdc_init(usb_cdc_rx_cb_t on_rx);
+esp_err_t usb_cdc_init(const usb_cdc_callbacks_t *callbacks);
 
 /**
  * @brief Gửi dữ liệu lên PC.
