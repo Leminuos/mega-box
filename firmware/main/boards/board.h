@@ -82,3 +82,14 @@ esp_err_t board_read_battery_mv(int *out_mv);
  *      - Mã lỗi khác: từ driver LEDC
  */
 esp_err_t board_display_set_brightness(uint8_t percent);
+
+/**
+ * @brief Tắt hẳn backlight, gọi board_display_set_brightness() để bật lại.
+ *
+ * @note Gọi sau board_init().
+ *
+ * @return
+ *      - ESP_OK: thành công
+ *      - Mã lỗi khác: từ driver LEDC
+ */
+esp_err_t board_display_off(void);

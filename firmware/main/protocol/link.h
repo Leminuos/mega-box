@@ -20,6 +20,8 @@ typedef struct {
     void (*on_get_state)(void);                      /**< App hỏi trạng thái box */
     void (*on_set_settings)(const uint8_t *payload); /**< App đổi cài đặt, payload chỉ dùng được trong lúc gọi */
     void (*on_show_screen)(uint8_t code);            /**< App yêu cầu mở màn, code là mã màn của giao thức */
+    void (*on_reboot)(void);                         /**< App yêu cầu khởi động lại */
+    void (*on_factory_reset)(void);                  /**< App yêu cầu xóa mọi cài đặt rồi khởi động lại */
     void (*on_set_preview)(bool is_on);              /**< App bật hoặc tắt xem trước màn hình */
 } link_commands_t;
 

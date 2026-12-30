@@ -19,7 +19,7 @@
 #define TICK_PERIOD_MS      100     /**< Chu kỳ gọi on_tick khi không có dữ liệu */
 #define WRITE_STALL_MS      200
 #define DOWNLOAD_BAUD       1200    /**< PC mở rồi đóng cổng ở tốc độ này (bps) để yêu cầu vào chế độ nạp */
-#define PORT_CLOSE_MS       50      /**< Chờ PC đóng cổng trước khi ngắt USB */
+#define PORT_CLOSE_MS       50      /**< Chờ PC đóng cổng hoặc nhận nốt dữ liệu trước khi ngắt USB */
 #define USB_DETACH_MS       200     /**< Chờ PC nhận ra USB đã ngắt trước khi reset */
 
 static const char *TAG = "usb";
@@ -56,13 +56,19 @@ static void on_device_event(tinyusb_event_t *event, void *arg)
     }
 }
 
+/** @brief Ngắt USB và chờ PC nhận ra. */
+static void detach(void)
+{
+    vTaskDelay(pdMS_TO_TICKS(PORT_CLOSE_MS));
+    tud_disconnect();
+    vTaskDelay(pdMS_TO_TICKS(USB_DETACH_MS));
+}
+
 /** @brief Khởi động lại vào chế độ nạp, thay cho giữ BOOT và nhấn RESET. */
 static void enter_download_mode(void)
 {
     ESP_LOGI(TAG, "Entering download mode");
-    vTaskDelay(pdMS_TO_TICKS(PORT_CLOSE_MS));
-    tud_disconnect();
-    vTaskDelay(pdMS_TO_TICKS(USB_DETACH_MS));
+    detach();
 
     // Trả chân USB từ TinyUSB về USB-Serial/JTAG, cổng mà ROM dùng để nạp.
     CLEAR_PERI_REG_MASK(RTC_CNTL_USB_CONF_REG, RTC_CNTL_SW_HW_USB_PHY_SEL | RTC_CNTL_SW_USB_PHY_SEL);
@@ -173,4 +179,13 @@ esp_err_t usb_cdc_write(const uint8_t *data, size_t len)
     }
 
     return ESP_OK;
+}
+
+void usb_cdc_restart(void)
+{
+    ESP_LOGI(TAG, "Restarting");
+    detach();
+    esp_rom_software_reset_system();   // esp_restart() không reset khối USB
+    while (true) {
+    }
 }

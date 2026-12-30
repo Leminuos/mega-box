@@ -40,3 +40,8 @@ esp_err_t usb_cdc_init(const usb_cdc_callbacks_t *callbacks);
  *      - ESP_ERR_TIMEOUT: PC ngừng đọc hoặc chưa mở cổng, phần còn lại bị bỏ
  */
 esp_err_t usb_cdc_write(const uint8_t *data, size_t len);
+
+/**
+ * @brief Gửi nốt dữ liệu đang chờ, ngắt USB để PC nhận lại box rồi khởi động lại. Không trả về.
+ */
+void usb_cdc_restart(void) __attribute__((noreturn));

@@ -370,3 +370,8 @@ esp_err_t board_display_set_brightness(uint8_t percent)
     ESP_RETURN_ON_ERROR(ledc_set_duty(LEDC_LOW_SPEED_MODE, BACKLIGHT_CHANNEL, duty), TAG, "Cannot set brightness");
     return ledc_update_duty(LEDC_LOW_SPEED_MODE, BACKLIGHT_CHANNEL);
 }
+
+esp_err_t board_display_off(void)
+{
+    return ledc_stop(LEDC_LOW_SPEED_MODE, BACKLIGHT_CHANNEL, !BOARD_LCD_BL_ON_LEVEL);
+}

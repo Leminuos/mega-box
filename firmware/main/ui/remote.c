@@ -17,6 +17,7 @@
 #include "core/settings.h"
 #include "core/sound.h"
 #include "core/sys_info.h"
+#include "core/usb_cdc.h"
 #include "protocol/bytes.h"
 #include "protocol/link.h"
 #include "ui/auto_dim.h"
@@ -31,7 +32,9 @@
 #define EVENT_PREVIEW_OFF    BIT4
 #define EVENT_SEND_SETTINGS  BIT5
 #define EVENT_SET_SETTINGS   BIT6
-#define EVENT_ALL            (BIT7 - 1)
+#define EVENT_REBOOT         BIT7
+#define EVENT_FACTORY_RESET  BIT8
+#define EVENT_ALL            (BIT9 - 1)
 
 #define TASK_STACK           4096
 #define TASK_PRIORITY        2     /**< Thấp hơn task LVGL để không làm chậm thao tác chạm */
@@ -187,8 +190,21 @@ static void show_requested_screen(void *arg)
     xEventGroupSetBits(s_events, EVENT_SEND_SCREEN);
 }
 
+static void restart(bool erase_settings)
+{
+    lvgl_port_lock(0);   // Giữ luôn tới khi khởi động lại để giao diện không vẽ hay lưu cài đặt nữa
+    board_display_off();
+    if (erase_settings) {
+        settings_erase();
+    }
+    usb_cdc_restart();
+}
+
 static void handle_events(EventBits_t events)
 {
+    if (events & (EVENT_REBOOT | EVENT_FACTORY_RESET)) {
+        restart(events & EVENT_FACTORY_RESET);
+    }
     if (events & EVENT_SEND_INFO) {
         send_info();
     }
@@ -247,6 +263,16 @@ static void on_show_screen(uint8_t code)
     xEventGroupSetBits(s_events, EVENT_SHOW_SCREEN);
 }
 
+static void on_reboot(void)
+{
+    xEventGroupSetBits(s_events, EVENT_REBOOT);
+}
+
+static void on_factory_reset(void)
+{
+    xEventGroupSetBits(s_events, EVENT_FACTORY_RESET);
+}
+
 static void on_set_preview(bool is_on)
 {
     xEventGroupClearBits(s_events, EVENT_PREVIEW_ON | EVENT_PREVIEW_OFF);
@@ -272,6 +298,8 @@ void remote_init(void)
         .on_get_state = on_get_state,
         .on_set_settings = on_set_settings,
         .on_show_screen = on_show_screen,
+        .on_reboot = on_reboot,
+        .on_factory_reset = on_factory_reset,
         .on_set_preview = on_set_preview,
     };
 

@@ -25,6 +25,8 @@ typedef enum {
     MSG_GET_STATE = 0x20,      /**< App hỏi trạng thái box */
     MSG_SET_SETTINGS = 0x21,   /**< App đổi cài đặt */
     MSG_SHOW_SCREEN = 0x22,    /**< App yêu cầu mở một màn */
+    MSG_REBOOT = 0x23,         /**< App yêu cầu khởi động lại */
+    MSG_FACTORY_RESET = 0x24,  /**< App yêu cầu xóa mọi cài đặt rồi khởi động lại */
     MSG_SET_PREVIEW = 0x2C,    /**< App bật hoặc tắt việc gửi hình */
     MSG_TIME = 0x40,           /**< Giờ của PC */
 } msg_type_t;

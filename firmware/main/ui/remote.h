@@ -1,7 +1,8 @@
 #pragma once
 
 /**
- * @brief Đăng ký nhận lệnh từ app: hỏi trạng thái, đổi cài đặt, đổi màn, xem trước màn hình.
+ * @brief Đăng ký nhận lệnh từ app: hỏi trạng thái, đổi cài đặt, đổi màn, khởi động lại, xem
+ *        trước màn hình.
  *
  * @note Gọi một lần, trước khi mở kênh nối PC. Lệnh đến trước remote_start() được giữ lại.
  */

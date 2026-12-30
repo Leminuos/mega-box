@@ -142,3 +142,10 @@ esp_err_t settings_save(const settings_t *settings)
     if (s_on_saved != NULL) s_on_saved();
     return err;
 }
+
+esp_err_t settings_erase(void)
+{
+    ESP_RETURN_ON_ERROR(nvs_flash_erase(), TAG, "Cannot erase NVS");
+    ESP_LOGI(TAG, "Erased");
+    return ESP_OK;
+}

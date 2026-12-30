@@ -122,6 +122,16 @@ static void handle_show_screen(const frame_t *frame)
     s_commands->on_show_screen(frame->payload[0]);
 }
 
+static void handle_reboot(const frame_t *frame)
+{
+    s_commands->on_reboot();
+}
+
+static void handle_factory_reset(const frame_t *frame)
+{
+    s_commands->on_factory_reset();
+}
+
 static void handle_set_preview(const frame_t *frame)
 {
     s_commands->on_set_preview(frame->payload[0] != 0);
@@ -132,6 +142,8 @@ static const message_t s_messages[] = {
     {MSG_GET_STATE, 0, handle_get_state},
     {MSG_SET_SETTINGS, SETTINGS_PAYLOAD_SIZE, handle_set_settings},
     {MSG_SHOW_SCREEN, 1, handle_show_screen},
+    {MSG_REBOOT, 0, handle_reboot},
+    {MSG_FACTORY_RESET, 0, handle_factory_reset},
     {MSG_SET_PREVIEW, 1, handle_set_preview},
     {MSG_TIME, 6, handle_time},
 };

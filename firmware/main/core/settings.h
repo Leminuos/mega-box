@@ -65,3 +65,14 @@ void settings_set_on_saved(settings_saved_cb_t on_saved);
  *      - Mã lỗi khác: từ NVS, khi đó cài đặt mới vẫn có hiệu lực tới khi tắt box
  */
 esp_err_t settings_save(const settings_t *settings);
+
+/**
+ * @brief Xóa mọi dữ liệu box đã lưu, lần khởi động sau dùng lại mặc định.
+ *
+ * @warning Phải khởi động lại box ngay sau đó, settings_save() không còn ghi được.
+ *
+ * @return
+ *      - ESP_OK: đã xóa
+ *      - Mã lỗi khác: từ NVS
+ */
+esp_err_t settings_erase(void);
