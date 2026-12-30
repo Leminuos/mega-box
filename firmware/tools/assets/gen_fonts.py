@@ -18,13 +18,15 @@ VIETNAMESE = (
     "0x102-0x103,0x110-0x111,0x128-0x129,0x168-0x169,0x1A0-0x1A1,0x1AF-0x1B0,"
     "0x1EA0-0x1EF9,0x2026"
 )
+ARROW_UP = "0x2191"
 
 # (tên, file TTF, độ đậm, cỡ chữ pixel, ký tự, ghi chú trong fonts.h)
 FONTS = [
-    ("manrope_12_bold", "Manrope.ttf", 700, 12, f"{ASCII},{VIETNAMESE}", "Có đủ dấu tiếng Việt"),
+    ("manrope_12_bold", "Manrope.ttf", 700, 12, f"{ASCII},{VIETNAMESE},{ARROW_UP}", "Có đủ dấu tiếng Việt và mũi tên lên"),
     ("manrope_16_extrabold", "Manrope.ttf", 800, 16, f"{ASCII},{VIETNAMESE}", "Có đủ dấu tiếng Việt, dùng cho tiêu đề"),
     ("manrope_26_extrabold", "Manrope.ttf", 800, 26, ASCII, "Chỉ có chữ không dấu"),
     ("manrope_30_extrabold", "Manrope.ttf", 800, 30, "0x2D,0x30-0x39,0xB0", "Chỉ có số, dấu trừ và ký hiệu độ"),
+    ("manrope_32_extrabold", "Manrope.ttf", 800, 32, "0x2C-0x2D,0x30-0x39", "Chỉ có số, dấu phẩy và dấu trừ"),
     ("manrope_52_extrabold", "Manrope.ttf", 800, 52, "0x2D,0x30-0x3A", "Chỉ có số, dấu trừ và dấu hai chấm"),
 ]
 
