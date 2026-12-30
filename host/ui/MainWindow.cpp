@@ -3,6 +3,7 @@
 #include <QGridLayout>
 #include <QStackedWidget>
 
+#include "../device/Device.h"
 #include "Sidebar.h"
 #include "TitleBar.h"
 #include "pages/OverviewPage.h"
@@ -17,8 +18,9 @@ constexpr int FullSidebarMinWidth = 1100;
 
 } // namespace
 
-MainWindow::MainWindow(QWidget *parent)
+MainWindow::MainWindow(Device *device, QWidget *parent)
     : FramelessWindow(parent),
+      m_device(device),
       m_sidebar(new Sidebar),
       m_pages(new QStackedWidget),
       m_macroPage(new Page("Macro")),
@@ -39,6 +41,7 @@ MainWindow::MainWindow(QWidget *parent)
     layout->addWidget(m_pages, 1, 1);
 
     connect(m_sidebar, &Sidebar::itemSelected, m_pages, &QStackedWidget::setCurrentIndex);
+    connect(m_device, &Device::stateChanged, this, &MainWindow::updateConnection);
     addPages();
 }
 
@@ -46,6 +49,11 @@ void MainWindow::resizeEvent(QResizeEvent *event)
 {
     FramelessWindow::resizeEvent(event);
     m_sidebar->setCompact(width() < FullSidebarMinWidth);
+}
+
+void MainWindow::updateConnection()
+{
+    m_sidebar->setConnection(m_device->state(), m_device->portName());
 }
 
 void MainWindow::addPages()

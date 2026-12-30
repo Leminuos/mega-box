@@ -6,11 +6,15 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-find_package(Qt6 6.10 REQUIRED COMPONENTS Svg Widgets)
+find_package(Qt6 6.10 REQUIRED COMPONENTS SerialPort Svg Widgets)
 qt_standard_project_setup(REQUIRES 6.10)
 
 qt_add_executable(megabox-studio
     main.cpp
+    device/Device.cpp
+    device/Device.h
+    protocol/Frame.cpp
+    protocol/Frame.h
     ui/FramelessWindow.cpp
     ui/FramelessWindow.h
     ui/MainWindow.cpp
@@ -37,6 +41,8 @@ qt_add_executable(megabox-studio
     ui/widgets/Card.h
     ui/widgets/ComboBox.cpp
     ui/widgets/ComboBox.h
+    ui/widgets/ConnectionStatus.cpp
+    ui/widgets/ConnectionStatus.h
     ui/widgets/Divider.cpp
     ui/widgets/Divider.h
     ui/widgets/FocusOutline.cpp
@@ -133,7 +139,7 @@ qt_add_resources(megabox-studio box_icons PREFIX /icons/box BASE ${BOX_ICONS} FI
 
 target_compile_definitions(megabox-studio PRIVATE APP_VERSION="${PROJECT_VERSION}")
 target_compile_options(megabox-studio PRIVATE -Wall -Wextra)
-target_link_libraries(megabox-studio PRIVATE Qt6::Svg Qt6::Widgets)
+target_link_libraries(megabox-studio PRIVATE Qt6::SerialPort Qt6::Svg Qt6::Widgets)
 
 # Bản Debug giữ cửa sổ console để xem log
 set_target_properties(megabox-studio PROPERTIES

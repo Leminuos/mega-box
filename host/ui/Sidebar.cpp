@@ -4,6 +4,7 @@
 #include <QVBoxLayout>
 
 #include "Theme.h"
+#include "widgets/ConnectionStatus.h"
 #include "widgets/NavButton.h"
 
 namespace {
@@ -11,6 +12,7 @@ namespace {
 constexpr int FullWidth = 216;
 constexpr int CompactWidth = 64;
 constexpr int ItemSpacing = 2;
+constexpr int ConnectionStatusGap = 8;
 constexpr QMargins FullMargins{12, 8, 12, 12};
 constexpr QMargins CompactMargins{8, 6, 8, 8};
 
@@ -18,7 +20,8 @@ constexpr QMargins CompactMargins{8, 6, 8, 8};
 
 Sidebar::Sidebar(QWidget *parent)
     : QWidget(parent),
-      m_layout(new QVBoxLayout(this)),
+      m_itemLayout(new QVBoxLayout),
+      m_connectionStatus(new ConnectionStatus),
       m_group(new QButtonGroup(this))
 {
     QPalette framePalette = palette();
@@ -26,7 +29,12 @@ Sidebar::Sidebar(QWidget *parent)
     setPalette(framePalette);
     setAutoFillBackground(true);
 
-    m_layout->setSpacing(ItemSpacing);
+    m_itemLayout->setSpacing(ItemSpacing);
+
+    auto *layout = new QVBoxLayout(this);
+    layout->setSpacing(ConnectionStatusGap);
+    layout->addLayout(m_itemLayout, 1);
+    layout->addWidget(m_connectionStatus);
     setCompact(false);
 
     connect(m_group, &QButtonGroup::idClicked, this, &Sidebar::itemSelected);
@@ -37,7 +45,7 @@ void Sidebar::addItem(const QString &icon, const QString &title)
     auto *button = new NavButton(icon, title, this);
     button->setChecked(m_buttons.isEmpty());
     m_group->addButton(button, m_buttons.size());
-    m_layout->addWidget(button);
+    m_itemLayout->addWidget(button);
     m_buttons.append(button);
 }
 
@@ -48,14 +56,20 @@ void Sidebar::selectItem(int index)
 
 void Sidebar::addStretch()
 {
-    m_layout->addStretch();
+    m_itemLayout->addStretch();
 }
 
 void Sidebar::setCompact(bool isCompact)
 {
     setFixedWidth(isCompact ? CompactWidth : FullWidth);
-    m_layout->setContentsMargins(isCompact ? CompactMargins : FullMargins);
+    layout()->setContentsMargins(isCompact ? CompactMargins : FullMargins);
     for (NavButton *button : std::as_const(m_buttons)) {
         button->setCompact(isCompact);
     }
+    m_connectionStatus->setCompact(isCompact);
+}
+
+void Sidebar::setConnection(Device::State state, const QString &portName)
+{
+    m_connectionStatus->setConnection(state, portName);
 }

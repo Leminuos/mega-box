@@ -3,12 +3,15 @@
 #include <QList>
 #include <QWidget>
 
+#include "../device/Device.h"
+
+class ConnectionStatus;
 class NavButton;
 class QButtonGroup;
 class QVBoxLayout;
 
 /**
- * Menu bên trái của cửa sổ.
+ * Menu bên trái của cửa sổ, có trạng thái kết nối với box ở đáy.
  */
 class Sidebar : public QWidget
 {
@@ -44,6 +47,14 @@ public:
      */
     void setCompact(bool isCompact);
 
+    /**
+     * Đổi trạng thái kết nối đang hiện ở đáy menu.
+     *
+     * @param state     Trạng thái mới
+     * @param portName  Cổng đang dùng, rỗng khi chưa kết nối
+     */
+    void setConnection(Device::State state, const QString &portName);
+
 signals:
     /**
      * Báo người dùng đã chọn một mục.
@@ -53,7 +64,8 @@ signals:
     void itemSelected(int index);
 
 private:
-    QVBoxLayout *m_layout;
+    QVBoxLayout *m_itemLayout;
+    ConnectionStatus *m_connectionStatus;
     QButtonGroup *m_group;
     QList<NavButton *> m_buttons;
 };

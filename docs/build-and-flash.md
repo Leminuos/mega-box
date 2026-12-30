@@ -26,7 +26,7 @@ Thư viện của firmware được ghim phiên bản trong `firmware/main/idf_c
 ## 2. Cài đặt
 
 1. **ESP-IDF 5.4:** cài theo [hướng dẫn của Espressif](https://docs.espressif.com/projects/esp-idf/en/v5.4/esp32s3/get-started/windows-setup.html).
-2. **Qt:** trong bộ cài Qt chọn Qt 6.10.3 bản MinGW 64-bit, cùng MinGW 13.1.0, CMake và Ninja.
+2. **Qt:** trong bộ cài Qt chọn Qt 6.10.3 bản MinGW 64-bit, cùng MinGW 13.1.0, CMake và Ninja. Trong phần Additional Libraries chọn thêm **Qt Serial Port**.
 
 ## 3. Firmware
 

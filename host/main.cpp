@@ -1,6 +1,7 @@
 #include <QApplication>
 #include <QLoggingCategory>
 
+#include "device/Device.h"
 #include "ui/MainWindow.h"
 #include "ui/Theme.h"
 
@@ -13,9 +14,11 @@ int main(int argc, char *argv[])
     QApplication::setApplicationVersion(APP_VERSION);
     Theme::apply(app);
 
-    MainWindow window;
+    Device device;
+    MainWindow window(&device);
     window.show();
 
     qCInfo(lcApp) << "Mega Box Studio" << APP_VERSION << "started, Qt" << qVersion();
+    device.start();
     return app.exec();
 }
