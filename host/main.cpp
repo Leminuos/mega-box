@@ -20,15 +20,9 @@ int main(int argc, char *argv[])
 
     Device device;
     TimeService timeService(&device);
-    PcStatsService pcStatsService;
-    MainWindow window(&device);
+    PcStatsService pcStatsService(&device);
+    MainWindow window(&device, &pcStatsService);
     QObject::connect(&logService, &LogService::lineLogged, &window, &MainWindow::appendLog);
-    QObject::connect(
-        &pcStatsService,
-        &PcStatsService::statsChanged,
-        &window,
-        &MainWindow::showPcStats
-    );
     window.show();
 
     qCInfo(lcApp) << "Mega Box Studio" << APP_VERSION << "started, Qt" << qVersion();

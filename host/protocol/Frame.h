@@ -26,6 +26,8 @@ enum class MessageType : quint8 {
     FactoryReset = 0x24,  /* App yêu cầu box xóa mọi cài đặt */
     SetPreview = 0x2C,    /* App bật hoặc tắt nhận hình */
     Time = 0x40,          /* Giờ của PC */
+    PcInfo = 0x42,        /* Phần ít thay đổi của số liệu PC */
+    PcStats = 0x43,       /* Số liệu PC tại một thời điểm */
 };
 
 /**

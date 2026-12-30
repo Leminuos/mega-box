@@ -6,6 +6,7 @@
 #include <chrono>
 
 #include "../device/Device.h"
+#include "../services/PcStatsService.h"
 #include "Sidebar.h"
 #include "TitleBar.h"
 #include "pages/MonitorPage.h"
@@ -27,9 +28,10 @@ const QString ResetMessage = "Mọi cài đặt trên box sẽ bị xóa và kh�
 
 } // namespace
 
-MainWindow::MainWindow(Device *device, QWidget *parent)
+MainWindow::MainWindow(Device *device, PcStatsService *pcStats, QWidget *parent)
     : FramelessWindow(parent),
       m_device(device),
+      m_pcStats(pcStats),
       m_sidebar(new Sidebar),
       m_pages(new QStackedWidget),
       m_overviewPage(new OverviewPage),
@@ -68,11 +70,6 @@ MainWindow::MainWindow(Device *device, QWidget *parent)
 void MainWindow::appendLog(const QString &line)
 {
     m_settingsPage->appendLog(line);
-}
-
-void MainWindow::showPcStats(const PcStats &stats)
-{
-    m_monitorPage->setStats(stats);
 }
 
 void MainWindow::updateConnection()
@@ -132,6 +129,14 @@ void MainWindow::addPages()
         m_device,
         &Device::setPreviewEnabled
     );
+    connect(
+        m_overviewPage,
+        &OverviewPage::pauseRequested,
+        m_pcStats,
+        &PcStatsService::setPaused
+    );
+    connect(m_pcStats, &PcStatsService::pausedChanged, m_overviewPage, &OverviewPage::setPaused);
+    connect(m_pcStats, &PcStatsService::statsChanged, m_monitorPage, &MonitorPage::setStats);
     connect(m_overviewPage, &OverviewPage::retryRequested, m_device, &Device::retry);
     connect(
         m_overviewPage,

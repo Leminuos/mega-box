@@ -134,6 +134,7 @@ qt_add_resources(megabox-studio icons PREFIX /icons BASE assets/icons FILES
     assets/icons/nav_power.svg
     assets/icons/nav_settings.svg
     assets/icons/pause.svg
+    assets/icons/play.svg
     assets/icons/settings_connection.svg
     assets/icons/settings_display.svg
     assets/icons/settings_sound.svg

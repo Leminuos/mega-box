@@ -5,6 +5,7 @@
 
 #include <optional>
 
+#include "../device/Device.h"
 #include "../platform/SystemStats.h"
 
 /**
@@ -16,19 +17,31 @@ struct PcStats {
 };
 
 /**
- * Đọc số liệu PC theo chu kỳ, không phụ thuộc vào kết nối với box.
+ * Đọc số liệu PC theo chu kỳ và gửi sang box khi đang kết nối.
  */
 class PcStatsService : public QObject
 {
     Q_OBJECT
 
 public:
-    explicit PcStatsService(QObject *parent = nullptr);
+    /**
+     * Tạo dịch vụ, chưa đọc gì tới khi gọi start().
+     *
+     * @param device  Box nhận số liệu, phải tồn tại lâu hơn dịch vụ
+     */
+    explicit PcStatsService(Device *device, QObject *parent = nullptr);
 
     /**
      * Bắt đầu đọc. Tải CPU có từ lần đọc thứ hai, vì phải so hai lần đọc.
      */
     void start();
+
+    /**
+     * Tạm dừng hoặc tiếp tục gửi số liệu sang box. App vẫn đọc số liệu như cũ.
+     *
+     * @param isPaused  true để tạm dừng
+     */
+    void setPaused(bool isPaused);
 
 signals:
     /**
@@ -38,12 +51,24 @@ signals:
      */
     void statsChanged(const PcStats &stats);
 
+    /**
+     * Báo vừa tạm dừng hoặc tiếp tục gửi.
+     *
+     * @param isPaused  true khi đang tạm dừng
+     */
+    void pausedChanged(bool isPaused);
+
 private:
     void readStats();
     std::optional<int> readCpuLoad();
     void logReadErrors(const PcStats &stats);
+    void updateConnection(Device::State state);
+    void sendInfo();
+    void sendStats(const PcStats &stats);
 
+    Device *m_device;
     QTimer m_timer;
     std::optional<SystemStats::CpuTimes> m_lastCpuTimes;
     bool m_hasReadError = false;
+    bool m_isPaused = false;
 };

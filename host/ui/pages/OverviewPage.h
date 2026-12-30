@@ -67,7 +67,21 @@ public:
      */
     void setScreenImage(const QImage &image);
 
+    /**
+     * Đổi nút tạm dừng theo việc gửi số liệu PC.
+     *
+     * @param isPaused  true khi đang tạm dừng
+     */
+    void setPaused(bool isPaused);
+
 signals:
+    /**
+     * Báo người dùng muốn tạm dừng hoặc tiếp tục gửi số liệu PC sang box.
+     *
+     * @param isPaused  true để tạm dừng
+     */
+    void pauseRequested(bool isPaused);
+
     /**
      * Báo người dùng vừa đổi cài đặt của box.
      *
@@ -129,5 +143,6 @@ private:
     Slider *m_brightnessSlider;
     Slider *m_volumeSlider;
     BoxSettings m_settings;
+    bool m_isPaused = false;
     MacroPanel *m_macroPanel;
 };

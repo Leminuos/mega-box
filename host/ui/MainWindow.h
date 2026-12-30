@@ -9,7 +9,7 @@ class Device;
 class MonitorPage;
 class OverviewPage;
 class Page;
-struct PcStats;
+class PcStatsService;
 class QStackedWidget;
 class SettingsPage;
 class Sidebar;
@@ -25,9 +25,10 @@ public:
     /**
      * Tạo cửa sổ.
      *
-     * @param device  Box mà cửa sổ hiển thị và điều khiển, phải tồn tại lâu hơn cửa sổ
+     * @param device   Box mà cửa sổ hiển thị và điều khiển, phải tồn tại lâu hơn cửa sổ
+     * @param pcStats  Nơi lấy số liệu PC, phải tồn tại lâu hơn cửa sổ
      */
-    explicit MainWindow(Device *device, QWidget *parent = nullptr);
+    MainWindow(Device *device, PcStatsService *pcStats, QWidget *parent = nullptr);
 
     /**
      * Thêm một dòng vào log ở mục Chẩn đoán.
@@ -35,13 +36,6 @@ public:
      * @param line  Nội dung, không có ký tự xuống dòng ở cuối
      */
     void appendLog(const QString &line);
-
-    /**
-     * Đổi số liệu PC đang hiện.
-     *
-     * @param stats  Số liệu mới
-     */
-    void showPcStats(const PcStats &stats);
 
 private:
     void updateConnection();
@@ -57,6 +51,7 @@ private:
     void openDiagnostics();
 
     Device *m_device;
+    PcStatsService *m_pcStats;
     Sidebar *m_sidebar;
     QStackedWidget *m_pages;
     OverviewPage *m_overviewPage;

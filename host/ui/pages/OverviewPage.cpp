@@ -142,7 +142,7 @@ OverviewPage::OverviewPage(QWidget *parent)
       m_views(new QStackedLayout),
       m_guide(new ConnectionGuide),
       m_dashboard(nullptr),
-      m_pauseButton(new Button("Tạm dừng gửi dữ liệu")),
+      m_pauseButton(new Button({})),
       m_preview(new BoxPreview),
       m_screenBox(new ComboBox("Chuyển box sang", BoxScreens)),
       m_connectionValue(createValueLabel()),
@@ -152,8 +152,14 @@ OverviewPage::OverviewPage(QWidget *parent)
       m_volumeSlider(new Slider("Âm lượng loa")),
       m_macroPanel(new MacroPanel)
 {
-    m_pauseButton->setIconName("pause");
     addHeaderWidget(m_pauseButton);
+    connect(
+        m_pauseButton,
+        &Button::clicked,
+        this,
+        [this] { emit pauseRequested(!m_isPaused); }
+    );
+    setPaused(false);
 
     m_guide->setContentsMargins(HorizontalMargin, ContentGap, HorizontalMargin, VerticalMargin);
     connect(m_guide, &ConnectionGuide::retryRequested, this, &OverviewPage::retryRequested);
@@ -213,6 +219,13 @@ void OverviewPage::setScreen(BoxScreen screen)
 void OverviewPage::setScreenImage(const QImage &image)
 {
     m_preview->setImage(image);
+}
+
+void OverviewPage::setPaused(bool isPaused)
+{
+    m_isPaused = isPaused;
+    m_pauseButton->setText(isPaused ? "Tiếp tục gửi dữ liệu" : "Tạm dừng gửi dữ liệu");
+    m_pauseButton->setIconName(isPaused ? "play" : "pause");
 }
 
 QWidget *OverviewPage::createDashboard()
