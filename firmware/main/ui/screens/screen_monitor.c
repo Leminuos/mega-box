@@ -1,8 +1,9 @@
 #include "ui/screens/screen_list.h"
 
-#include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
+#include "core/pc_stats.h"
 #include "ui/fonts/fonts.h"
 #include "ui/key.h"
 #include "ui/theme.h"
@@ -22,20 +23,23 @@
 #define BAR_HEIGHT      5    /**< Chiều cao thanh mức, pixel */
 #define BAR_RADIUS      3    /**< Bán kính góc thanh mức, pixel */
 #define BAR_BOTTOM      10   /**< Khoảng cách từ thanh mức tới đáy ô, pixel */
+#define REFRESH_MS      200  /**< Đủ ngắn để số mới hiện ngay, chỉ vẽ lại khi số đổi */
+#define MB_PER_GB       1024
 
 /**
- * @brief Nội dung một ô
+ * @brief Các phần của một ô thay đổi theo số liệu
  */
 typedef struct {
-    const char *name;    /**< Tên thông số */
-    const char *note;    /**< Số liệu phụ ở góc phải */
-    const char *value;   /**< Số liệu chính */
-    const char *unit;    /**< Đơn vị của số liệu chính */
-    int32_t percent;     /**< Phần đã đầy của thanh mức, 0 đến 100 */
-    lv_color_t color;    /**< Màu của tên và thanh mức */
+    lv_obj_t *value;   /**< Số lớn */
+    lv_obj_t *note;    /**< Số liệu phụ ở góc phải */
+    lv_obj_t *bar;     /**< Phần đã đầy của thanh mức */
 } tile_t;
 
-static void create_value(lv_obj_t *tile, const tile_t *info)
+static tile_t s_cpu;
+static tile_t s_ram;
+static pc_stats_t s_shown;
+
+static lv_obj_t *create_value(lv_obj_t *tile, const char *unit_text)
 {
     lv_obj_t *row = lv_obj_create(tile);
     lv_obj_remove_style_all(row);
@@ -46,48 +50,107 @@ static void create_value(lv_obj_t *tile, const tile_t *info)
     lv_obj_set_style_pad_column(row, UNIT_GAP, 0);
     lv_obj_align(row, LV_ALIGN_LEFT_MID, TILE_PADDING, VALUE_OFFSET_Y);
 
-    lv_obj_t *value = text_create(row, info->value, THEME_COLOR_TEXT);
+    lv_obj_t *value = text_create(row, "--", THEME_COLOR_TEXT);
     lv_obj_set_style_text_font(value, &manrope_32_extrabold, 0);
 
     // Hai font chừa chỗ dưới chân chữ khác nhau, dời đơn vị để chân chữ thẳng hàng với số
-    lv_obj_t *unit = text_create(row, info->unit, THEME_COLOR_TEXT_DIM);
+    lv_obj_t *unit = text_create(row, unit_text, THEME_COLOR_TEXT_DIM);
     lv_obj_set_style_translate_y(unit, manrope_12_bold.base_line - manrope_32_extrabold.base_line, 0);
+    return value;
 }
 
-static void create_tile(lv_obj_t *screen, size_t index, const tile_t *info)
+static tile_t create_tile(
+    lv_obj_t *screen,
+    int32_t index,
+    const char *name,
+    const char *note,
+    const char *unit,
+    lv_color_t color
+)
 {
     const int32_t x = GRID_X + index % GRID_COLUMNS * (TILE_WIDTH + TILE_GAP);
     const int32_t y = GRID_Y + index / GRID_COLUMNS * (TILE_HEIGHT + TILE_GAP);
 
-    lv_obj_t *tile = key_create(screen, false, TILE_WIDTH, TILE_HEIGHT);
-    lv_obj_remove_flag(tile, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_set_pos(tile, x, y);
+    lv_obj_t *card = key_create(screen, false, TILE_WIDTH, TILE_HEIGHT);
+    lv_obj_remove_flag(card, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_pos(card, x, y);
 
-    lv_obj_t *name = text_create(tile, info->name, info->color);
-    lv_obj_set_style_text_letter_space(name, 1, 0);
-    lv_obj_set_pos(name, TILE_PADDING, HEADER_Y);
-    lv_obj_align(text_create(tile, info->note, THEME_COLOR_TEXT_DIM), LV_ALIGN_TOP_RIGHT, -TILE_PADDING, HEADER_Y);
+    lv_obj_t *name_label = text_create(card, name, color);
+    lv_obj_set_style_text_letter_space(name_label, 1, 0);
+    lv_obj_set_pos(name_label, TILE_PADDING, HEADER_Y);
 
-    create_value(tile, info);
+    lv_obj_t *note_label = text_create(card, note, THEME_COLOR_TEXT_DIM);
+    lv_obj_align(note_label, LV_ALIGN_TOP_RIGHT, -TILE_PADDING, HEADER_Y);
 
-    lv_obj_t *track = box_create(tile, BAR_WIDTH, BAR_HEIGHT, BAR_RADIUS, THEME_COLOR_TRACK);
+    lv_obj_t *track = box_create(card, BAR_WIDTH, BAR_HEIGHT, BAR_RADIUS, THEME_COLOR_TRACK);
     lv_obj_align(track, LV_ALIGN_BOTTOM_LEFT, TILE_PADDING, -BAR_BOTTOM);
-    box_create(track, BAR_WIDTH * info->percent / 100, BAR_HEIGHT, BAR_RADIUS, info->color);
+
+    return (tile_t){
+        .value = create_value(card, unit),
+        .note = note_label,
+        .bar = box_create(track, 0, BAR_HEIGHT, BAR_RADIUS, color),
+    };
+}
+
+static void show_percent(const tile_t *tile, int32_t percent)
+{
+    if (percent < 0) {
+        lv_label_set_text(tile->value, "--");
+        lv_obj_set_width(tile->bar, 0);
+        return;
+    }
+    lv_label_set_text_fmt(tile->value, "%d", (int)percent);
+    lv_obj_set_width(tile->bar, BAR_WIDTH * percent / 100);
+}
+
+static int32_t round_to_gb(int32_t mb)
+{
+    return (mb + MB_PER_GB / 2) / MB_PER_GB;
+}
+
+static void show_ram(int32_t used_mb, int32_t total_mb)
+{
+    if (used_mb < 0) {
+        show_percent(&s_ram, -1);
+        lv_label_set_text(s_ram.note, "-- GB");
+        return;
+    }
+    show_percent(&s_ram, (int64_t)used_mb * 100 / total_mb);
+    lv_label_set_text_fmt(s_ram.note, "%d / %d GB", (int)round_to_gb(used_mb), (int)round_to_gb(total_mb));
+}
+
+static void show_stats(const pc_stats_t *stats)
+{
+    s_shown = *stats;
+    show_percent(&s_cpu, stats->cpu_percent);
+    show_ram(stats->ram_used_mb, stats->ram_total_mb);
+}
+
+static void refresh(lv_timer_t *timer)
+{
+    pc_stats_t stats;
+    pc_stats_get(&stats);
+    if (memcmp(&stats, &s_shown, sizeof(stats)) != 0) {
+        show_stats(&stats);
+    }
+}
+
+static void on_screen_deleted(lv_event_t *e)
+{
+    lv_timer_delete(lv_event_get_user_data(e));
 }
 
 lv_obj_t *screen_monitor_create(void)
 {
-    // Dữ liệu giả tới khi app gửi số liệu thật
-    const tile_t tiles[] = {
-        {"CPU", "56°C", "41", "%", 41, THEME_COLOR_CPU},
-        {"GPU", "61°C", "37", "%", 37, THEME_COLOR_GPU},
-        {"RAM", "22 / 64 GB", "35", "%", 35, THEME_COLOR_MEMORY},
-        {"NET", "↑245 KB/s", "5,7", "MB/s", 52, THEME_COLOR_NETWORK},
-    };
-
     lv_obj_t *screen = screen_create_base();
-    for (size_t i = 0; i < sizeof(tiles) / sizeof(tiles[0]); i++) {
-        create_tile(screen, i, &tiles[i]);
-    }
+    s_cpu = create_tile(screen, 0, "CPU", "--°C", "%", THEME_COLOR_CPU);
+    create_tile(screen, 1, "GPU", "--°C", "%", THEME_COLOR_GPU);
+    s_ram = create_tile(screen, 2, "RAM", "-- GB", "%", THEME_COLOR_MEMORY);
+    create_tile(screen, 3, "NET", "↑-- KB/s", "MB/s", THEME_COLOR_NETWORK);
+
+    pc_stats_t stats;
+    pc_stats_get(&stats);
+    show_stats(&stats);
+    lv_obj_add_event_cb(screen, on_screen_deleted, LV_EVENT_DELETE, lv_timer_create(refresh, REFRESH_MS, NULL));
     return screen;
 }

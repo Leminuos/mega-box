@@ -29,6 +29,8 @@ typedef enum {
     MSG_FACTORY_RESET = 0x24,  /**< App yêu cầu xóa mọi cài đặt rồi khởi động lại */
     MSG_SET_PREVIEW = 0x2C,    /**< App bật hoặc tắt việc gửi hình */
     MSG_TIME = 0x40,           /**< Giờ của PC */
+    MSG_PC_INFO = 0x42,        /**< Phần ít thay đổi của số liệu PC */
+    MSG_PC_STATS = 0x43,       /**< Số liệu PC tại một thời điểm */
 } msg_type_t;
 
 /**

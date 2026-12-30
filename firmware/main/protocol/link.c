@@ -6,6 +6,7 @@
 #include "freertos/task.h"
 
 #include "core/clock.h"
+#include "core/pc_stats.h"
 #include "core/usb_cdc.h"
 #include "protocol/bytes.h"
 #include "protocol/cobs.h"
@@ -15,13 +16,17 @@
 #define ENCODED_MAX_SIZE    COBS_MAX_SIZE(FRAME_MAX_SIZE)
 #define OFFSET_MIN_MINUTES  (-12 * 60)   /**< Múi giờ UTC-12 */
 #define OFFSET_MAX_MINUTES  (14 * 60)    /**< Múi giờ UTC+14 */
+#define PC_INFO_MIN_SIZE    23           /**< Khi cả bốn chuỗi trong PC_INFO đều rỗng */
+#define PC_INFO_MAX_SIZE    (PC_INFO_MIN_SIZE + 4 * 64)
+#define PC_STATS_SIZE       29
 
 /**
  * @brief Cách nhận một loại message
  */
 typedef struct {
     msg_type_t type;                        /**< Loại message */
-    uint16_t length;                        /**< Số byte payload phải có */
+    uint16_t min_length;                    /**< Số byte payload ít nhất */
+    uint16_t max_length;                    /**< Số byte payload nhiều nhất */
     void (*handle)(const frame_t *frame);   /**< Hàm xử lý */
 } message_t;
 
@@ -45,6 +50,9 @@ static void set_connected(bool is_connected)
     if (is_connected == s_is_connected) return;
 
     s_is_connected = is_connected;
+    if (!is_connected) {
+        pc_stats_clear();
+    }
     ESP_LOGI(TAG, "PC %s", is_connected ? "connected" : "disconnected");
     if (s_on_changed != NULL) {
         s_on_changed();
@@ -107,6 +115,23 @@ static void handle_time(const frame_t *frame)
     clock_set(utc_s, offset_min);
 }
 
+static void handle_pc_info(const frame_t *frame)
+{
+    const uint8_t interval_s = frame->payload[1];
+    const uint32_t ram_total_mb = read_u32(&frame->payload[7]);
+
+    if (interval_s != 1 && interval_s != 2 && interval_s != 5) {
+        ESP_LOGW(TAG, "Dropped PC_INFO with interval %u s", interval_s);
+        return;
+    }
+    pc_stats_set_info(interval_s, ram_total_mb);
+}
+
+static void handle_pc_stats(const frame_t *frame)
+{
+    pc_stats_update(frame->payload[0], read_u32(&frame->payload[10]));
+}
+
 static void handle_get_state(const frame_t *frame)
 {
     s_commands->on_get_state();
@@ -138,14 +163,16 @@ static void handle_set_preview(const frame_t *frame)
 }
 
 static const message_t s_messages[] = {
-    {MSG_PING, 0, handle_ping},
-    {MSG_GET_STATE, 0, handle_get_state},
-    {MSG_SET_SETTINGS, SETTINGS_PAYLOAD_SIZE, handle_set_settings},
-    {MSG_SHOW_SCREEN, 1, handle_show_screen},
-    {MSG_REBOOT, 0, handle_reboot},
-    {MSG_FACTORY_RESET, 0, handle_factory_reset},
-    {MSG_SET_PREVIEW, 1, handle_set_preview},
-    {MSG_TIME, 6, handle_time},
+    {MSG_PING, 0, 0, handle_ping},
+    {MSG_GET_STATE, 0, 0, handle_get_state},
+    {MSG_SET_SETTINGS, SETTINGS_PAYLOAD_SIZE, SETTINGS_PAYLOAD_SIZE, handle_set_settings},
+    {MSG_SHOW_SCREEN, 1, 1, handle_show_screen},
+    {MSG_REBOOT, 0, 0, handle_reboot},
+    {MSG_FACTORY_RESET, 0, 0, handle_factory_reset},
+    {MSG_SET_PREVIEW, 1, 1, handle_set_preview},
+    {MSG_TIME, 6, 6, handle_time},
+    {MSG_PC_INFO, PC_INFO_MIN_SIZE, PC_INFO_MAX_SIZE, handle_pc_info},
+    {MSG_PC_STATS, PC_STATS_SIZE, PC_STATS_SIZE, handle_pc_stats},
 };
 
 static const message_t *find_message(uint8_t type)
@@ -172,7 +199,7 @@ static void handle_frame(const frame_t *frame)
         ESP_LOGW(TAG, "Dropped message 0x%02X, not supported", frame->type);
         return;
     }
-    if (frame->length != message->length) {
+    if (frame->length < message->min_length || frame->length > message->max_length) {
         ESP_LOGW(TAG, "Dropped message 0x%02X with %u byte payload", frame->type, frame->length);
         return;
     }
