@@ -24,7 +24,7 @@
 #include "ui/ui.h"
 
 #define SPLASH_MS           2500   /**< Thời gian hiện màn chào */
-#define SPLASH_FADE_MS      300    /**< Thời gian chuyển từ màn chào sang màn chính */
+#define SPLASH_FADE_MS      300    /**< Thời gian chuyển từ màn chào hoặc màn Chờ PC sang màn tiếp theo */
 
 #define BATTERY_PERIOD_MS   5000   /**< Chu kỳ đọc pin */
 
@@ -36,10 +36,21 @@ static const usb_cdc_callbacks_t s_usb_callbacks = {
     .on_tick = link_check_timeout,
 };
 
+static void leave_waiting_screen(void *arg)
+{
+    if (screens_get_current() == SCREEN_WAITING) {
+        screens_show(SCREEN_HOME, SPLASH_FADE_MS);
+    }
+}
+
 static void update_connection(void)
 {
     lvgl_port_lock(0);
-    status_bar_set_connected(link_is_connected());
+    const bool is_connected = link_is_connected();
+    status_bar_set_connected(is_connected);
+    if (is_connected) {
+        lv_async_call(leave_waiting_screen, NULL);   // Dựng màn trong task LVGL, stack của task gọi hàm này nhỏ
+    }
     lvgl_port_unlock();
 }
 
@@ -81,8 +92,8 @@ void app_main(void)
     dock_create();
     quick_panel_create();
     status_bar_create();
+    screens_show(link_is_connected() ? SCREEN_HOME : SCREEN_WAITING, SPLASH_FADE_MS);
     swipe_hint_show();
-    screens_show(SCREEN_HOME, SPLASH_FADE_MS);
     lvgl_port_unlock();
 
     // App có thể đã kết nối trong lúc khởi động, khi chưa có thanh trạng thái để cập nhật

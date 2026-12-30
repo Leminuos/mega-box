@@ -4,8 +4,10 @@
 #include "lvgl.h"
 
 #include "ui/fonts/fonts.h"
+#include "ui/quick_panel.h"
 #include "ui/screens/screen_list.h"
 #include "ui/status_bar.h"
+#include "ui/swipe_hint.h"
 #include "ui/theme.h"
 
 static const char *TAG = "screens";
@@ -29,6 +31,7 @@ static const screen_info_t s_screens[SCREEN_COUNT] = {
     [SCREEN_NOTIFICATIONS] = {"Thông báo", screen_notifications_create},
     [SCREEN_AUDIO] = {"Âm thanh", screen_audio_create},
     [SCREEN_POWER] = {"Nguồn", screen_power_create},
+    [SCREEN_WAITING] = {"Không thấy PC", screen_waiting_create},
     [SCREEN_SETTINGS_DISPLAY] = {"Cài đặt", screen_settings_display_create},
     [SCREEN_SETTINGS_SOUND] = {"Cài đặt", screen_settings_sound_create},
     [SCREEN_SETTINGS_DOCK] = {"Cài đặt", screen_settings_dock_create},
@@ -61,12 +64,16 @@ lv_obj_t *screen_create_blank(const char *name)
 
 void screens_show(screen_id_t id, uint32_t fade_ms)
 {
+    const bool was_waiting = s_current == SCREEN_WAITING;
     s_current = id;
-    if (id != SCREEN_ALL_MODES) {
+    if (id != SCREEN_ALL_MODES && id != SCREEN_WAITING) {
         s_last_mode = screens_get_mode(id);
     }
 
-    screens_show_title();
+    if (was_waiting) swipe_hint_show();
+
+    // Có thể tự đổi màn khi PC kết nối, lúc đó bảng nhanh đang mở thì giữ tên của bảng
+    if (!quick_panel_is_open()) screens_show_title();
     lv_screen_load_anim(s_screens[id].create(), LV_SCREEN_LOAD_ANIM_FADE_IN, fade_ms, 0, true);
     ESP_LOGI(TAG, "Show %s", s_screens[id].name);
 }

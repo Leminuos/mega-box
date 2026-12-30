@@ -2,6 +2,7 @@
 
 /**
  * @brief Hiện gợi ý vuốt mà người dùng chưa làm lần nào, không còn gợi ý nào thì không hiện gì.
+ * Ở màn Chờ PC cũng không hiện, để không che nội dung.
  *
  * Lần lượt là "Vuốt lên để mở menu" rồi "Vuốt xuống để mở bảng nhanh". Mỗi gợi ý ở lại tới khi
  * người dùng làm theo, sau đó không hiện lại kể cả khi tắt box.

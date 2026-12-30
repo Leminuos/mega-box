@@ -6,6 +6,7 @@
 
 #include "core/settings.h"
 #include "ui/icons/icons.h"
+#include "ui/screens.h"
 #include "ui/status_bar.h"
 #include "ui/theme.h"
 #include "ui/widgets.h"
@@ -64,6 +65,7 @@ void swipe_hint_show(void)
         lv_obj_delete(s_card);
         s_card = NULL;
     }
+    if (screens_get_current() == SCREEN_WAITING) return;
 
     const settings_t *settings = settings_get();
     if (!settings->dock_hint_done) {

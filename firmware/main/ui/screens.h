@@ -16,6 +16,7 @@ typedef enum {
     SCREEN_NOTIFICATIONS,       /**< Thông báo */
     SCREEN_AUDIO,               /**< Âm thanh của PC */
     SCREEN_POWER,               /**< Nguồn của PC */
+    SCREEN_WAITING,             /**< Chờ PC, chỉ hiện sau splash khi chưa thấy PC */
     SCREEN_SETTINGS_DISPLAY,    /**< Cài đặt: Hiển thị */
     SCREEN_SETTINGS_SOUND,      /**< Cài đặt: Âm thanh */
     SCREEN_SETTINGS_DOCK,       /**< Cài đặt: Biểu tượng trên dock */

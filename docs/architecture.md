@@ -79,7 +79,7 @@ flowchart LR
 3. **Kênh nối PC:** mở đường truyền trước phần cứng để phần cứng có lỗi thì vẫn nạp lại được firmware.
 4. **Phần cứng:** khởi động các phần board có. Đèn nền vẫn tắt.
 5. **Màn splash:** khởi động giao diện, vẽ xong màn splash rồi mới bật đèn nền để người dùng không thấy màn hình trống.
-6. **Giao diện chính:** tạo các thành phần dùng chung rồi mở màn đầu tiên.
+6. **Giao diện chính:** tạo các thành phần dùng chung rồi mở Trang chính. Chưa thấy PC thì mở màn Chờ PC, khi kết nối được hoặc người dùng chọn dùng ngoại tuyến thì chuyển sang Trang chính.
 7. **Hoạt động:** các task chạy độc lập, `main` chỉ còn làm việc định kỳ.
 
 Khi một bước bị lỗi:

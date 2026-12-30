@@ -96,6 +96,13 @@ lv_obj_t *screen_audio_create(void);
 lv_obj_t *screen_power_create(void);
 
 /**
+ * @brief Tạo màn Chờ PC, có nút dùng ngoại tuyến để vào Trang chính.
+ *
+ * @return Màn vừa tạo, chưa được mở
+ */
+lv_obj_t *screen_waiting_create(void);
+
+/**
  * @brief Tạo màn Cài đặt, nhóm Hiển thị.
  *
  * @return Màn vừa tạo, chưa được mở
