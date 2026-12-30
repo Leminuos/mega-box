@@ -4,6 +4,7 @@
 
 #include "FramelessWindow.h"
 
+class ConfirmDialog;
 class Device;
 class OverviewPage;
 class Page;
@@ -38,6 +39,7 @@ private:
     void updateInfo();
     void updateUptime();
     void updateSettings();
+    void updateRestarting();
     void updateScreen();
     void updateScreenImage();
     void addPages();
@@ -51,5 +53,6 @@ private:
     OverviewPage *m_overviewPage;
     Page *m_macroPage;
     SettingsPage *m_settingsPage;
+    ConfirmDialog *m_resetDialog;
     QTimer m_uptimeTimer;
 };

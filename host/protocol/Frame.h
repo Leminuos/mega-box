@@ -22,6 +22,8 @@ enum class MessageType : quint8 {
     GetState = 0x20,      /* App hỏi trạng thái box */
     SetSettings = 0x21,   /* App đổi cài đặt của box */
     ShowScreen = 0x22,    /* App yêu cầu mở một màn */
+    Reboot = 0x23,        /* App yêu cầu box khởi động lại */
+    FactoryReset = 0x24,  /* App yêu cầu box xóa mọi cài đặt */
     SetPreview = 0x2C,    /* App bật hoặc tắt nhận hình */
     Time = 0x40,          /* Giờ của PC */
 };

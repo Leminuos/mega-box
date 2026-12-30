@@ -64,6 +64,20 @@ public:
     void setSettings(const std::optional<BoxSettings> &settings, bool isSaved);
 
     /**
+     * Đổi phiên bản firmware đang hiện.
+     *
+     * @param version  Phiên bản, trống thì hiện dấu gạch
+     */
+    void setFirmwareVersion(const QString &version);
+
+    /**
+     * Khóa hai nút ở mục Firmware trong lúc box khởi động lại.
+     *
+     * @param isRestarting  true khi đang chờ box
+     */
+    void setRestarting(bool isRestarting);
+
+    /**
      * Thêm một dòng vào log ở mục Chẩn đoán.
      *
      * @param line  Nội dung, không có ký tự xuống dòng ở cuối
@@ -79,6 +93,16 @@ signals:
     void settingsEdited(const BoxSettings &settings);
 
     /**
+     * Báo người dùng muốn khởi động lại box.
+     */
+    void rebootRequested();
+
+    /**
+     * Báo người dùng muốn đặt lại box, chưa hỏi lại.
+     */
+    void factoryResetRequested();
+
+    /**
      * Báo người dùng muốn gửi Ping tới box.
      */
     void pingRequested();
@@ -88,6 +112,7 @@ private:
     QLayout *createDisplayContent();
     QLayout *createSoundContent();
     QLayout *createConnectionContent();
+    QLayout *createFirmwareContent();
     QLayout *createDiagnosticsContent();
     void copyLog();
     void changeBrightness(int percent);
@@ -96,6 +121,7 @@ private:
     void changeStartupSound(bool isOn);
     void changeTouchSound(bool isOn);
     void updateSavedLabel();
+    void updateFirmwareSection();
     QWidget *addSection(
         Section section,
         const QString &icon,
@@ -109,6 +135,7 @@ private:
     IconLabel *m_savedLabel;
     QWidget *m_displaySection = nullptr;
     QWidget *m_soundSection = nullptr;
+    QWidget *m_firmwareSection = nullptr;
     Slider *m_brightnessSlider;
     ComboBox *m_dimBox;
     Slider *m_volumeSlider;
@@ -117,8 +144,14 @@ private:
     Switch *m_touchSwitch;
     TextLabel *m_usbNote;
     TextLabel *m_usbState;
+    TextLabel *m_firmwareVersion;
+    Button *m_rebootButton;
+    Button *m_resetButton;
     LogView *m_logView;
     Button *m_pingButton;
     BoxSettings m_settings;
     bool m_isSaved = false;
+    bool m_isConnected = false;
+    bool m_isRestarting = false;
+    bool m_isResetLast = false;
 };

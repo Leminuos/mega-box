@@ -49,6 +49,8 @@ qt_add_executable(megabox-studio
     ui/widgets/Card.h
     ui/widgets/ComboBox.cpp
     ui/widgets/ComboBox.h
+    ui/widgets/ConfirmDialog.cpp
+    ui/widgets/ConfirmDialog.h
     ui/widgets/ConnectionGuide.cpp
     ui/widgets/ConnectionGuide.h
     ui/widgets/ConnectionStatus.cpp

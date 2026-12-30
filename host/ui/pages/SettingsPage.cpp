@@ -20,7 +20,6 @@
 #include "../widgets/PercentLabel.h"
 #include "../widgets/SegmentedControl.h"
 #include "../widgets/Slider.h"
-#include "../widgets/StatusDot.h"
 #include "../widgets/Switch.h"
 #include "../widgets/TextLabel.h"
 
@@ -38,12 +37,13 @@ constexpr int SectionTitleGap = 8;
 constexpr int RowHeight = 64;
 constexpr int ControlGap = 14;
 constexpr int DimBoxWidth = 150;
-constexpr int NewVersionTop = 14;
-constexpr int NewsBottom = 16;
-constexpr int NewsItemGap = 4;
-constexpr int BulletGap = 10;
 constexpr int LogBarTop = 14;
 constexpr int LogButtonGap = 8;
+
+const QString UnknownValue = "–";
+const QString RebootText = "Khởi động lại";
+const QString ResetText = "Đặt lại";
+const QString RestartingText = "Đang khởi động lại…";
 
 // Thời gian ứng với từng lựa chọn giảm sáng, lựa chọn cuối là không giảm
 constexpr std::array DimSeconds{15, 30, 60, 300};
@@ -109,13 +109,9 @@ QHBoxLayout *createSwitchRow(const QString &title, const QString &note, bool isO
     return createRow(title, note, {switchButton});
 }
 
-Button *createIconButton(
-    const QString &icon,
-    const QString &text,
-    Button::Variant variant = Button::Variant::Secondary
-)
+Button *createIconButton(const QString &icon, const QString &text)
 {
-    auto *button = new Button(text, variant);
+    auto *button = new Button(text);
     button->setIconName(icon);
     return button;
 }
@@ -130,49 +126,6 @@ QVBoxLayout *stackRows(const QList<QLayout *> &rows)
     }
     layout->addStretch(1);
     return layout;
-}
-
-QHBoxLayout *createNewsItem(const QString &text)
-{
-    auto *item = new QHBoxLayout;
-    item->setSpacing(BulletGap);
-    item->addWidget(new StatusDot(Theme::ControlBorder));
-    item->addWidget(new TextLabel(text, Theme::TextStyle::Note, Theme::TextMuted), 1);
-    return item;
-}
-
-QLayout *createNewVersionBlock()
-{
-    auto *title = new TextLabel("Bản mới 1.1.0", Theme::TextStyle::BodyBold);
-    auto *updateButton = createIconButton("download", "Cập nhật box", Button::Variant::Primary);
-
-    auto *header = new QHBoxLayout;
-    header->addWidget(title);
-    header->addStretch();
-    header->addWidget(updateButton);
-
-    auto *block = new QVBoxLayout;
-    block->setContentsMargins(0, NewVersionTop, 0, NewsBottom);
-    block->setSpacing(NewsItemGap);
-    block->addLayout(header);
-    block->addWidget(new TextLabel("Có gì mới", Theme::TextStyle::Note));
-    block->addLayout(createNewsItem("Thêm bộ trộn âm thanh 5 kênh"));
-    block->addLayout(createNewsItem("Kết nối lại nhanh hơn sau khi rút cáp"));
-    return block;
-}
-
-QLayout *createFirmwareContent()
-{
-    auto *version = new TextLabel("1.0.2", Theme::TextStyle::BodyBold);
-    auto *restartButton = new Button("Khởi động lại");
-    auto *resetButton = new Button("Đặt lại", Button::Variant::Danger);
-
-    return stackRows({
-        createRow("Phiên bản", QString(), {version}),
-        createNewVersionBlock(),
-        createRow("Khởi động lại box", QString(), {restartButton}),
-        createRow("Đặt lại từ đầu", "Xóa mọi cài đặt trên box", {resetButton}),
-    });
 }
 
 QLayout *createAppContent()
@@ -223,6 +176,9 @@ SettingsPage::SettingsPage(QWidget *parent)
       m_touchSwitch(new Switch("Âm khi chạm")),
       m_usbNote(new TextLabel({}, Theme::TextStyle::Note, Theme::TextMuted)),
       m_usbState(new TextLabel({}, Theme::TextStyle::BodyBold)),
+      m_firmwareVersion(new TextLabel(UnknownValue, Theme::TextStyle::BodyBold)),
+      m_rebootButton(new Button(RebootText)),
+      m_resetButton(new Button(ResetText, Button::Variant::Danger)),
       m_logView(new LogView),
       m_pingButton(new Button("Gửi Ping"))
 {
@@ -254,7 +210,9 @@ void SettingsPage::showSection(Section section)
 
 void SettingsPage::setConnection(Device::State state, const QString &portName)
 {
-    m_pingButton->setEnabled(state == Device::State::Connected);
+    m_isConnected = state == Device::State::Connected;
+    m_pingButton->setEnabled(m_isConnected);
+    updateFirmwareSection();
     m_usbNote->setText(portName.isEmpty() ? "Chưa thấy box" : "Cổng " + portName);
 
     switch (state) {
@@ -298,6 +256,17 @@ void SettingsPage::setSettings(const std::optional<BoxSettings> &settings, bool 
     m_touchSwitch->setChecked(m_settings.isTouchSoundOn);
 }
 
+void SettingsPage::setFirmwareVersion(const QString &version)
+{
+    m_firmwareVersion->setText(version.isEmpty() ? UnknownValue : version);
+}
+
+void SettingsPage::setRestarting(bool isRestarting)
+{
+    m_isRestarting = isRestarting;
+    updateFirmwareSection();
+}
+
 void SettingsPage::appendLog(const QString &line)
 {
     m_logView->appendPlainText(line);
@@ -331,6 +300,24 @@ QLayout *SettingsPage::createSoundContent()
 QLayout *SettingsPage::createConnectionContent()
 {
     return stackRows({createRow("USB", m_usbNote, {m_usbState})});
+}
+
+QLayout *SettingsPage::createFirmwareContent()
+{
+    connect(m_rebootButton, &Button::clicked, this, [this] {
+        m_isResetLast = false;
+        emit rebootRequested();
+    });
+    connect(m_resetButton, &Button::clicked, this, [this] {
+        m_isResetLast = true;
+        emit factoryResetRequested();
+    });
+
+    return stackRows({
+        createRow("Phiên bản", QString(), {m_firmwareVersion}),
+        createRow("Khởi động lại box", QString(), {m_rebootButton}),
+        createRow("Đặt lại từ đầu", "Xóa mọi cài đặt trên box", {m_resetButton}),
+    });
 }
 
 QLayout *SettingsPage::createDiagnosticsContent()
@@ -401,6 +388,13 @@ void SettingsPage::updateSavedLabel()
     m_savedLabel->setVisible(m_isSaved && isBoxSection);
 }
 
+void SettingsPage::updateFirmwareSection()
+{
+    m_firmwareSection->setEnabled(m_isConnected && !m_isRestarting);
+    m_rebootButton->setText(m_isRestarting && !m_isResetLast ? RestartingText : RebootText);
+    m_resetButton->setText(m_isRestarting && m_isResetLast ? RestartingText : ResetText);
+}
+
 void SettingsPage::addSections()
 {
     m_displaySection = addSection(
@@ -416,7 +410,12 @@ void SettingsPage::addSections()
         createSoundContent()
     );
     addSection(Section::Connection, "settings_connection", "Kết nối", createConnectionContent());
-    addSection(Section::Firmware, "download", "Firmware", createFirmwareContent());
+    m_firmwareSection = addSection(
+        Section::Firmware,
+        "download",
+        "Firmware",
+        createFirmwareContent()
+    );
     m_menuLayout->addSpacing(MenuGroupGap);
     addSection(Section::App, "nav_macro", "App", createAppContent());
     addSection(Section::Backup, "copy", "Sao lưu", createBackupContent());
@@ -429,9 +428,6 @@ void SettingsPage::addSections()
     );
     diagnostics->setMaximumWidth(QWIDGETSIZE_MAX);
     m_menuLayout->addStretch();
-
-    auto *firmwareButton = static_cast<NavButton *>(m_group->button(int(Section::Firmware)));
-    firmwareButton->setNotice("Có bản mới");
 }
 
 QWidget *SettingsPage::addSection(

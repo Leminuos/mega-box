@@ -121,6 +121,23 @@ public:
     void showScreen(BoxScreen screen);
 
     /**
+     * Yêu cầu box khởi động lại. App tự kết nối lại khi box chạy xong.
+     */
+    void reboot();
+
+    /**
+     * Yêu cầu box xóa mọi dữ liệu đã lưu rồi khởi động lại. Hỏi lại người dùng trước khi gọi.
+     */
+    void resetToFactory();
+
+    /**
+     * Kiểm tra có đang chờ box khởi động lại không.
+     *
+     * @return true từ lúc yêu cầu tới khi kết nối lại hoặc chờ quá lâu
+     */
+    bool isRestarting() const;
+
+    /**
      * Bật hoặc tắt nhận hình màn hình của box. Lựa chọn được giữ khi kết nối lại.
      *
      * @param isEnabled  true để nhận hình
@@ -146,6 +163,11 @@ public:
     void send(MessageType type, const QByteArray &payload);
 
 signals:
+    /**
+     * Báo bắt đầu hoặc thôi chờ box khởi động lại.
+     */
+    void restartingChanged();
+
     /**
      * Báo trạng thái kết nối vừa đổi.
      *
@@ -182,6 +204,8 @@ private:
     void sendPing();
     quint16 sendFrame(MessageType type, const QByteArray &payload = {}, quint8 flags = 0);
     void sendRequest(MessageType type, const QByteArray &payload = {});
+    void restartBox(MessageType request);
+    void stopWaitingRestart();
     void sendSettings();
     void clearSettings();
     void checkAcks();
@@ -210,6 +234,7 @@ private:
     std::optional<BoxSettings> m_settings;
     std::optional<BoxSettings> m_requestedSettings;
     QTimer m_settingsTimer;
+    QTimer m_restartTimer;
     BoxScreen m_screen = BoxScreen::Home;
     ScreenImage m_screenImage;
     bool m_isPreviewEnabled = false;

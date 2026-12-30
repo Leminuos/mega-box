@@ -11,6 +11,7 @@
 #include "pages/OverviewPage.h"
 #include "pages/Page.h"
 #include "pages/SettingsPage.h"
+#include "widgets/ConfirmDialog.h"
 
 using namespace std::chrono_literals;
 
@@ -18,6 +19,10 @@ namespace {
 
 constexpr QSize WindowSize{1080, 720};
 constexpr auto UptimeInterval = 1s;
+
+const QString ResetTitle = "Đặt lại box từ đầu?";
+const QString ResetMessage = "Mọi cài đặt trên box sẽ bị xóa và không lấy lại được. "
+                             "Box sẽ tự khởi động lại khi xong.";
 
 } // namespace
 
@@ -28,7 +33,8 @@ MainWindow::MainWindow(Device *device, QWidget *parent)
       m_pages(new QStackedWidget),
       m_overviewPage(new OverviewPage),
       m_macroPage(new Page("Macro")),
-      m_settingsPage(new SettingsPage)
+      m_settingsPage(new SettingsPage),
+      m_resetDialog(new ConfirmDialog(ResetTitle, ResetMessage, "Đặt lại"))
 {
     setWindowTitle("Mega Box Studio");
     setWindowFlag(Qt::WindowMaximizeButtonHint, false);
@@ -43,11 +49,13 @@ MainWindow::MainWindow(Device *device, QWidget *parent)
     layout->addWidget(titleBar, 0, 0, 1, 2);
     layout->addWidget(m_sidebar, 1, 0);
     layout->addWidget(m_pages, 1, 1);
+    layout->addWidget(m_resetDialog, 1, 0, 1, 2);
 
     connect(m_sidebar, &Sidebar::itemSelected, m_pages, &QStackedWidget::setCurrentIndex);
     connect(m_device, &Device::stateChanged, this, &MainWindow::updateConnection);
     connect(m_device, &Device::infoChanged, this, &MainWindow::updateInfo);
     connect(m_device, &Device::settingsChanged, this, &MainWindow::updateSettings);
+    connect(m_device, &Device::restartingChanged, this, &MainWindow::updateRestarting);
     connect(m_device, &Device::screenChanged, this, &MainWindow::updateScreen);
     connect(m_device, &Device::screenImageChanged, this, &MainWindow::updateScreenImage);
     connect(&m_uptimeTimer, &QTimer::timeout, this, &MainWindow::updateUptime);
@@ -67,6 +75,7 @@ void MainWindow::updateConnection()
     m_sidebar->setConnection(state, portName);
     m_overviewPage->setConnection(state, portName);
     m_settingsPage->setConnection(state, portName);
+    if (state != Device::State::Connected) m_resetDialog->cancel();
     updateInfo();
     updateSettings();
     updateScreenImage();
@@ -75,6 +84,7 @@ void MainWindow::updateConnection()
 void MainWindow::updateInfo()
 {
     m_overviewPage->setInfo(m_device->info());
+    m_settingsPage->setFirmwareVersion(m_device->info().firmware);
     updateUptime();
 }
 
@@ -88,6 +98,11 @@ void MainWindow::updateSettings()
     const std::optional<BoxSettings> settings = m_device->settings();
     if (settings) m_overviewPage->setSettings(*settings);
     m_settingsPage->setSettings(settings, m_device->isSettingsSaved());
+}
+
+void MainWindow::updateRestarting()
+{
+    m_settingsPage->setRestarting(m_device->isRestarting());
 }
 
 void MainWindow::updateScreen()
@@ -119,6 +134,14 @@ void MainWindow::addPages()
     );
     connect(m_overviewPage, &OverviewPage::settingsEdited, m_device, &Device::changeSettings);
     connect(m_settingsPage, &SettingsPage::settingsEdited, m_device, &Device::changeSettings);
+    connect(m_settingsPage, &SettingsPage::rebootRequested, m_device, &Device::reboot);
+    connect(
+        m_settingsPage,
+        &SettingsPage::factoryResetRequested,
+        m_resetDialog,
+        &ConfirmDialog::open
+    );
+    connect(m_resetDialog, &ConfirmDialog::confirmed, m_device, &Device::resetToFactory);
     connect(m_settingsPage, &SettingsPage::pingRequested, m_device, &Device::ping);
 
     addPage("nav_overview", m_overviewPage);

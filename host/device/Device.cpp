@@ -23,6 +23,7 @@ constexpr auto RetryDelay = 2s;
 constexpr auto AckTimeout = 1s;
 
 constexpr auto SettingsDelay = 100ms;
+constexpr auto RestartTimeout = 15s;
 
 constexpr int UnknownBattery = 255;
 constexpr int InfoFixedSize = 6;
@@ -98,11 +99,14 @@ Device::Device(QObject *parent) : QObject(parent)
     m_retryTimer.setSingleShot(true);
     m_settingsTimer.setInterval(SettingsDelay);
     m_settingsTimer.setSingleShot(true);
+    m_restartTimer.setInterval(RestartTimeout);
+    m_restartTimer.setSingleShot(true);
 
     connect(&m_pingTimer, &QTimer::timeout, this, &Device::sendPing);
     connect(&m_pingTimer, &QTimer::timeout, this, &Device::checkAcks);
     connect(&m_retryTimer, &QTimer::timeout, this, &Device::connectToBox);
     connect(&m_settingsTimer, &QTimer::timeout, this, &Device::sendSettings);
+    connect(&m_restartTimer, &QTimer::timeout, this, &Device::restartingChanged);
     connect(
         &m_timeoutTimer,
         &QTimer::timeout,
@@ -179,6 +183,21 @@ const QImage &Device::screenImage() const
 void Device::showScreen(BoxScreen screen)
 {
     sendRequest(MessageType::ShowScreen, QByteArray(1, char(screen)));
+}
+
+void Device::reboot()
+{
+    restartBox(MessageType::Reboot);
+}
+
+void Device::resetToFactory()
+{
+    restartBox(MessageType::FactoryReset);
+}
+
+bool Device::isRestarting() const
+{
+    return m_restartTimer.isActive();
 }
 
 void Device::setPreviewEnabled(bool isEnabled)
@@ -294,6 +313,24 @@ void Device::sendRequest(MessageType type, const QByteArray &payload)
     m_pendingAcks[sendFrame(type, payload, AckRequestFlag)].start();
 }
 
+void Device::restartBox(MessageType request)
+{
+    if (m_state != State::Connected || isRestarting()) return;
+
+    qCInfo(lcDevice) << "Restarting box";
+    sendRequest(request);
+    m_restartTimer.start();
+    emit restartingChanged();
+}
+
+void Device::stopWaitingRestart()
+{
+    if (!isRestarting()) return;
+
+    m_restartTimer.stop();
+    emit restartingChanged();
+}
+
 void Device::sendSettings()
 {
     if (m_requestedSettings) {
@@ -319,6 +356,7 @@ void Device::checkAcks()
     qCWarning(lcDevice) << "Box did not confirm" << lostCount << "messages";
     m_settingsTimer.stop();
     m_requestedSettings.reset();
+    stopWaitingRestart();
     emit settingsChanged();
     emit screenChanged();
 }
@@ -384,6 +422,7 @@ void Device::handlePong(const Frame &pong)
 
     qCInfo(lcDevice) << "Connected to" << m_port.portName() << "protocol" << pong.version;
     setState(State::Connected);
+    stopWaitingRestart();
     sendRequest(MessageType::GetState);
     sendRequest(MessageType::SetPreview, QByteArray(1, char(m_isPreviewEnabled)));
 }
