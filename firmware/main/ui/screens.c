@@ -41,6 +41,7 @@ static const screen_info_t s_screens[SCREEN_COUNT] = {
 
 static screen_id_t s_current = SCREEN_HOME;
 static screen_id_t s_last_mode = SCREEN_HOME;
+static screens_changed_cb_t s_on_changed;
 
 lv_obj_t *screen_create_base(void)
 {
@@ -62,6 +63,11 @@ lv_obj_t *screen_create_blank(const char *name)
     return screen;
 }
 
+void screens_set_on_changed(screens_changed_cb_t on_changed)
+{
+    s_on_changed = on_changed;
+}
+
 void screens_show(screen_id_t id, uint32_t fade_ms)
 {
     const bool was_waiting = s_current == SCREEN_WAITING;
@@ -76,6 +82,7 @@ void screens_show(screen_id_t id, uint32_t fade_ms)
     if (!quick_panel_is_open()) screens_show_title();
     lv_screen_load_anim(s_screens[id].create(), LV_SCREEN_LOAD_ANIM_FADE_IN, fade_ms, 0, true);
     ESP_LOGI(TAG, "Show %s", s_screens[id].name);
+    if (s_on_changed != NULL) s_on_changed();
 }
 
 void screens_show_title(void)

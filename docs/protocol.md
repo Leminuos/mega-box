@@ -306,6 +306,7 @@ Box vẫn trả lời `PING` bằng `PONG` mang phiên bản của mình nhưng 
 | `0x14` | [`DOCK`](#dock-0x14) | Box → App | 3 + n | - |
 | `0x15` | [`WIFI_LIST`](#wifi_list-0x15) | Box → App | 1 + n | - |
 | `0x16` | [`WIFI_STATUS`](#wifi_status-0x16) | Box → App | 5 + n | - |
+| `0x17` | [`SCREEN_IMAGE`](#screen_image-0x17) | Box → App | 3 + n | - |
 | `0x20` | [`GET_STATE`](#get_state-0x20) | App → Box | 0 | `ACK`, `INFO`, `SETTINGS`, `SCREEN`, `FOCUS`, `DOCK`, `WIFI_STATUS` |
 | `0x21` | [`SET_SETTINGS`](#set_settings-0x21) | App → Box | 7 | `ACK`, `SETTINGS` |
 | `0x22` | [`SHOW_SCREEN`](#show_screen-0x22) | App → Box | 1 | `ACK`, `SCREEN` |
@@ -318,6 +319,7 @@ Box vẫn trả lời `PING` bằng `PONG` mang phiên bản của mình nhưng 
 | `0x29` | [`WIFI_SCAN`](#wifi_scan-0x29) | App → Box | 0 | `ACK`, `WIFI_LIST` |
 | `0x2A` | [`WIFI_CONNECT`](#wifi_connect-0x2a) | App → Box | 2 + n | `ACK`, `WIFI_STATUS` |
 | `0x2B` | [`WIFI_FORGET`](#wifi_forget-0x2b) | App → Box | 0 | `ACK`, `WIFI_STATUS` |
+| `0x2C` | [`SET_PREVIEW`](#set_preview-0x2c) | App → Box | 1 | `ACK`, `SCREEN_IMAGE` |
 | `0x40` | [`TIME`](#time-0x40) | App → Box | 6 | - |
 | `0x41` | [`WEATHER`](#weather-0x41) | App → Box | 8 | - |
 | `0x42` | [`PC_INFO`](#pc_info-0x42) | App → Box | 23 + n | - |
@@ -512,6 +514,8 @@ Màn đang mở. Gửi khi nhận `GET_STATE`, `SHOW_SCREEN` và mỗi khi ngư�
 
 Mã màn thuộc về giao thức: màn mới dùng mã tiếp theo, không đánh số lại. `screen_id_t` của firmware có thể đổi thứ tự, nên phải chuyển đổi qua bảng này, không gửi thẳng giá trị enum.
 
+Màn Chờ PC không có mã vì box tự rời màn này khi kết nối. Lúc đang hiện màn này, box báo mã 0.
+
 #### `FOCUS` (0x13)
 
 Trạng thái phiên Pomodoro. Box tự đếm giờ nên vẫn chạy khi mất PC. Gửi khi nhận `GET_STATE` và khi phiên bắt đầu, tạm dừng, chạy tiếp, chuyển pha, kết thúc hoặc đổi Không làm phiền.
@@ -590,6 +594,31 @@ Ví dụ đã kết nối `HomeNet`, `seq` 5:
 
 ```text
 01 16 00 00 05 00 18 00 02 00 50 07 48 6F 6D 65 4E 65 74 0C 31 39 32 2E 31 36 38 2E 31 2E 32 30 04 7B
+```
+
+#### `SCREEN_IMAGE` (0x17)
+
+Một phần hình đang hiện trên màn hình, để app xem trước. Chỉ gửi sau khi app bật bằng [`SET_PREVIEW`](#set_preview-0x2c). Lần đầu gửi cả hình, sau đó chỉ gửi các dòng đã đổi.
+
+| Vị trí | Trường | Kiểu | Nội dung |
+|---|---|---|---|
+| 0 | `first_row` | `u16` | Dòng đầu tiên trong message, 0 đến 239 |
+| 2 | `is_last` | `u8` | 1: phần cuối của lần cập nhật này, app hiện hình mới. 0: còn phần tiếp theo |
+| 3 | `data` | n byte | Các dòng liền nhau, mỗi dòng đủ 320 điểm ảnh, từ trái sang phải |
+
+`data` gồm nhiều đoạn, byte đầu của đoạn cho biết cách đọc. Điểm ảnh là `u16` dạng RGB565.
+
+| Byte đầu `c` | Đoạn gồm |
+|---|---|
+| 0 – 127 | `c` + 1 điểm ảnh ghi nguyên, dài 2 × (`c` + 1) byte |
+| 128 – 255 | Một điểm ảnh, 2 byte, lặp lại `c` - 126 lần |
+
+Không đoạn nào kéo qua hai dòng. Message có số điểm ảnh không chia hết cho 320 hoặc vượt quá dòng cuối thì bỏ cả message. Mất một message thì các dòng đó giữ hình cũ cho tới khi đổi hoặc app bật lại xem trước.
+
+Ví dụ dòng 5 gồm 318 điểm trắng rồi một điểm đen, một điểm cam, `is_last` = 1, `seq` 8:
+
+```text
+01 17 00 00 08 00 0E 00 05 00 01 FF FF FF BD FF FF 01 00 00 08 C2 F2 4E
 ```
 
 ### 7.3. Control
@@ -718,6 +747,22 @@ Ví dụ mạng `HomeNet`, mật khẩu `12345678`, `seq` 13:
 #### `WIFI_FORGET` (0x2B)
 
 Xóa mạng đã lưu và tắt WiFi. Không có payload.
+
+#### `SET_PREVIEW` (0x2C)
+
+Bật hoặc tắt gửi hình màn hình. App gửi mỗi khi kết nối, và khi bắt đầu hoặc ngừng hiện bản xem trước.
+
+| Vị trí | Trường | Kiểu | Nội dung |
+|---|---|---|---|
+| 0 | `enabled` | `u8` | 1: bật, box gửi lại cả hình. 0: tắt |
+
+Mất kết nối thì box tự tắt. Box nghỉ ít nhất 100 ms giữa hai lần gửi để không chiếm hết đường truyền.
+
+Ví dụ bật xem trước với `ACK_REQ`, `seq` 3:
+
+```text
+01 2C 01 00 03 00 01 00 01 2C E8
+```
 
 ### 7.4. Display
 
@@ -1360,7 +1405,7 @@ Chọn cách ít ảnh hưởng nhất đáp ứng được nhu cầu:
 - Đổi mã, payload hay cách dùng của các [message nền](#53-khác-phiên-bản), hoặc dùng cờ mới trong chúng.
 - Dùng lại mã của message, cờ hay màn đã bỏ.
 
-Bản 1 mô tả trước mọi message, còn code được thêm dần theo từng mốc. Trong lúc phát triển, bên chưa hỗ trợ message nào thì bỏ qua và ghi log. Quy tắc tăng `version` áp dụng từ khi phần thay đổi đã có code.
+Bản 1 mô tả trước mọi message, còn code được thêm dần theo từng mốc. Trong lúc phát triển, bên chưa hỗ trợ message nào thì bỏ qua và ghi log. Giao thức còn đang phát triển nên `version` giữ là 1, quy tắc tăng `version` áp dụng từ bản phát hành đầu tiên.
 
 ### Lịch sử phiên bản
 

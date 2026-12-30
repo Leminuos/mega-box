@@ -409,3 +409,10 @@ bool quick_panel_is_open(void)
 {
     return s_is_open;
 }
+
+void quick_panel_close(void)
+{
+    if (s_is_open) {
+        panel_close();
+    }
+}

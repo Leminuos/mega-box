@@ -28,13 +28,21 @@ static void on_press(lv_event_t *e)
     if (!s_is_dimmed) {
         return;
     }
-    s_is_dimmed = false;
-    board_display_set_brightness(settings_get()->brightness);
+    auto_dim_wake();
 
     lv_indev_t *touch = lv_indev_active();
     lv_event_stop_processing(e);
     lv_indev_stop_processing(touch);
     lv_indev_wait_release(touch);
+}
+
+void auto_dim_wake(void)
+{
+    lv_display_trigger_activity(NULL);
+    if (s_is_dimmed) {
+        s_is_dimmed = false;
+        board_display_set_brightness(settings_get()->brightness);
+    }
 }
 
 void auto_dim_start(void)

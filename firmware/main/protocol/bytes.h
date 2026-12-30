@@ -15,6 +15,18 @@ static inline void write_u16(uint8_t *out, uint16_t value)
 }
 
 /**
+ * @brief Ghi số 32 bit theo little-endian.
+ *
+ * @param[out] out    Nơi ghi, cần 4 byte
+ * @param[in]  value  Giá trị cần ghi
+ */
+static inline void write_u32(uint8_t *out, uint32_t value)
+{
+    write_u16(out, value & 0xFFFF);
+    write_u16(&out[2], value >> 16);
+}
+
+/**
  * @brief Đọc số 16 bit theo little-endian.
  *
  * @param[in] data  Dữ liệu, cần 2 byte

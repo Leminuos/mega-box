@@ -96,6 +96,7 @@ Khi một bước bị lỗi:
 | `TinyUSB` | 1 | 5 | Xử lý USB, gọi callback khi có dữ liệu hoặc khi cổng đóng mở |
 | `usb_rx` | Bất kỳ | 5 | Đọc dữ liệu từ PC, giải mã bản tin, chuyển tới `core` hoặc `ui` |
 | `taskLVGL` | Bất kỳ | 4 | Vẽ màn hình, đọc cảm ứng, chạy mọi callback và timer của giao diện |
+| `remote` | Bất kỳ | 2 | Báo thông tin box, màn đang mở và hình màn hình cho app |
 | `main` | 0 | 1 | Khởi động |
 
 ## 4. App
@@ -211,4 +212,5 @@ Các bước cụ thể nằm trong [custom.md](custom.md).
 | Tạo màn khi mở, xóa khi rời | Tiết kiệm bộ nhớ | Phải dựng lại màn mỗi lần mở |
 | Vẽ trọn khung hình trong PSRAM rồi mới gửi ra màn hình | Tránh thấy phần đang vẽ dở | Tốn thêm PSRAM |
 | Chạy mã lệnh từ PSRAM | Nhanh hơn đọc từ flash | Tốn thêm PSRAM |
+| App xem trước bằng hình box gửi sang | Luôn đúng với màn thật, màn mới không phải vẽ lại trong app | Tốn đường truyền và thêm khoảng 7 ms mỗi lần box vẽ cả màn, nên chỉ gửi khi trang Tổng quan đang hiện |
 | Theme Paper, font Manrope | Box và app cùng một phong cách | - |

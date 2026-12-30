@@ -26,6 +26,18 @@ typedef enum {
 } screen_id_t;
 
 /**
+ * @brief Callback báo vừa đổi màn, chạy trong task LVGL.
+ */
+typedef void (*screens_changed_cb_t)(void);
+
+/**
+ * @brief Đăng ký callback khi đổi màn.
+ *
+ * @param[in] on_changed  Callback, NULL thì ngừng báo
+ */
+void screens_set_on_changed(screens_changed_cb_t on_changed);
+
+/**
  * @brief Mở một màn và đổi tên trên thanh trạng thái.
  *
  * @param[in] id       Màn cần mở

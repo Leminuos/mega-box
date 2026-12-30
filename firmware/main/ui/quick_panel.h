@@ -16,3 +16,10 @@ void quick_panel_create(void);
  * @return true nếu đang mở
  */
 bool quick_panel_is_open(void);
+
+/**
+ * @brief Đóng bảng nhanh nếu đang mở.
+ *
+ * @note Gọi trong task LVGL.
+ */
+void quick_panel_close(void);

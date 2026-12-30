@@ -8,15 +8,23 @@
 #define FRAME_MAX_PAYLOAD   1024   /**< Số byte payload tối đa */
 #define FRAME_HEADER_SIZE   8
 #define FRAME_CRC_SIZE      2
+#define FRAME_FLAG_ACK_REQ  0x01   /**< Bên gửi yêu cầu trả về MSG_ACK */
 #define FRAME_MAX_SIZE      (FRAME_HEADER_SIZE + FRAME_MAX_PAYLOAD + FRAME_CRC_SIZE)
 
 /**
  * @brief Các message box đang hỗ trợ
  */
 typedef enum {
-    MSG_PING = 0x01,   /**< App hỏi box còn kết nối không */
-    MSG_PONG = 0x02,   /**< Box trả lời MSG_PING */
-    MSG_TIME = 0x40,   /**< Giờ của PC */
+    MSG_PING = 0x01,           /**< App hỏi box còn kết nối không */
+    MSG_PONG = 0x02,           /**< Box trả lời MSG_PING */
+    MSG_ACK = 0x03,            /**< Báo đã nhận frame có FRAME_FLAG_ACK_REQ */
+    MSG_INFO = 0x10,           /**< Thông tin box */
+    MSG_SCREEN = 0x12,         /**< Màn đang mở */
+    MSG_SCREEN_IMAGE = 0x17,   /**< Một phần hình của màn đang mở */
+    MSG_GET_STATE = 0x20,      /**< App hỏi trạng thái box */
+    MSG_SHOW_SCREEN = 0x22,    /**< App yêu cầu mở một màn */
+    MSG_SET_PREVIEW = 0x2C,    /**< App bật hoặc tắt việc gửi hình */
+    MSG_TIME = 0x40,           /**< Giờ của PC */
 } msg_type_t;
 
 /**

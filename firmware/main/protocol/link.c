@@ -2,6 +2,7 @@
 
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 #include "freertos/task.h"
 
 #include "core/clock.h"
@@ -27,9 +28,13 @@ typedef struct {
 static const char *TAG = "link";
 
 static link_changed_cb_t s_on_changed;
+static const link_commands_t *s_commands;
 static volatile bool s_is_connected;
 static TickType_t s_last_frame_tick;
 static uint8_t s_other_version;   // Phiên bản khác đã ghi log, 0 là chưa có
+
+static SemaphoreHandle_t s_tx_mutex;   // Để frame của các task không xen vào nhau, bảo vệ cả s_next_seq
+static uint16_t s_next_seq;
 
 static uint8_t s_rx_buf[ENCODED_MAX_SIZE];
 static size_t s_rx_len;
@@ -46,28 +51,36 @@ static void set_connected(bool is_connected)
     }
 }
 
-static void send_frame(const frame_t *frame)
+static bool write_frame(const frame_t *frame)
 {
     static uint8_t raw[FRAME_MAX_SIZE];
     static uint8_t encoded[ENCODED_MAX_SIZE + 2];
 
     const size_t raw_len = frame_write(frame, raw);
-    if (raw_len == 0) return;
+    if (raw_len == 0) return false;
 
     encoded[0] = 0;
     const size_t encoded_len = cobs_encode(raw, raw_len, &encoded[1]);
     encoded[1 + encoded_len] = 0;
-    usb_cdc_write(encoded, encoded_len + 2);
+    return usb_cdc_write(encoded, encoded_len + 2) == ESP_OK;
+}
+
+static void reply(const frame_t *request, msg_type_t type)
+{
+    const frame_t frame = {
+        .version = PROTOCOL_VERSION,
+        .type = type,
+        .seq = request->seq,
+    };
+
+    xSemaphoreTake(s_tx_mutex, portMAX_DELAY);
+    write_frame(&frame);
+    xSemaphoreGive(s_tx_mutex);
 }
 
 static void handle_ping(const frame_t *ping)
 {
-    const frame_t pong = {
-        .version = PROTOCOL_VERSION,
-        .type = MSG_PONG,
-        .seq = ping->seq,
-    };
-    send_frame(&pong);
+    reply(ping, MSG_PONG);
 
     if (ping->version == PROTOCOL_VERSION) {
         s_other_version = 0;
@@ -94,8 +107,26 @@ static void handle_time(const frame_t *frame)
     clock_set(utc_s, offset_min);
 }
 
+static void handle_get_state(const frame_t *frame)
+{
+    s_commands->on_get_state();
+}
+
+static void handle_show_screen(const frame_t *frame)
+{
+    s_commands->on_show_screen(frame->payload[0]);
+}
+
+static void handle_set_preview(const frame_t *frame)
+{
+    s_commands->on_set_preview(frame->payload[0] != 0);
+}
+
 static const message_t s_messages[] = {
     {MSG_PING, 0, handle_ping},
+    {MSG_GET_STATE, 0, handle_get_state},
+    {MSG_SHOW_SCREEN, 1, handle_show_screen},
+    {MSG_SET_PREVIEW, 1, handle_set_preview},
     {MSG_TIME, 6, handle_time},
 };
 
@@ -114,7 +145,7 @@ static void handle_frame(const frame_t *frame)
         ESP_LOGW(TAG, "Dropped message 0x%02X, protocol %u", frame->type, frame->version);
         return;
     }
-    if (frame->flags != 0) {
+    if ((frame->flags & ~FRAME_FLAG_ACK_REQ) != 0) {
         ESP_LOGW(TAG, "Dropped message 0x%02X, unsupported flags 0x%02X", frame->type, frame->flags);
         return;
     }
@@ -133,6 +164,9 @@ static void handle_frame(const frame_t *frame)
     }
 
     s_last_frame_tick = xTaskGetTickCount();
+    if (frame->flags & FRAME_FLAG_ACK_REQ) {
+        reply(frame, MSG_ACK);
+    }
     message->handle(frame);
 }
 
@@ -159,6 +193,35 @@ static void clear_rx_buffer(void)
     s_rx_overflow = false;
 }
 
+void link_init(void)
+{
+    static StaticSemaphore_t tx_mutex;
+    s_tx_mutex = xSemaphoreCreateMutexStatic(&tx_mutex);
+}
+
+void link_set_commands(const link_commands_t *commands)
+{
+    s_commands = commands;
+}
+
+bool link_send(msg_type_t type, const uint8_t *payload, size_t len)
+{
+    if (!s_is_connected) return false;
+
+    frame_t frame = {
+        .version = PROTOCOL_VERSION,
+        .type = type,
+        .length = len,
+        .payload = payload,
+    };
+
+    xSemaphoreTake(s_tx_mutex, portMAX_DELAY);
+    frame.seq = s_next_seq++;
+    const bool sent = write_frame(&frame);
+    xSemaphoreGive(s_tx_mutex);
+    return sent;
+}
+
 void link_set_on_changed(link_changed_cb_t on_changed)
 {
     s_on_changed = on_changed;
@@ -174,6 +237,10 @@ void link_handle_port_changed(void)
     clear_rx_buffer();
     s_other_version = 0;
     set_connected(false);
+
+    xSemaphoreTake(s_tx_mutex, portMAX_DELAY);
+    s_next_seq = 0;
+    xSemaphoreGive(s_tx_mutex);
 }
 
 void link_handle_rx(const uint8_t *data, size_t len)

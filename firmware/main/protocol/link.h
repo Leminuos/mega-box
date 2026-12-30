@@ -4,10 +4,46 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "protocol/frame.h"
+
 /**
  * @brief Callback báo vừa có kết nối hoặc vừa mất kết nối, chạy trong task gọi link_handle_*().
  */
 typedef void (*link_changed_cb_t)(void);
+
+/**
+ * @brief Các lệnh của app dành cho giao diện. Chạy trong task gọi link_handle_rx(), phải trả về ngay.
+ */
+typedef struct {
+    void (*on_get_state)(void);            /**< App hỏi trạng thái box */
+    void (*on_show_screen)(uint8_t code);  /**< App yêu cầu mở màn, code là mã màn của giao thức */
+    void (*on_set_preview)(bool is_on);    /**< App bật hoặc tắt xem trước màn hình */
+} link_commands_t;
+
+/**
+ * @brief Khởi tạo. Gọi một lần, trước khi mở kênh nối PC.
+ */
+void link_init(void);
+
+/**
+ * @brief Đăng ký nơi nhận lệnh của app.
+ *
+ * @note Gọi trước khi mở kênh nối PC.
+ *
+ * @param[in] commands  Đủ mọi callback, phải tồn tại mãi
+ */
+void link_set_commands(const link_commands_t *commands);
+
+/**
+ * @brief Gửi một message tới app. Gọi được từ mọi task, chờ tới khi dữ liệu vào hết hàng đợi USB.
+ *
+ * @param[in] type     Loại message
+ * @param[in] payload  Dữ liệu của message, xem docs/protocol.md
+ * @param[in] len      Số byte trong payload, tối đa FRAME_MAX_PAYLOAD
+ *
+ * @return true nếu đã gửi, false nếu chưa kết nối hoặc PC không đọc
+ */
+bool link_send(msg_type_t type, const uint8_t *payload, size_t len);
 
 /**
  * @brief Đăng ký callback khi trạng thái kết nối thay đổi.

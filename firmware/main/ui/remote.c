@@ -1,0 +1,187 @@
+#include "ui/remote.h"
+
+#include <string.h>
+
+#include "esp_app_desc.h"
+#include "esp_err.h"
+#include "esp_lvgl_port.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/event_groups.h"
+#include "freertos/task.h"
+#include "lvgl.h"
+
+#include "core/battery.h"
+#include "core/sys_info.h"
+#include "protocol/bytes.h"
+#include "protocol/link.h"
+#include "ui/auto_dim.h"
+#include "ui/mirror.h"
+#include "ui/quick_panel.h"
+#include "ui/screens.h"
+
+#define EVENT_SEND_INFO      BIT0
+#define EVENT_SEND_SCREEN    BIT1
+#define EVENT_SHOW_SCREEN    BIT2
+#define EVENT_PREVIEW_ON     BIT3
+#define EVENT_PREVIEW_OFF    BIT4
+#define EVENT_ALL            (BIT5 - 1)
+
+#define TASK_STACK           4096
+#define TASK_PRIORITY        2     /**< Thấp hơn task LVGL để không làm chậm thao tác chạm */
+#define MIRROR_PERIOD_MS     100   /**< Khoảng nghỉ giữa hai lần gửi hình */
+
+#define BATTERY_UNKNOWN      255
+#define INFO_FIXED_SIZE      6
+#define VERSION_MAX_LEN      31
+
+// Vị trí trong bảng là mã màn của giao thức, xem SCREEN trong docs/protocol.md
+static const screen_id_t s_screen_codes[] = {
+    SCREEN_HOME,
+    SCREEN_MONITOR,
+    SCREEN_MACRO,
+    SCREEN_MEDIA,
+    SCREEN_FOCUS,
+    SCREEN_ALL_MODES,
+    SCREEN_SETTINGS,
+    SCREEN_NOTIFICATIONS,
+    SCREEN_AUDIO,
+    SCREEN_POWER,
+    SCREEN_SETTINGS_DISPLAY,
+    SCREEN_SETTINGS_SOUND,
+    SCREEN_SETTINGS_DOCK,
+    SCREEN_SETTINGS_CONNECTION,
+    SCREEN_SETTINGS_DEVICE,
+};
+
+#define SCREEN_CODE_COUNT    (sizeof(s_screen_codes) / sizeof(s_screen_codes[0]))
+
+static EventGroupHandle_t s_events;
+static volatile uint8_t s_requested_code;
+
+static uint8_t get_screen_code(screen_id_t screen)
+{
+    for (size_t code = 0; code < SCREEN_CODE_COUNT; code++) {
+        if (s_screen_codes[code] == screen) return code;
+    }
+    return 0;   // Màn Chờ PC không có mã, box tự chuyển sang Trang chính khi kết nối
+}
+
+static void send_info(void)
+{
+    sys_stats_t stats;
+    sys_info_get_stats(&stats);
+
+    const int battery = battery_get_percent();
+    const char *version = esp_app_get_description()->version;
+    const size_t version_len = strnlen(version, VERSION_MAX_LEN);
+
+    uint8_t payload[INFO_FIXED_SIZE + VERSION_MAX_LEN];
+    payload[0] = battery < 0 ? BATTERY_UNKNOWN : battery;
+    write_u32(&payload[1], stats.uptime_s);
+    payload[5] = version_len;
+    memcpy(&payload[INFO_FIXED_SIZE], version, version_len);
+    link_send(MSG_INFO, payload, INFO_FIXED_SIZE + version_len);
+}
+
+static void send_screen(void)
+{
+    const uint8_t code = get_screen_code(screens_get_current());
+    link_send(MSG_SCREEN, &code, sizeof(code));
+}
+
+static void show_requested_screen(void *arg)
+{
+    const uint8_t code = s_requested_code;
+
+    if (code < SCREEN_CODE_COUNT) {
+        auto_dim_wake();
+        quick_panel_close();
+        if (screens_get_current() != s_screen_codes[code]) {
+            screens_show(s_screen_codes[code], 0);   // Hàm này tự báo màn mới
+            return;
+        }
+    }
+    xEventGroupSetBits(s_events, EVENT_SEND_SCREEN);
+}
+
+static void handle_events(EventBits_t events)
+{
+    if (events & EVENT_SEND_INFO) {
+        send_info();
+    }
+    if (events & EVENT_SEND_SCREEN) {
+        send_screen();
+    }
+    if (events & EVENT_SHOW_SCREEN) {
+        lvgl_port_lock(0);
+        lv_async_call(show_requested_screen, NULL);   // Dựng màn trong task LVGL, stack của task này nhỏ
+        lvgl_port_unlock();
+    }
+    if (events & EVENT_PREVIEW_OFF) {
+        mirror_stop();
+    }
+    if (events & EVENT_PREVIEW_ON) {
+        lvgl_port_lock(0);
+        mirror_start();
+        lvgl_port_unlock();
+    }
+}
+
+static void remote_task(void *arg)
+{
+    while (true) {
+        handle_events(xEventGroupWaitBits(s_events, EVENT_ALL, pdTRUE, pdFALSE, pdMS_TO_TICKS(MIRROR_PERIOD_MS)));
+        if (link_is_connected()) {
+            mirror_send_changes();
+        } else {
+            mirror_stop();
+        }
+    }
+}
+
+static void on_get_state(void)
+{
+    xEventGroupSetBits(s_events, EVENT_SEND_INFO | EVENT_SEND_SCREEN);
+}
+
+static void on_show_screen(uint8_t code)
+{
+    s_requested_code = code;
+    xEventGroupSetBits(s_events, EVENT_SHOW_SCREEN);
+}
+
+static void on_set_preview(bool is_on)
+{
+    xEventGroupClearBits(s_events, EVENT_PREVIEW_ON | EVENT_PREVIEW_OFF);
+    xEventGroupSetBits(s_events, is_on ? EVENT_PREVIEW_ON : EVENT_PREVIEW_OFF);
+}
+
+static void on_screen_changed(void)
+{
+    xEventGroupSetBits(s_events, EVENT_SEND_SCREEN);
+}
+
+void remote_init(void)
+{
+    static StaticEventGroup_t events;
+    static const link_commands_t commands = {
+        .on_get_state = on_get_state,
+        .on_show_screen = on_show_screen,
+        .on_set_preview = on_set_preview,
+    };
+
+    s_events = xEventGroupCreateStatic(&events);
+    link_set_commands(&commands);
+}
+
+void remote_start(void)
+{
+    screens_set_on_changed(on_screen_changed);
+    const BaseType_t created = xTaskCreate(remote_task, "remote", TASK_STACK, NULL, TASK_PRIORITY, NULL);
+    ESP_ERROR_CHECK(created == pdPASS ? ESP_OK : ESP_ERR_NO_MEM);
+}
+
+void remote_info_changed(void)
+{
+    xEventGroupSetBits(s_events, EVENT_SEND_INFO);
+}

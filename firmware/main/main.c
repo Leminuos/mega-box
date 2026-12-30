@@ -16,6 +16,7 @@
 #include "ui/clock_text.h"
 #include "ui/dock.h"
 #include "ui/quick_panel.h"
+#include "ui/remote.h"
 #include "ui/screens.h"
 #include "ui/splash.h"
 #include "ui/status_bar.h"
@@ -56,12 +57,16 @@ static void update_connection(void)
 
 static void update_battery(void)
 {
+    const int last_percent = battery_get_percent();
     int percent;
 
     if (battery_read_percent(&percent) != ESP_OK) return;
     lvgl_port_lock(0);
     status_bar_set_battery(percent);
     lvgl_port_unlock();
+    if (percent != last_percent) {
+        remote_info_changed();
+    }
 }
 
 void app_main(void)
@@ -69,6 +74,8 @@ void app_main(void)
     ESP_LOGI(TAG, "Mega Box firmware started");
     sys_info_log();
     ESP_ERROR_CHECK_WITHOUT_ABORT(settings_init());   // Lỗi thì vẫn chạy được với cài đặt mặc định
+    link_init();
+    remote_init();
     ESP_ERROR_CHECK(usb_cdc_init(&s_usb_callbacks));
     ESP_ERROR_CHECK(board_init());
     ESP_ERROR_CHECK(sound_apply_settings());
@@ -99,6 +106,7 @@ void app_main(void)
     // App có thể đã kết nối trong lúc khởi động, khi chưa có thanh trạng thái để cập nhật
     link_set_on_changed(update_connection);
     update_connection();
+    remote_start();
 
     while (true) {
         update_battery();
