@@ -16,12 +16,20 @@ constexpr auto ReadInterval = 1s;
 constexpr quint64 BytesPerMb = 1024 * 1024;
 
 constexpr quint8 AllMetrics = 0x0F;
+constexpr int MaxNameBytes = 64;
 
 // Giá trị báo không đọc được, xem PC_STATS trong docs/protocol.md
 constexpr quint8 UnknownU8 = std::numeric_limits<quint8>::max();
 constexpr quint16 UnknownU16 = std::numeric_limits<quint16>::max();
 constexpr quint32 UnknownU32 = std::numeric_limits<quint32>::max();
 constexpr qint16 UnknownI16 = std::numeric_limits<qint16>::min();
+
+QByteArray toProtocolString(QString text)
+{
+    while (text.toUtf8().size() > MaxNameBytes) text.chop(1);
+    QByteArray bytes = text.toUtf8();
+    return bytes.prepend(char(bytes.size()));
+}
 
 quint32 toProtocolSpeed(quint64 bytesPerSecond)
 {
@@ -58,6 +66,7 @@ void PcStatsService::readStats()
 {
     PcStats stats;
     stats.cpuLoad = readCpuLoad();
+    stats.cpuClock = SystemStats::readCpuClock();
     stats.memory = SystemStats::readMemoryUsage();
     stats.gpu = SystemStats::readGpuUsage();
     stats.network = readNetworkSpeed();
@@ -118,19 +127,26 @@ void PcStatsService::sendInfo()
     const std::optional<SystemStats::MemoryUsage> memory = SystemStats::readMemoryUsage();
     const quint32 ramTotalMb = memory ? quint32(memory->totalBytes / BytesPerMb) : 0;
 
+    const SystemStats::CpuInfo cpu = SystemStats::readCpuInfo();
+    const quint8 cpuCores = quint8(qMin(cpu.cores, 255));
+
     QByteArray payload;
     QDataStream stream(&payload, QIODevice::WriteOnly);
     stream.setByteOrder(QDataStream::LittleEndian);
     stream << AllMetrics << quint8(ReadInterval.count());
-    stream << quint32(0) << quint8(0);                  // Thời gian chạy, số nhân: box chưa hiện
+    stream << quint32(0) << cpuCores;                   // Thời gian chạy: box chưa hiện
     stream << ramTotalMb << quint32(0) << quint32(0);   // VRAM, tốc độ card mạng: chưa đọc
-    stream << quint8(0) << quint8(0) << quint8(0) << quint8(0);   // Bốn tên để rỗng
+    payload += toProtocolString({});         // Tên PC, GPU và card mạng: box chưa hiện
+    payload += toProtocolString(cpu.name);
+    payload += toProtocolString({});
+    payload += toProtocolString({});
     m_device->send(MessageType::PcInfo, payload);
 }
 
 void PcStatsService::sendStats(const PcStats &stats)
 {
     const quint8 cpuLoad = stats.cpuLoad ? quint8(*stats.cpuLoad) : UnknownU8;
+    const quint16 cpuClock = stats.cpuClock ? quint16(*stats.cpuClock) : UnknownU16;
     const quint32 ramUsedMb = stats.memory ? quint32(stats.memory->usedBytes / BytesPerMb)
                                            : UnknownU32;
     const quint8 gpuLoad = stats.gpu ? quint8(stats.gpu->load) : UnknownU8;
@@ -142,7 +158,7 @@ void PcStatsService::sendStats(const PcStats &stats)
     QByteArray payload;
     QDataStream stream(&payload, QIODevice::WriteOnly);
     stream.setByteOrder(QDataStream::LittleEndian);
-    stream << cpuLoad << UnknownI16 << UnknownU16;      // CPU: tải, nhiệt độ, xung nhịp
+    stream << cpuLoad << UnknownI16 << cpuClock;        // CPU: tải, nhiệt độ, xung nhịp
     stream << gpuLoad << gpuTemperature << UnknownU16;  // GPU: tải, nhiệt độ, công suất
     stream << ramUsedMb << UnknownU32;                  // RAM, VRAM
     stream << speedDown << speedUp;                     // Mạng: tải xuống, tải lên

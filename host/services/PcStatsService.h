@@ -19,6 +19,7 @@ struct NetworkSpeed {
  */
 struct PcStats {
     std::optional<int> cpuLoad;                       /* Tải CPU, 0 đến 100 */
+    std::optional<int> cpuClock;                      /* Xung nhịp CPU, MHz */
     std::optional<SystemStats::MemoryUsage> memory;   /* Dung lượng RAM */
     std::optional<SystemStats::GpuUsage> gpu;         /* Tải và nhiệt độ GPU */
     std::optional<NetworkSpeed> network;              /* Tốc độ mạng */

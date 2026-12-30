@@ -16,6 +16,7 @@ qt_add_executable(megabox-studio
     device/Device.cpp
     device/Device.h
     platform/SystemStats.h
+    platform/SystemStatsCpu.cpp
     platform/SystemStatsNvidia.cpp
     platform/SystemStatsWindows.cpp
     protocol/Frame.cpp
@@ -154,7 +155,7 @@ qt_add_resources(megabox-studio icons PREFIX /icons BASE assets/icons FILES
 
 target_compile_definitions(megabox-studio PRIVATE APP_VERSION="${PROJECT_VERSION}")
 target_compile_options(megabox-studio PRIVATE -Wall -Wextra)
-target_link_libraries(megabox-studio PRIVATE Qt6::SerialPort Qt6::Svg Qt6::Widgets iphlpapi)
+target_link_libraries(megabox-studio PRIVATE Qt6::SerialPort Qt6::Svg Qt6::Widgets iphlpapi pdh)
 
 # Bản Debug giữ cửa sổ console để xem log
 set_target_properties(megabox-studio PROPERTIES

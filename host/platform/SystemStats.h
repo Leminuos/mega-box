@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QString>
 #include <QtGlobal>
 
 #include <optional>
@@ -15,6 +16,11 @@ namespace SystemStats {
 struct CpuTimes {
     quint64 idle = 0;    /* Thời gian rảnh */
     quint64 total = 0;   /* Tổng thời gian, gồm cả lúc rảnh */
+};
+
+struct CpuInfo {
+    QString name;    /* Tên rút gọn, ví dụ "Core i5-11400H". Rỗng khi không đọc được */
+    int cores = 0;   /* Số nhân vật lý. 0 khi không đọc được */
 };
 
 struct MemoryUsage {
@@ -42,6 +48,20 @@ struct NetworkCounters {
  * @return Thời gian cộng dồn, trống khi không đọc được
  */
 std::optional<CpuTimes> readCpuTimes();
+
+/**
+ * Đọc tên và số nhân của CPU.
+ *
+ * @return Thông tin CPU, trường không đọc được thì để rỗng hoặc 0
+ */
+CpuInfo readCpuInfo();
+
+/**
+ * Đọc xung nhịp trung bình của các nhân CPU.
+ *
+ * @return Xung nhịp, MHz. Trống khi không đọc được
+ */
+std::optional<int> readCpuClock();
 
 /**
  * Đọc dung lượng RAM.
