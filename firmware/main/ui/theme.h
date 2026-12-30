@@ -19,6 +19,8 @@
 #define THEME_COLOR_ACCENT_DARK lv_color_hex(0x9A3409)   /**< Cạnh dưới và nền khi nhấn của nút màu nhấn */
 #define THEME_COLOR_ACCENT_SOFT lv_color_hex(0xFBE3D3)   /**< Nền nhạt của mục đang chọn */
 #define THEME_COLOR_GOOD        lv_color_hex(0x237032)   /**< Trạng thái tốt: pin, đã kết nối */
+#define THEME_COLOR_BAD         lv_color_hex(0xC92A2A)   /**< Trạng thái lỗi: mất kết nối với PC */
+#define THEME_COLOR_BAD_SOFT    lv_color_hex(0xF9DCDC)   /**< Nền nhạt của trạng thái lỗi */
 #define THEME_COLOR_TRACK       lv_color_hex(0xE4DED1)   /**< Nền thanh tiến độ */
 #define THEME_COLOR_HANDLE      lv_color_hex(0xD9D0BF)   /**< Vạch gợi ý vuốt */
 #define THEME_COLOR_KEY_EDGE    lv_color_hex(0xDDD3C1)   /**< Cạnh dưới của nút nổi */

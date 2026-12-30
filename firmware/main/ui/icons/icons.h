@@ -27,6 +27,7 @@ LV_IMAGE_DECLARE(icon_mute);   /**< 15x15 */
 LV_IMAGE_DECLARE(icon_note);   /**< 16x16 */
 LV_IMAGE_DECLARE(icon_notifications);   /**< 22x22 */
 LV_IMAGE_DECLARE(icon_pause);   /**< 18x18 */
+LV_IMAGE_DECLARE(icon_pc_off);   /**< 14x14 */
 LV_IMAGE_DECLARE(icon_play);   /**< 18x18 */
 LV_IMAGE_DECLARE(icon_power);   /**< 22x22 */
 LV_IMAGE_DECLARE(icon_raindrops);   /**< 24x36 */
