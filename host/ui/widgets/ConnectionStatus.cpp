@@ -67,17 +67,6 @@ void ConnectionStatus::setConnection(Device::State state, const QString &portNam
 
     setAccessibleName(m_title);
     setAccessibleDescription(m_detail);
-    updateToolTip();
-    update();
-}
-
-void ConnectionStatus::setCompact(bool isCompact)
-{
-    if (m_isCompact == isCompact) return;
-
-    m_isCompact = isCompact;
-    updateToolTip();
-    updateGeometry();
     update();
 }
 
@@ -93,12 +82,7 @@ void ConnectionStatus::paintEvent(QPaintEvent *)
 
     drawBackground(painter);
     drawIcon(painter);
-    if (!m_isCompact) drawText(painter);
-}
-
-void ConnectionStatus::updateToolTip()
-{
-    setToolTip(m_isCompact ? m_title + "\n" + m_detail : QString());
+    drawText(painter);
 }
 
 void ConnectionStatus::drawBackground(QPainter &painter) const
@@ -112,8 +96,7 @@ void ConnectionStatus::drawBackground(QPainter &painter) const
 
 void ConnectionStatus::drawIcon(QPainter &painter) const
 {
-    const qreal left = m_isCompact ? (width() - BadgeSize) / 2.0 : HorizontalPadding;
-    const QRectF badge(left, (height() - BadgeSize) / 2.0, BadgeSize, BadgeSize);
+    const QRectF badge(HorizontalPadding, (height() - BadgeSize) / 2.0, BadgeSize, BadgeSize);
     QRectF iconRect(0, 0, IconSize, IconSize);
     iconRect.moveCenter(badge.center());
 

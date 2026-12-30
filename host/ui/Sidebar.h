@@ -41,13 +41,6 @@ public:
     void addStretch();
 
     /**
-     * Chuyển giữa menu đầy đủ và menu chỉ có icon.
-     *
-     * @param isCompact  true để chỉ hiện icon
-     */
-    void setCompact(bool isCompact);
-
-    /**
      * Đổi trạng thái kết nối đang hiện ở đáy menu.
      *
      * @param state     Trạng thái mới

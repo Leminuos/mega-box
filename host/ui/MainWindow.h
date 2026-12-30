@@ -33,9 +33,6 @@ public:
      */
     void appendLog(const QString &line);
 
-protected:
-    void resizeEvent(QResizeEvent *event) override;
-
 private:
     void updateConnection();
     void updateInfo();

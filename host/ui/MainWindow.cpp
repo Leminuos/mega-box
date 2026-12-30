@@ -16,9 +16,7 @@ using namespace std::chrono_literals;
 
 namespace {
 
-constexpr QSize MinimumSize{960, 600};
-constexpr QSize DefaultSize{1280, 800};
-constexpr int FullSidebarMinWidth = 1100;
+constexpr QSize WindowSize{1080, 720};
 constexpr auto UptimeInterval = 1s;
 
 } // namespace
@@ -33,8 +31,8 @@ MainWindow::MainWindow(Device *device, QWidget *parent)
       m_settingsPage(new SettingsPage)
 {
     setWindowTitle("Mega Box Studio");
-    setMinimumSize(MinimumSize);
-    resize(DefaultSize);
+    setWindowFlag(Qt::WindowMaximizeButtonHint, false);
+    setFixedSize(WindowSize);
 
     auto *titleBar = new TitleBar(this);
     setTitleBar(titleBar);
@@ -59,12 +57,6 @@ MainWindow::MainWindow(Device *device, QWidget *parent)
 void MainWindow::appendLog(const QString &line)
 {
     m_settingsPage->appendLog(line);
-}
-
-void MainWindow::resizeEvent(QResizeEvent *event)
-{
-    FramelessWindow::resizeEvent(event);
-    m_sidebar->setCompact(width() < FullSidebarMinWidth);
 }
 
 void MainWindow::updateConnection()

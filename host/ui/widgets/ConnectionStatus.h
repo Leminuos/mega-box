@@ -23,22 +23,12 @@ public:
      */
     void setConnection(Device::State state, const QString &portName);
 
-    /**
-     * Chuyển giữa dạng đầy đủ và dạng chỉ có icon.
-     *
-     * Ở dạng chỉ có icon, nội dung hiện khi rê chuột.
-     *
-     * @param isCompact  true để chỉ hiện icon
-     */
-    void setCompact(bool isCompact);
-
     QSize sizeHint() const override;
 
 protected:
     void paintEvent(QPaintEvent *event) override;
 
 private:
-    void updateToolTip();
     void drawBackground(QPainter &painter) const;
     void drawIcon(QPainter &painter) const;
     void drawText(QPainter &painter) const;
@@ -49,5 +39,4 @@ private:
     QString m_title;
     QString m_detail;
     bool m_wasConnected = false;
-    bool m_isCompact = false;
 };

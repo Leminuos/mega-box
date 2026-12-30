@@ -1,7 +1,6 @@
 #include "TitleBar.h"
 
 #include <QApplication>
-#include <QEvent>
 #include <QHBoxLayout>
 #include <QPainter>
 
@@ -37,8 +36,7 @@ void drawLogo(QPainter &painter)
 
 TitleBar::TitleBar(QWidget *window)
     : QWidget(window),
-      m_window(window),
-      m_maximizeButton(createMaximizeButton())
+      m_window(window)
 {
     QFont font = Theme::font(Theme::TextStyle::Note);
     font.setWeight(QFont::Bold);
@@ -50,16 +48,7 @@ TitleBar::TitleBar(QWidget *window)
     layout->setSpacing(0);
     layout->addStretch();
     layout->addWidget(createMinimizeButton());
-    layout->addWidget(m_maximizeButton);
     layout->addWidget(createCloseButton());
-
-    window->installEventFilter(this);
-}
-
-bool TitleBar::eventFilter(QObject *watched, QEvent *event)
-{
-    if (event->type() == QEvent::WindowStateChange) updateMaximizeButton();
-    return QWidget::eventFilter(watched, event);
 }
 
 void TitleBar::paintEvent(QPaintEvent *)
@@ -81,30 +70,9 @@ CaptionButton *TitleBar::createMinimizeButton()
     return button;
 }
 
-CaptionButton *TitleBar::createMaximizeButton()
-{
-    auto *button = new CaptionButton(CaptionButton::Action::Maximize, this);
-    connect(button, &CaptionButton::clicked, this, &TitleBar::toggleMaximized);
-    return button;
-}
-
 CaptionButton *TitleBar::createCloseButton()
 {
     auto *button = new CaptionButton(CaptionButton::Action::Close, this);
     connect(button, &CaptionButton::clicked, m_window, &QWidget::close);
     return button;
-}
-
-void TitleBar::toggleMaximized()
-{
-    if (m_window->isMaximized()) m_window->showNormal();
-    else m_window->showMaximized();
-}
-
-void TitleBar::updateMaximizeButton()
-{
-    const bool isMaximized = m_window->isMaximized();
-    m_maximizeButton->setAction(
-        isMaximized ? CaptionButton::Action::Restore : CaptionButton::Action::Maximize
-    );
 }

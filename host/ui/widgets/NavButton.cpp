@@ -34,16 +34,6 @@ NavButton::NavButton(const QString &icon, const QString &title, QWidget *parent)
     connect(this, &NavButton::toggled, this, &NavButton::updateFocusPolicy);
 }
 
-void NavButton::setCompact(bool isCompact)
-{
-    if (m_isCompact == isCompact) return;
-
-    m_isCompact = isCompact;
-    setToolTip(isCompact ? m_title : QString());
-    updateGeometry();
-    update();
-}
-
 void NavButton::setNotice(const QString &notice)
 {
     m_notice = notice;
@@ -53,8 +43,6 @@ void NavButton::setNotice(const QString &notice)
 
 QSize NavButton::sizeHint() const
 {
-    if (m_isCompact) return {Height, Height};
-
     const int titleWidth = fontMetrics().horizontalAdvance(m_title);
     return {TitleLeft + titleWidth + HorizontalPadding, Height};
 }
@@ -66,8 +54,6 @@ void NavButton::paintEvent(QPaintEvent *)
 
     drawBackground(painter);
     Theme::drawIcon(painter, m_icon, iconRect(), contentColor());
-    if (m_isCompact) return;
-
     drawTitle(painter);
     if (!m_notice.isEmpty()) drawNotice(painter);
 }
@@ -92,9 +78,8 @@ void NavButton::updateFocusPolicy()
 
 QRect NavButton::iconRect() const
 {
-    const int left = m_isCompact ? (width() - IconSize) / 2 : HorizontalPadding;
     const int top = (height() - IconSize) / 2;
-    return {left, top, IconSize, IconSize};
+    return {HorizontalPadding, top, IconSize, IconSize};
 }
 
 QColor NavButton::backgroundColor() const

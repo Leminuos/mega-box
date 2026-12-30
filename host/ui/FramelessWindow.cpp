@@ -1,16 +1,9 @@
 #include "FramelessWindow.h"
 
 #include <QAbstractButton>
-#include <QEvent>
 
 #include <windows.h>
 #include <windowsx.h>
-
-static int resizeBorderHeight(HWND window)
-{
-    const UINT dpi = GetDpiForWindow(window);
-    return GetSystemMetricsForDpi(SM_CYSIZEFRAME, dpi) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
-}
 
 static void removeCaption(const MSG &message)
 {
@@ -33,12 +26,6 @@ void FramelessWindow::setTitleBar(QWidget *titleBar)
     m_titleBar = titleBar;
 }
 
-void FramelessWindow::changeEvent(QEvent *event)
-{
-    QWidget::changeEvent(event);
-    if (event->type() == QEvent::WindowStateChange) updateTopMargin();
-}
-
 bool FramelessWindow::nativeEvent(const QByteArray &eventType, void *message, qintptr *result)
 {
     const MSG &msg = *static_cast<MSG *>(message);
@@ -55,25 +42,14 @@ bool FramelessWindow::nativeEvent(const QByteArray &eventType, void *message, qi
     return QWidget::nativeEvent(eventType, message, result);
 }
 
-void FramelessWindow::updateTopMargin()
-{
-    // Khi phóng to, Windows đặt mép trên của cửa sổ tràn ra ngoài màn hình
-    const int borderHeight = resizeBorderHeight(reinterpret_cast<HWND>(winId()));
-    const int topMargin = isMaximized() ? qRound(borderHeight / devicePixelRatioF()) : 0;
-    setContentsMargins(0, topMargin, 0, 0);
-}
-
 qintptr FramelessWindow::hitTest(const MSG &message) const
 {
-    // Windows vẫn nhận đúng mép trái, phải và dưới
+    // Đổi vùng mép thành HTBORDER để Windows không cho kéo đổi cỡ
     const LRESULT area = DefWindowProcW(message.hwnd, message.message, message.wParam, message.lParam);
-    if (area != HTCLIENT) return area;
+    if (area != HTCLIENT) return HTBORDER;
 
     POINT point{GET_X_LPARAM(message.lParam), GET_Y_LPARAM(message.lParam)};
     ScreenToClient(message.hwnd, &point);
-
-    const bool isTopEdge = point.y < resizeBorderHeight(message.hwnd);
-    if (isTopEdge && !IsZoomed(message.hwnd)) return HTTOP;
 
     const QPoint position = QPoint(point.x, point.y) / devicePixelRatioF();
     return isTitleBarArea(position) ? HTCAPTION : HTCLIENT;

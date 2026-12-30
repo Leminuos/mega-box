@@ -9,12 +9,10 @@
 
 namespace {
 
-constexpr int FullWidth = 216;
-constexpr int CompactWidth = 64;
+constexpr int Width = 216;
 constexpr int ItemSpacing = 2;
 constexpr int ConnectionStatusGap = 8;
-constexpr QMargins FullMargins{12, 8, 12, 12};
-constexpr QMargins CompactMargins{8, 6, 8, 8};
+constexpr QMargins Margins{12, 8, 12, 12};
 
 } // namespace
 
@@ -28,14 +26,15 @@ Sidebar::Sidebar(QWidget *parent)
     framePalette.setColor(QPalette::Window, Theme::FrameBackground);
     setPalette(framePalette);
     setAutoFillBackground(true);
+    setFixedWidth(Width);
 
     m_itemLayout->setSpacing(ItemSpacing);
 
     auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(Margins);
     layout->setSpacing(ConnectionStatusGap);
     layout->addLayout(m_itemLayout, 1);
     layout->addWidget(m_connectionStatus);
-    setCompact(false);
 
     connect(m_group, &QButtonGroup::idClicked, this, &Sidebar::itemSelected);
 }
@@ -57,16 +56,6 @@ void Sidebar::selectItem(int index)
 void Sidebar::addStretch()
 {
     m_itemLayout->addStretch();
-}
-
-void Sidebar::setCompact(bool isCompact)
-{
-    setFixedWidth(isCompact ? CompactWidth : FullWidth);
-    layout()->setContentsMargins(isCompact ? CompactMargins : FullMargins);
-    for (NavButton *button : std::as_const(m_buttons)) {
-        button->setCompact(isCompact);
-    }
-    m_connectionStatus->setCompact(isCompact);
 }
 
 void Sidebar::setConnection(Device::State state, const QString &portName)

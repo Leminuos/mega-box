@@ -21,16 +21,7 @@ public:
     explicit NavButton(const QString &icon, const QString &title, QWidget *parent = nullptr);
 
     /**
-     * Chuyển giữa dạng đầy đủ và dạng chỉ có icon.
-     *
-     * Ở dạng chỉ có icon, tên mục hiện khi rê chuột.
-     *
-     * @param isCompact  true để chỉ hiện icon
-     */
-    void setCompact(bool isCompact);
-
-    /**
-     * Hiện chấm cam ở cuối mục để báo có việc cần xem. Dạng chỉ có icon thì không hiện chấm.
+     * Hiện chấm cam ở cuối mục để báo có việc cần xem.
      *
      * @param notice  Nội dung báo cho trình đọc màn hình, để trống thì ẩn chấm
      */
@@ -55,6 +46,5 @@ private:
     QString m_icon;
     QString m_title;
     QString m_notice;
-    bool m_isCompact = false;
     FocusOutline *m_focusOutline;
 };

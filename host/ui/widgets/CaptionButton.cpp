@@ -19,8 +19,6 @@ Appearance appearanceOf(CaptionButton::Action action)
 {
     switch (action) {
     case CaptionButton::Action::Minimize: return {"Thu nhỏ", "window_minimize"};
-    case CaptionButton::Action::Maximize: return {"Phóng to", "window_maximize"};
-    case CaptionButton::Action::Restore:  return {"Khôi phục", "window_restore"};
     case CaptionButton::Action::Close:    return {"Đóng", "window_close"};
     }
     Q_UNREACHABLE_RETURN({});
@@ -28,19 +26,13 @@ Appearance appearanceOf(CaptionButton::Action action)
 
 } // namespace
 
-CaptionButton::CaptionButton(Action action, QWidget *parent) : QAbstractButton(parent)
+CaptionButton::CaptionButton(Action action, QWidget *parent)
+    : QAbstractButton(parent), m_action(action)
 {
     setAttribute(Qt::WA_Hover);
     setFocusPolicy(Qt::NoFocus);
     setFixedSize(Width, Height);
-    setAction(action);
-}
-
-void CaptionButton::setAction(Action action)
-{
-    m_action = action;
     setAccessibleName(appearanceOf(action).name);
-    update();
 }
 
 QSize CaptionButton::sizeHint() const

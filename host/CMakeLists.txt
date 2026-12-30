@@ -132,9 +132,7 @@ qt_add_resources(megabox-studio icons PREFIX /icons BASE assets/icons FILES
     assets/icons/upload.svg
     assets/icons/usb.svg
     assets/icons/window_close.svg
-    assets/icons/window_maximize.svg
     assets/icons/window_minimize.svg
-    assets/icons/window_restore.svg
 )
 
 target_compile_definitions(megabox-studio PRIVATE APP_VERSION="${PROJECT_VERSION}")
