@@ -120,16 +120,44 @@ static void handle_pc_info(const frame_t *frame)
     const uint8_t interval_s = frame->payload[1];
     const uint32_t ram_total_mb = read_u32(&frame->payload[7]);
 
-    if (interval_s != 1 && interval_s != 2 && interval_s != 5) {
+    const bool is_interval_valid = interval_s == 1 || interval_s == 2 || interval_s == 5;
+    if (!is_interval_valid) {
         ESP_LOGW(TAG, "Dropped PC_INFO with interval %u s", interval_s);
         return;
     }
     pc_stats_set_info(interval_s, ram_total_mb);
 }
 
+static int32_t read_percent(const uint8_t *data)
+{
+    return data[0] <= 100 ? data[0] : PC_STATS_UNKNOWN;
+}
+
+static int32_t read_temperature(const uint8_t *data)
+{
+    const int16_t celsius = (int16_t)read_u16(data);
+    return celsius != INT16_MIN ? celsius : PC_STATS_UNKNOWN;
+}
+
+static int32_t read_amount(const uint8_t *data)
+{
+    const uint32_t value = read_u32(data);
+    if (value == UINT32_MAX) return PC_STATS_UNKNOWN;
+    return value <= INT32_MAX ? (int32_t)value : INT32_MAX;
+}
+
 static void handle_pc_stats(const frame_t *frame)
 {
-    pc_stats_update(frame->payload[0], read_u32(&frame->payload[10]));
+    const pc_stats_t stats = {
+        .cpu_percent = read_percent(&frame->payload[0]),
+        .cpu_temp = read_temperature(&frame->payload[1]),
+        .gpu_percent = read_percent(&frame->payload[5]),
+        .gpu_temp = read_temperature(&frame->payload[6]),
+        .ram_used_mb = read_amount(&frame->payload[10]),
+        .net_down = read_amount(&frame->payload[18]),
+        .net_up = read_amount(&frame->payload[22]),
+    };
+    pc_stats_update(&stats);
 }
 
 static void handle_get_state(const frame_t *frame)

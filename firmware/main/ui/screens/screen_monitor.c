@@ -25,23 +25,30 @@
 #define BAR_BOTTOM      10   /**< Khoảng cách từ thanh mức tới đáy ô, pixel */
 #define REFRESH_MS      200  /**< Đủ ngắn để số mới hiện ngay, chỉ vẽ lại khi số đổi */
 #define MB_PER_GB       1024
+#define BYTES_PER_KB    1024
+#define BYTES_PER_MB    (1024 * 1024)
+#define MIN_NET_SCALE   BYTES_PER_MB  /**< Tốc độ làm đầy thanh NET ít nhất phải bằng mức này, byte mỗi giây */
+#define TEXT_SIZE       16
 
 /**
  * @brief Các phần của một ô thay đổi theo số liệu
  */
 typedef struct {
     lv_obj_t *value;   /**< Số lớn */
+    lv_obj_t *unit;    /**< Đơn vị của số lớn */
     lv_obj_t *note;    /**< Số liệu phụ ở góc phải */
     lv_obj_t *bar;     /**< Phần đã đầy của thanh mức */
 } tile_t;
 
 static tile_t s_cpu;
+static tile_t s_gpu;
 static tile_t s_ram;
+static tile_t s_net;
 static pc_stats_t s_shown;
 
-static lv_obj_t *create_value(lv_obj_t *tile, const char *unit_text)
+static void create_value(lv_obj_t *card, const char *unit, tile_t *out_tile)
 {
-    lv_obj_t *row = lv_obj_create(tile);
+    lv_obj_t *row = lv_obj_create(card);
     lv_obj_remove_style_all(row);
     lv_obj_remove_flag(row, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_size(row, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
@@ -50,13 +57,13 @@ static lv_obj_t *create_value(lv_obj_t *tile, const char *unit_text)
     lv_obj_set_style_pad_column(row, UNIT_GAP, 0);
     lv_obj_align(row, LV_ALIGN_LEFT_MID, TILE_PADDING, VALUE_OFFSET_Y);
 
-    lv_obj_t *value = text_create(row, "--", THEME_COLOR_TEXT);
-    lv_obj_set_style_text_font(value, &manrope_32_extrabold, 0);
+    out_tile->value = text_create(row, "--", THEME_COLOR_TEXT);
+    lv_obj_set_style_text_font(out_tile->value, &manrope_32_extrabold, 0);
 
     // Hai font chừa chỗ dưới chân chữ khác nhau, dời đơn vị để chân chữ thẳng hàng với số
-    lv_obj_t *unit = text_create(row, unit_text, THEME_COLOR_TEXT_DIM);
-    lv_obj_set_style_translate_y(unit, manrope_12_bold.base_line - manrope_32_extrabold.base_line, 0);
-    return value;
+    out_tile->unit = text_create(row, unit, THEME_COLOR_TEXT_DIM);
+    const int32_t unit_offset = manrope_12_bold.base_line - manrope_32_extrabold.base_line;
+    lv_obj_set_style_translate_y(out_tile->unit, unit_offset, 0);
 }
 
 static tile_t create_tile(
@@ -85,22 +92,32 @@ static tile_t create_tile(
     lv_obj_t *track = box_create(card, BAR_WIDTH, BAR_HEIGHT, BAR_RADIUS, THEME_COLOR_TRACK);
     lv_obj_align(track, LV_ALIGN_BOTTOM_LEFT, TILE_PADDING, -BAR_BOTTOM);
 
-    return (tile_t){
-        .value = create_value(card, unit),
+    tile_t tile = {
         .note = note_label,
         .bar = box_create(track, 0, BAR_HEIGHT, BAR_RADIUS, color),
     };
+    create_value(card, unit, &tile);
+    return tile;
 }
 
 static void show_percent(const tile_t *tile, int32_t percent)
 {
-    if (percent < 0) {
+    if (percent == PC_STATS_UNKNOWN) {
         lv_label_set_text(tile->value, "--");
         lv_obj_set_width(tile->bar, 0);
         return;
     }
     lv_label_set_text_fmt(tile->value, "%d", (int)percent);
     lv_obj_set_width(tile->bar, BAR_WIDTH * percent / 100);
+}
+
+static void show_temperature(const tile_t *tile, int32_t celsius)
+{
+    if (celsius == PC_STATS_UNKNOWN) {
+        lv_label_set_text(tile->note, "--°C");
+        return;
+    }
+    lv_label_set_text_fmt(tile->note, "%d°C", (int)celsius);
 }
 
 static int32_t round_to_gb(int32_t mb)
@@ -110,8 +127,8 @@ static int32_t round_to_gb(int32_t mb)
 
 static void show_ram(int32_t used_mb, int32_t total_mb)
 {
-    if (used_mb < 0) {
-        show_percent(&s_ram, -1);
+    if (used_mb == PC_STATS_UNKNOWN) {
+        show_percent(&s_ram, PC_STATS_UNKNOWN);
         lv_label_set_text(s_ram.note, "-- GB");
         return;
     }
@@ -119,11 +136,51 @@ static void show_ram(int32_t used_mb, int32_t total_mb)
     lv_label_set_text_fmt(s_ram.note, "%d / %d GB", (int)round_to_gb(used_mb), (int)round_to_gb(total_mb));
 }
 
+// Ghi số vào out_text (TEXT_SIZE byte) và trả về đơn vị
+static const char *format_speed(int32_t bytes, char *out_text)
+{
+    if (bytes == PC_STATS_UNKNOWN) {
+        lv_strcpy(out_text, "--");
+        return "KB/s";
+    }
+    if (bytes < 1000 * BYTES_PER_KB) {
+        lv_snprintf(out_text, TEXT_SIZE, "%d", (int)(bytes / BYTES_PER_KB));
+        return "KB/s";
+    }
+
+    const int32_t tenths = ((int64_t)bytes * 10 + BYTES_PER_MB / 2) / BYTES_PER_MB;
+    if (tenths < 1000) {
+        lv_snprintf(out_text, TEXT_SIZE, "%d,%d", (int)(tenths / 10), (int)(tenths % 10));
+    } else {
+        lv_snprintf(out_text, TEXT_SIZE, "%d", (int)(tenths / 10));   // Từ 100 MB/s bỏ phần lẻ cho vừa ô
+    }
+    return "MB/s";
+}
+
+static void show_network(int32_t down, int32_t up, int32_t peak)
+{
+    char text[TEXT_SIZE];
+    const char *unit = format_speed(down, text);
+    lv_label_set_text(s_net.value, text);
+    lv_label_set_text(s_net.unit, unit);
+
+    unit = format_speed(up, text);
+    lv_label_set_text_fmt(s_net.note, "↑%s %s", text, unit);
+
+    const int32_t scale = LV_MAX(peak, MIN_NET_SCALE);
+    const int32_t filled = LV_MAX(down, 0);
+    lv_obj_set_width(s_net.bar, (int64_t)BAR_WIDTH * filled / scale);
+}
+
 static void show_stats(const pc_stats_t *stats)
 {
     s_shown = *stats;
     show_percent(&s_cpu, stats->cpu_percent);
+    show_temperature(&s_cpu, stats->cpu_temp);
+    show_percent(&s_gpu, stats->gpu_percent);
+    show_temperature(&s_gpu, stats->gpu_temp);
     show_ram(stats->ram_used_mb, stats->ram_total_mb);
+    show_network(stats->net_down, stats->net_up, stats->net_down_peak);
 }
 
 static void refresh(lv_timer_t *timer)
@@ -144,9 +201,9 @@ lv_obj_t *screen_monitor_create(void)
 {
     lv_obj_t *screen = screen_create_base();
     s_cpu = create_tile(screen, 0, "CPU", "--°C", "%", THEME_COLOR_CPU);
-    create_tile(screen, 1, "GPU", "--°C", "%", THEME_COLOR_GPU);
+    s_gpu = create_tile(screen, 1, "GPU", "--°C", "%", THEME_COLOR_GPU);
     s_ram = create_tile(screen, 2, "RAM", "-- GB", "%", THEME_COLOR_MEMORY);
-    create_tile(screen, 3, "NET", "↑-- KB/s", "MB/s", THEME_COLOR_NETWORK);
+    s_net = create_tile(screen, 3, "NET", "↑-- KB/s", "KB/s", THEME_COLOR_NETWORK);
 
     pc_stats_t stats;
     pc_stats_get(&stats);
