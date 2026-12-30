@@ -46,6 +46,7 @@ inline constexpr int CardRadius = 14;     /* Bo góc thẻ, px */
  */
 enum class TextStyle {
     PageTitle,      /* Tiêu đề màn, cỡ 26 px, độ đậm 800 */
+    Headline,       /* Câu chính của trang hướng dẫn, cỡ 24 px, độ đậm 800 */
     GroupTitle,     /* Tiêu đề mục cài đặt, cỡ 20 px, độ đậm 800 */
     SectionTitle,   /* Tiêu đề phần trong trang, cỡ 18 px, độ đậm 800 */
     CardTitle,      /* Tiêu đề thẻ, cỡ 16 px, độ đậm 800 */

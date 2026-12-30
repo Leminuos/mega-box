@@ -51,7 +51,7 @@ public:
      * Đổi trạng thái kết nối đang hiện ở đáy menu.
      *
      * @param state     Trạng thái mới
-     * @param portName  Cổng đang dùng, rỗng khi chưa kết nối
+     * @param portName  Cổng của box, rỗng khi không thấy box
      */
     void setConnection(Device::State state, const QString &portName);
 

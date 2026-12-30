@@ -25,4 +25,11 @@ public:
         const QColor &color = Theme::Text,
         QWidget *parent = nullptr
     );
+
+    /**
+     * Đổi màu chữ.
+     *
+     * @param color  Màu mới
+     */
+    void setColor(const QColor &color);
 };

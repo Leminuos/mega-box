@@ -1,12 +1,14 @@
 #include "OverviewPage.h"
 
 #include <QHBoxLayout>
+#include <QStackedLayout>
 #include <QVBoxLayout>
 
 #include "../Theme.h"
 #include "../widgets/BoxPreview.h"
 #include "../widgets/Button.h"
 #include "../widgets/ComboBox.h"
+#include "../widgets/ConnectionGuide.h"
 #include "../widgets/Divider.h"
 #include "../widgets/LinkButton.h"
 #include "../widgets/MacroPanel.h"
@@ -112,30 +114,71 @@ QHBoxLayout *createSliderRow(const QString &name, int percent)
 
 OverviewPage::OverviewPage(QWidget *parent)
     : Page("Tổng quan", parent),
+      m_views(new QStackedLayout),
+      m_guide(new ConnectionGuide),
+      m_dashboard(nullptr),
+      m_pauseButton(new Button("Tạm dừng gửi dữ liệu")),
       m_preview(new BoxPreview),
       m_macroPanel(new MacroPanel)
 {
-    auto *pauseButton = new Button("Tạm dừng gửi dữ liệu");
-    pauseButton->setIconName("pause");
-    addHeaderWidget(pauseButton);
+    m_pauseButton->setIconName("pause");
+    addHeaderWidget(m_pauseButton);
 
+    m_guide->setContentsMargins(HorizontalMargin, ContentGap, HorizontalMargin, VerticalMargin);
+    connect(m_guide, &ConnectionGuide::retryRequested, this, &OverviewPage::retryRequested);
+    connect(
+        m_guide,
+        &ConnectionGuide::diagnosticsRequested,
+        this,
+        &OverviewPage::diagnosticsRequested
+    );
+
+    m_dashboard = createDashboard();
+    m_views->addWidget(m_guide);
+    m_views->addWidget(m_dashboard);
+
+    // Từng phần tự chừa lề để viền focus không bị cắt
+    contentLayout()->setContentsMargins(0, 0, 0, 0);
+    contentLayout()->addLayout(m_views);
+    showProfile(0);
+    setConnection(Device::State::Disconnected, {});
+}
+
+void OverviewPage::setConnection(Device::State state, const QString &portName)
+{
+    // Giữ nội dung cũ trong lúc chờ box trả lời để trang không nhấp nháy
+    if (state == Device::State::Connecting) return;
+
+    const bool isConnected = state == Device::State::Connected;
+    if (!isConnected) m_guide->setConnection(state, portName);
+    m_pauseButton->setVisible(isConnected);
+    m_views->setCurrentWidget(isConnected ? m_dashboard : m_guide);
+}
+
+QWidget *OverviewPage::createDashboard()
+{
     auto *boxLayout = new QHBoxLayout;
     boxLayout->setSpacing(ColumnGap);
     boxLayout->addLayout(createPreviewSection());
     boxLayout->addLayout(createDeviceSection(), 1);
 
-    QVBoxLayout *layout = contentLayout();
+    auto *dashboard = new QWidget;
+    auto *layout = new QVBoxLayout(dashboard);
+    layout->setContentsMargins(HorizontalMargin, ContentGap, HorizontalMargin, VerticalMargin);
+    layout->setSpacing(0);
     layout->addLayout(boxLayout);
     layout->addSpacing(ContentGap);
     layout->addLayout(createMacroSection(), 1);
-    showProfile(0);
+    return dashboard;
 }
 
 void OverviewPage::resizeEvent(QResizeEvent *event)
 {
     Page::resizeEvent(event);
     const bool isTall = height() >= FullPreviewMinHeight;
-    m_preview->setScale(isTall ? FullPreviewScale : CompactPreviewScale);
+    const qreal scale = isTall ? FullPreviewScale : CompactPreviewScale;
+    m_preview->setScale(scale);
+    m_guide->setPreviewScale(scale);
 }
 
 void OverviewPage::showProfile(int index)

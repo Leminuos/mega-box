@@ -65,7 +65,7 @@ const QString FakeLog =
 
 QHBoxLayout *createRow(
     const QString &title,
-    const QString &note,
+    TextLabel *note,
     const QList<QWidget *> &controls
 )
 {
@@ -73,8 +73,7 @@ QHBoxLayout *createRow(
     texts->setSpacing(0);
     texts->addStretch();
     texts->addWidget(new TextLabel(title, Theme::TextStyle::BodyBold));
-    if (!note.isEmpty())
-        texts->addWidget(new TextLabel(note, Theme::TextStyle::Note, Theme::TextMuted));
+    if (note) texts->addWidget(note);
     texts->addStretch();
 
     auto *row = new QHBoxLayout;
@@ -84,6 +83,19 @@ QHBoxLayout *createRow(
     for (QWidget *control : controls)
         row->addWidget(control);
     return row;
+}
+
+QHBoxLayout *createRow(
+    const QString &title,
+    const QString &note,
+    const QList<QWidget *> &controls
+)
+{
+    TextLabel *noteLabel = nullptr;
+    if (!note.isEmpty()) {
+        noteLabel = new TextLabel(note, Theme::TextStyle::Note, Theme::TextMuted);
+    }
+    return createRow(title, noteLabel, controls);
 }
 
 QHBoxLayout *createSliderRow(const QString &title, int percent)
@@ -141,15 +153,6 @@ QLayout *createSoundContent()
         createSliderRow("Âm lượng loa", 40),
         createSwitchRow("Âm thanh khởi động", QString(), true),
         createSwitchRow("Âm khi chạm", QString(), false),
-    });
-}
-
-QLayout *createConnectionContent()
-{
-    auto *usbState = new TextLabel("Đang dùng", Theme::TextStyle::BodyBold, Theme::Good);
-    return stackRows({
-        createRow("USB", "Cổng COM5", {usbState}),
-        createRow("WiFi", "Nha_Minh_5G, sóng tốt", {new Button("Đổi mạng")}),
     });
 }
 
@@ -250,7 +253,9 @@ SettingsPage::SettingsPage(QWidget *parent)
     : Page("Cài đặt", parent),
       m_group(new QButtonGroup(this)),
       m_menuLayout(new QVBoxLayout),
-      m_sections(new QStackedLayout)
+      m_sections(new QStackedLayout),
+      m_usbNote(new TextLabel({}, Theme::TextStyle::Note, Theme::TextMuted)),
+      m_usbState(new TextLabel({}, Theme::TextStyle::BodyBold))
 {
     addHeaderWidget(new IconLabel("status_connected", "Đã lưu lên box", Theme::Good));
 
@@ -268,11 +273,45 @@ SettingsPage::SettingsPage(QWidget *parent)
 
     connect(m_group, &QButtonGroup::idClicked, m_sections, &QStackedLayout::setCurrentIndex);
     addSections();
+    setConnection(Device::State::Disconnected, {});
 }
 
 void SettingsPage::showSection(Section section)
 {
     m_group->button(int(section))->click();
+}
+
+void SettingsPage::setConnection(Device::State state, const QString &portName)
+{
+    m_usbNote->setText(portName.isEmpty() ? "Chưa thấy box" : "Cổng " + portName);
+
+    switch (state) {
+    case Device::State::Disconnected:
+        m_usbState->setText("Chưa kết nối");
+        m_usbState->setColor(Theme::TextMuted);
+        break;
+    case Device::State::Connecting:
+        m_usbState->setText("Đang kết nối");
+        m_usbState->setColor(Theme::Warning);
+        break;
+    case Device::State::Connected:
+        m_usbState->setText("Đang dùng");
+        m_usbState->setColor(Theme::Good);
+        break;
+    case Device::State::PortBusy:
+        m_usbState->setText("Cổng đang bận");
+        m_usbState->setColor(Theme::Danger);
+        break;
+    case Device::State::Incompatible:
+        m_usbState->setText("Khác phiên bản");
+        m_usbState->setColor(Theme::Danger);
+        break;
+    }
+}
+
+QLayout *SettingsPage::createConnectionContent()
+{
+    return stackRows({createRow("USB", m_usbNote, {m_usbState})});
 }
 
 void SettingsPage::addSections()

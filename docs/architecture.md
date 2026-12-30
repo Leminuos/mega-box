@@ -171,6 +171,8 @@ stateDiagram-v2
 | Đang kết nối | Gửi Ping, chờ Pong | Trả lời Ping |
 | Đã kết nối | Gửi dữ liệu, nhận thao tác | Hiển thị dữ liệu, gửi thao tác |
 
+Có hai trường hợp chưa kết nối được mà app báo riêng: cổng đang bị app khác giữ (vẫn thử lại định kỳ) và box dùng phiên bản giao thức khác (chờ rút cáp hoặc người dùng bấm Thử lại).
+
 Heartbeat giúp phát hiện mất kết nối kể cả khi cáp vẫn cắm, ví dụ một bên bị treo.
 
 ### 5.4. Trình tự một lần kết nối

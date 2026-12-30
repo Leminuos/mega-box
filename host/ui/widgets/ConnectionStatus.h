@@ -19,7 +19,7 @@ public:
      * Đổi trạng thái đang hiện. Đã từng kết nối rồi mới mất thì hiện "Mất kết nối".
      *
      * @param state     Trạng thái mới
-     * @param portName  Cổng đang dùng, rỗng khi chưa kết nối
+     * @param portName  Cổng của box, rỗng khi không thấy box
      */
     void setConnection(Device::State state, const QString &portName);
 

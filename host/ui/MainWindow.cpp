@@ -8,7 +8,6 @@
 #include "TitleBar.h"
 #include "pages/OverviewPage.h"
 #include "pages/Page.h"
-#include "pages/SettingsPage.h"
 
 namespace {
 
@@ -23,6 +22,7 @@ MainWindow::MainWindow(Device *device, QWidget *parent)
       m_device(device),
       m_sidebar(new Sidebar),
       m_pages(new QStackedWidget),
+      m_overviewPage(new OverviewPage),
       m_macroPage(new Page("Macro")),
       m_settingsPage(new SettingsPage)
 {
@@ -53,21 +53,31 @@ void MainWindow::resizeEvent(QResizeEvent *event)
 
 void MainWindow::updateConnection()
 {
-    m_sidebar->setConnection(m_device->state(), m_device->portName());
+    const Device::State state = m_device->state();
+    const QString portName = m_device->portName();
+    m_sidebar->setConnection(state, portName);
+    m_overviewPage->setConnection(state, portName);
+    m_settingsPage->setConnection(state, portName);
 }
 
 void MainWindow::addPages()
 {
-    auto *overviewPage = new OverviewPage;
-    connect(overviewPage, &OverviewPage::macroEditRequested, this, &MainWindow::openMacroPage);
+    connect(m_overviewPage, &OverviewPage::macroEditRequested, this, &MainWindow::openMacroPage);
     connect(
-        overviewPage,
+        m_overviewPage,
         &OverviewPage::firmwareUpdateRequested,
         this,
         &MainWindow::openFirmwareSettings
     );
+    connect(m_overviewPage, &OverviewPage::retryRequested, m_device, &Device::retry);
+    connect(
+        m_overviewPage,
+        &OverviewPage::diagnosticsRequested,
+        this,
+        &MainWindow::openDiagnostics
+    );
 
-    addPage("nav_overview", overviewPage);
+    addPage("nav_overview", m_overviewPage);
     addPage("nav_macro", m_macroPage);
     addPage("nav_home", new Page("Trang chính & Dock"));
     addPage("nav_monitor", new Page("Theo dõi PC"));
@@ -91,6 +101,16 @@ void MainWindow::openMacroPage()
 
 void MainWindow::openFirmwareSettings()
 {
-    m_settingsPage->showSection(SettingsPage::Section::Firmware);
+    openSettings(SettingsPage::Section::Firmware);
+}
+
+void MainWindow::openDiagnostics()
+{
+    openSettings(SettingsPage::Section::Diagnostics);
+}
+
+void MainWindow::openSettings(SettingsPage::Section section)
+{
+    m_settingsPage->showSection(section);
     m_sidebar->selectItem(m_pages->indexOf(m_settingsPage));
 }

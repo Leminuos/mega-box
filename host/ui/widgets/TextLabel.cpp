@@ -7,8 +7,13 @@ TextLabel::TextLabel(
     QWidget *parent
 ) : QLabel(text, parent)
 {
+    setColor(color);
+    setFont(Theme::font(style));
+}
+
+void TextLabel::setColor(const QColor &color)
+{
     QPalette textPalette = palette();
     textPalette.setColor(QPalette::WindowText, color);
     setPalette(textPalette);
-    setFont(Theme::font(style));
 }

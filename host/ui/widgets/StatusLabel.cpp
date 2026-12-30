@@ -51,14 +51,20 @@ StatusLabel::StatusLabel(State state, QWidget *parent) : QWidget(parent)
 void StatusLabel::setState(State state)
 {
     m_state = state;
-    setAccessibleName(appearanceOf(state).text);
+    setAccessibleName(text());
     updateGeometry();
     update();
 }
 
+void StatusLabel::setText(const QString &text)
+{
+    m_text = text;
+    setState(m_state);
+}
+
 QSize StatusLabel::sizeHint() const
 {
-    const int textWidth = fontMetrics().horizontalAdvance(appearanceOf(m_state).text);
+    const int textWidth = fontMetrics().horizontalAdvance(text());
     return {TextLeft + textWidth + HorizontalPadding, Height};
 }
 
@@ -70,6 +76,11 @@ void StatusLabel::paintEvent(QPaintEvent *)
     drawBackground(painter);
     drawIcon(painter);
     drawText(painter);
+}
+
+QString StatusLabel::text() const
+{
+    return m_text.isEmpty() ? appearanceOf(m_state).text : m_text;
 }
 
 void StatusLabel::drawBackground(QPainter &painter) const
@@ -89,8 +100,7 @@ void StatusLabel::drawIcon(QPainter &painter) const
 
 void StatusLabel::drawText(QPainter &painter) const
 {
-    const Appearance appearance = appearanceOf(m_state);
     const QRect textRect = rect().adjusted(TextLeft, 0, 0, 0);
-    painter.setPen(appearance.foreground);
-    painter.drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter, appearance.text);
+    painter.setPen(appearanceOf(m_state).foreground);
+    painter.drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter, text());
 }

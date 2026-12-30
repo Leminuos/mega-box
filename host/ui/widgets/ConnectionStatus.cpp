@@ -27,18 +27,19 @@ ConnectionStatus::ConnectionStatus(QWidget *parent) : QWidget(parent)
 
 void ConnectionStatus::setConnection(Device::State state, const QString &portName)
 {
-    const bool isDisconnected = state == Device::State::Disconnected;
-    m_badgeRadius = isDisconnected ? SquareBadgeRadius : RoundBadgeRadius;
+    m_badgeRadius = SquareBadgeRadius;
 
     switch (state) {
     case Device::State::Connected:
         m_wasConnected = true;
+        m_badgeRadius = RoundBadgeRadius;
         m_icon = "status_connected";
         m_iconColor = Theme::Good;
         m_title = "Đã kết nối";
         m_detail = "USB · " + portName;
         break;
     case Device::State::Connecting:
+        m_badgeRadius = RoundBadgeRadius;
         m_icon = "status_connecting";
         m_iconColor = Theme::Warning;
         m_title = "Đang kết nối";
@@ -49,6 +50,18 @@ void ConnectionStatus::setConnection(Device::State state, const QString &portNam
         m_iconColor = m_wasConnected ? Theme::Danger : Theme::TextMuted;
         m_title = m_wasConnected ? "Mất kết nối" : "Chưa kết nối";
         m_detail = m_wasConnected ? "Đang tìm lại box" : "Cắm cáp USB";
+        break;
+    case Device::State::PortBusy:
+        m_icon = "status_error";
+        m_iconColor = Theme::Danger;
+        m_title = "Lỗi kết nối";
+        m_detail = portName + " đang bận";
+        break;
+    case Device::State::Incompatible:
+        m_icon = "status_error";
+        m_iconColor = Theme::Danger;
+        m_title = "Lỗi kết nối";
+        m_detail = "Khác phiên bản";
         break;
     }
 

@@ -19,9 +19,11 @@ public:
      * Trạng thái kết nối với box.
      */
     enum class State {
-        Disconnected,   /* Chưa mở được cổng, đang thử lại định kỳ */
+        Disconnected,   /* Không thấy box, đang tìm lại định kỳ */
         Connecting,     /* Đã mở cổng, đang chờ box trả lời */
         Connected,      /* Box đang trả lời đều */
+        PortBusy,       /* App khác đang giữ cổng của box, đang thử lại định kỳ */
+        Incompatible,   /* Box dùng phiên bản giao thức khác */
     };
     Q_ENUM(State)
 
@@ -40,11 +42,16 @@ public:
     State state() const;
 
     /**
-     * Lấy tên cổng đang dùng.
+     * Lấy tên cổng của box.
      *
-     * @return Tên cổng như COM5, rỗng khi chưa kết nối
+     * @return Tên cổng như COM5, kể cả khi cổng đang lỗi. Rỗng khi không thấy box
      */
     QString portName() const;
+
+    /**
+     * Tìm và kết nối ngay, không chờ lần thử lại tiếp theo. Cổng đang mở thì bỏ qua.
+     */
+    void retry();
 
     /**
      * Gửi một message tới box. Chưa kết nối thì bỏ qua.
@@ -64,7 +71,7 @@ signals:
 
 private:
     void connectToBox();
-    void disconnectFromBox(const QString &reason);
+    void disconnectFromBox(const QString &reason, State nextState = State::Disconnected);
     void setState(State state);
     void sendPing();
     quint16 sendFrame(MessageType type, const QByteArray &payload = {});
@@ -72,7 +79,7 @@ private:
     void handleFrame(const Frame &frame);
     void handlePong(const Frame &pong);
     void handlePortError(QSerialPort::SerialPortError error);
-    void logOpenError(const QString &portName);
+    void handleOpenError();
 
     QSerialPort m_port;
     FrameReader m_reader;

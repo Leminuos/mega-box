@@ -35,15 +35,24 @@ public:
      */
     void setState(State state);
 
+    /**
+     * Đổi chữ trên nhãn, dùng khi cần nói rõ hơn chữ mặc định của trạng thái.
+     *
+     * @param text  Chữ mới, rỗng để dùng lại chữ mặc định
+     */
+    void setText(const QString &text);
+
     QSize sizeHint() const override;
 
 protected:
     void paintEvent(QPaintEvent *event) override;
 
 private:
+    QString text() const;
     void drawBackground(QPainter &painter) const;
     void drawIcon(QPainter &painter) const;
     void drawText(QPainter &painter) const;
 
     State m_state;
+    QString m_text;
 };

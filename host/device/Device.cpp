@@ -72,7 +72,16 @@ Device::State Device::state() const
 
 QString Device::portName() const
 {
-    return m_port.isOpen() ? m_port.portName() : QString();
+    return m_state == State::Disconnected ? QString() : m_port.portName();
+}
+
+void Device::retry()
+{
+    if (m_port.isOpen()) return;
+
+    m_openError.clear();
+    m_incompatiblePort.clear();
+    connectToBox();
 }
 
 void Device::send(MessageType type, const QByteArray &payload)
@@ -84,9 +93,14 @@ void Device::send(MessageType type, const QByteArray &payload)
 void Device::connectToBox()
 {
     const QString portName = findBoxPort();
-    if (portName.isEmpty()) m_openError.clear();
     if (portName != m_incompatiblePort) m_incompatiblePort.clear();
-    if (portName.isEmpty() || portName == m_incompatiblePort) {
+    if (portName.isEmpty()) {
+        m_openError.clear();
+        m_retryTimer.start();
+        setState(State::Disconnected);
+        return;
+    }
+    if (portName == m_incompatiblePort) {
         m_retryTimer.start();
         return;
     }
@@ -94,8 +108,8 @@ void Device::connectToBox()
     m_port.setPortName(portName);
     m_port.setBaudRate(BaudRate);
     if (!m_port.open(QIODevice::ReadWrite)) {
-        logOpenError(portName);
         m_retryTimer.start();
+        handleOpenError();
         return;
     }
 
@@ -111,14 +125,14 @@ void Device::connectToBox()
     sendPing();
 }
 
-void Device::disconnectFromBox(const QString &reason)
+void Device::disconnectFromBox(const QString &reason, State nextState)
 {
     qCWarning(lcDevice) << "Closed" << m_port.portName() << "-" << qPrintable(reason);
     m_pingTimer.stop();
     m_timeoutTimer.stop();
     m_port.close();
     m_retryTimer.start();
-    setState(State::Disconnected);
+    setState(nextState);
 }
 
 void Device::setState(State state)
@@ -174,7 +188,7 @@ void Device::handlePong(const Frame &pong)
         qCWarning(lcDevice) << "Box uses protocol" << pong.version << "but app uses"
                             << ProtocolVersion << "- update the older one, then replug the box";
         m_incompatiblePort = m_port.portName();
-        disconnectFromBox("different protocol version");
+        disconnectFromBox("different protocol version", State::Incompatible);
         return;
     }
 
@@ -193,11 +207,15 @@ void Device::handlePortError(QSerialPort::SerialPortError error)
     disconnectFromBox(m_port.errorString());
 }
 
-void Device::logOpenError(const QString &portName)
+void Device::handleOpenError()
 {
     // Thử lại mỗi 2 giây nên chỉ ghi khi lỗi thay đổi
-    if (m_openError == m_port.errorString()) return;
+    if (m_openError != m_port.errorString()) {
+        m_openError = m_port.errorString();
+        qCWarning(lcDevice) << "Cannot open" << m_port.portName() << "-"
+                            << qPrintable(m_openError);
+    }
 
-    m_openError = m_port.errorString();
-    qCWarning(lcDevice) << "Cannot open" << portName << "-" << qPrintable(m_openError);
+    const bool isBusy = m_port.error() == QSerialPort::PermissionError;
+    setState(isBusy ? State::PortBusy : State::Disconnected);
 }

@@ -43,6 +43,8 @@ qt_add_executable(megabox-studio
     ui/widgets/Card.h
     ui/widgets/ComboBox.cpp
     ui/widgets/ComboBox.h
+    ui/widgets/ConnectionGuide.cpp
+    ui/widgets/ConnectionGuide.h
     ui/widgets/ConnectionStatus.cpp
     ui/widgets/ConnectionStatus.h
     ui/widgets/Divider.cpp
@@ -123,6 +125,7 @@ qt_add_resources(megabox-studio icons PREFIX /icons BASE assets/icons FILES
     assets/icons/status_error.svg
     assets/icons/status_updating.svg
     assets/icons/upload.svg
+    assets/icons/usb.svg
     assets/icons/window_close.svg
     assets/icons/window_maximize.svg
     assets/icons/window_minimize.svg

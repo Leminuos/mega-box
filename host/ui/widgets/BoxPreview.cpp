@@ -25,6 +25,10 @@ constexpr int CardGap = 8;
 constexpr int CardPadding = 10;
 constexpr int KeyEdgeHeight = 2;
 
+constexpr QRect MessageIconRect{138, 73, 44, 44};
+constexpr QRect MessageTitleRect{0, 125, 320, 24};
+constexpr QRect MessageDetailRect{0, 152, 320, LineHeight};
+
 constexpr QColor KeyOutline{0xE6, 0xDF, 0xD1};
 constexpr QColor Track{0xE4, 0xDE, 0xD1};
 constexpr QColor SwipeHandle{0xD9, 0xD0, 0xBF};
@@ -35,6 +39,9 @@ constexpr QColor SunnyText{0x2B, 0x1D, 0x00};
 constexpr QColor SunnyTextMuted{0x5C, 0x43, 0x00};
 constexpr QColor FirstSender{0x5B, 0x47, 0xA8};
 constexpr QColor SecondSender{0x24, 0x63, 0xA6};
+constexpr QColor MessageInfoIcon{0x98, 0xA1, 0xAB};
+constexpr QColor MessageErrorIcon{0xFF, 0x91, 0x98};
+constexpr QColor MessageDetailText{0xBC, 0xB3, 0xA5};
 
 QFont numberFont(int pixelSize, qreal letterSpacing)
 {
@@ -229,6 +236,16 @@ void BoxPreview::setScale(qreal scale)
     update();
 }
 
+void BoxPreview::showMessage(const QString &title, const QString &detail, MessageType type)
+{
+    m_messageTitle = title;
+    m_messageDetail = detail;
+    m_messageType = type;
+    setAccessibleName(title);
+    setAccessibleDescription(detail);
+    update();
+}
+
 void BoxPreview::paintEvent(QPaintEvent *)
 {
     QPainter painter(this);
@@ -242,5 +259,23 @@ void BoxPreview::paintEvent(QPaintEvent *)
 
     painter.translate(screen.topLeft());
     painter.scale(m_scale, m_scale);
-    drawHomeScreen(painter);
+    if (m_messageTitle.isEmpty()) drawHomeScreen(painter);
+    else drawMessage(painter);
+}
+
+void BoxPreview::drawMessage(QPainter &painter) const
+{
+    const bool isError = m_messageType == MessageType::Error;
+    painter.fillRect(QRect(QPoint(0, 0), ScreenSize), Theme::LogBackground);
+    Theme::drawIcon(
+        painter,
+        "usb",
+        MessageIconRect,
+        isError ? MessageErrorIcon : MessageInfoIcon
+    );
+
+    painter.setFont(Theme::font(Theme::TextStyle::CardTitle));
+    drawText(painter, MessageTitleRect, m_messageTitle, Theme::LogText, Qt::AlignHCenter);
+    painter.setFont(Theme::font(Theme::TextStyle::Small));
+    drawText(painter, MessageDetailRect, m_messageDetail, MessageDetailText, Qt::AlignHCenter);
 }

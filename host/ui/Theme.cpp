@@ -164,6 +164,7 @@ QFont Theme::font(TextStyle style)
 {
     switch (style) {
     case TextStyle::PageTitle:    return createFont(26, QFont::ExtraBold);
+    case TextStyle::Headline:     return createFont(24, QFont::ExtraBold);
     case TextStyle::GroupTitle:   return createFont(20, QFont::ExtraBold);
     case TextStyle::SectionTitle: return createFont(18, QFont::ExtraBold);
     case TextStyle::CardTitle:    return createFont(16, QFont::ExtraBold);

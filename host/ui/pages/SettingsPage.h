@@ -1,11 +1,13 @@
 #pragma once
 
+#include "../../device/Device.h"
 #include "Page.h"
 
 class QButtonGroup;
 class QLayout;
 class QStackedLayout;
 class QVBoxLayout;
+class TextLabel;
 
 /**
  * Trang Cài đặt: danh sách mục ở bên trái, nội dung của mục đang chọn ở bên phải.
@@ -37,8 +39,17 @@ public:
      */
     void showSection(Section section);
 
+    /**
+     * Đổi trạng thái kết nối đang hiện ở mục Kết nối.
+     *
+     * @param state     Trạng thái mới
+     * @param portName  Cổng của box, rỗng khi không thấy box
+     */
+    void setConnection(Device::State state, const QString &portName);
+
 private:
     void addSections();
+    QLayout *createConnectionContent();
     QWidget *addSection(
         Section section,
         const QString &icon,
@@ -49,4 +60,6 @@ private:
     QButtonGroup *m_group;
     QVBoxLayout *m_menuLayout;
     QStackedLayout *m_sections;
+    TextLabel *m_usbNote;
+    TextLabel *m_usbState;
 };

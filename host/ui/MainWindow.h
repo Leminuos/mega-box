@@ -1,11 +1,12 @@
 #pragma once
 
 #include "FramelessWindow.h"
+#include "pages/SettingsPage.h"
 
 class Device;
+class OverviewPage;
 class Page;
 class QStackedWidget;
-class SettingsPage;
 class Sidebar;
 
 /**
@@ -32,10 +33,13 @@ private:
     void addPage(const QString &icon, Page *page);
     void openMacroPage();
     void openFirmwareSettings();
+    void openDiagnostics();
+    void openSettings(SettingsPage::Section section);
 
     Device *m_device;
     Sidebar *m_sidebar;
     QStackedWidget *m_pages;
+    OverviewPage *m_overviewPage;
     Page *m_macroPage;
     SettingsPage *m_settingsPage;
 };
