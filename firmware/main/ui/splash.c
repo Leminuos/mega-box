@@ -4,16 +4,8 @@
 #include "lvgl.h"
 
 #include "ui/fonts/fonts.h"
+#include "ui/logo.h"
 #include "ui/theme.h"
-
-static lv_obj_t *create_box(lv_obj_t *parent, int32_t width, int32_t height, int32_t radius)
-{
-    lv_obj_t *box = lv_obj_create(parent);
-    lv_obj_remove_style_all(box);
-    lv_obj_set_size(box, width, height);
-    lv_obj_set_style_radius(box, radius, 0);
-    return box;
-}
 
 static lv_obj_t *create_text(lv_obj_t *parent, const char *text, const lv_font_t *font, lv_color_t color)
 {
@@ -22,23 +14,6 @@ static lv_obj_t *create_text(lv_obj_t *parent, const char *text, const lv_font_t
     lv_obj_set_style_text_font(label, font, 0);
     lv_obj_set_style_text_color(label, color, 0);
     return label;
-}
-
-static void create_logo(lv_obj_t *screen)
-{
-    lv_obj_t *logo = create_box(screen, 64, 64, 17);
-    lv_obj_align(logo, LV_ALIGN_TOP_MID, 0, 46);
-    lv_obj_set_style_bg_color(logo, THEME_COLOR_ACCENT, 0);
-    lv_obj_set_style_bg_opa(logo, LV_OPA_COVER, 0);
-    lv_obj_set_style_shadow_color(logo, THEME_COLOR_ACCENT, 0);
-    lv_obj_set_style_shadow_opa(logo, LV_OPA_COVER / 4, 0);
-    lv_obj_set_style_shadow_width(logo, 10, 0);
-    lv_obj_set_style_shadow_offset_y(logo, 4, 0);
-
-    lv_obj_t *frame = create_box(logo, 28, 28, 7);
-    lv_obj_center(frame);
-    lv_obj_set_style_border_width(frame, 4, 0);
-    lv_obj_set_style_border_color(frame, lv_color_white(), 0);
 }
 
 static void set_progress(void *bar, int32_t percent)
@@ -74,7 +49,7 @@ void splash_show(uint32_t duration_ms)
     lv_obj_t *screen = lv_obj_create(NULL);
     lv_obj_set_style_bg_color(screen, THEME_COLOR_BG, 0);
 
-    create_logo(screen);
+    lv_obj_align(logo_create(screen, 64), LV_ALIGN_TOP_MID, 0, 46);
 
     lv_obj_t *name = create_text(screen, "Mega Box", &manrope_26_extrabold, THEME_COLOR_TEXT);
     lv_obj_align(name, LV_ALIGN_TOP_MID, 0, 121);

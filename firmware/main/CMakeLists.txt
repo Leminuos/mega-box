@@ -14,6 +14,7 @@ set(SOURCES
     "ui/clock_text.c"
     "ui/dock.c"
     "ui/key.c"
+    "ui/logo.c"
     "ui/quick_panel.c"
     "ui/screens.c"
     "ui/settings_page.c"
