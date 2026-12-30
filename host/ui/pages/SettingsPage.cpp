@@ -7,6 +7,9 @@
 #include <QStackedLayout>
 #include <QVBoxLayout>
 
+#include <algorithm>
+#include <array>
+
 #include "../Theme.h"
 #include "../widgets/Button.h"
 #include "../widgets/ComboBox.h"
@@ -41,6 +44,23 @@ constexpr int NewsItemGap = 4;
 constexpr int BulletGap = 10;
 constexpr int LogBarTop = 14;
 constexpr int LogButtonGap = 8;
+
+// Thời gian ứng với từng lựa chọn giảm sáng, lựa chọn cuối là không giảm
+constexpr std::array DimSeconds{15, 30, 60, 300};
+const QStringList DimOptions{
+    "Sau 15 giây",
+    "Sau 30 giây",
+    "Sau 1 phút",
+    "Sau 5 phút",
+    "Không giảm",
+};
+
+int dimOptionOf(const BoxSettings &settings)
+{
+    if (!settings.isAutoDimOn) return int(DimSeconds.size());
+    const auto found = std::find(DimSeconds.begin(), DimSeconds.end(), settings.dimAfterSeconds);
+    return found == DimSeconds.end() ? -1 : int(found - DimSeconds.begin());
+}
 
 QHBoxLayout *createRow(
     const QString &title,
@@ -77,11 +97,9 @@ QHBoxLayout *createRow(
     return createRow(title, noteLabel, controls);
 }
 
-QHBoxLayout *createSliderRow(const QString &title, int percent)
+QHBoxLayout *createSliderRow(Slider *slider, TextLabel *note = nullptr)
 {
-    auto *slider = new Slider(title);
-    slider->setValue(percent);
-    return createRow(title, QString(), {slider, new PercentLabel(slider)});
+    return createRow(slider->accessibleName(), note, {slider, new PercentLabel(slider)});
 }
 
 QHBoxLayout *createSwitchRow(const QString &title, const QString &note, bool isOn)
@@ -112,27 +130,6 @@ QVBoxLayout *stackRows(const QList<QLayout *> &rows)
     }
     layout->addStretch(1);
     return layout;
-}
-
-QLayout *createDisplayContent()
-{
-    const QStringList dimOptions{"Sau 30 giây", "Sau 1 phút", "Không giảm"};
-    auto *dimBox = new ComboBox("Tự giảm sáng khi không dùng", dimOptions);
-    dimBox->setFixedWidth(DimBoxWidth);
-
-    return stackRows({
-        createSliderRow("Độ sáng", 70),
-        createRow("Tự giảm sáng khi không dùng", QString(), {dimBox}),
-    });
-}
-
-QLayout *createSoundContent()
-{
-    return stackRows({
-        createSliderRow("Âm lượng loa", 40),
-        createSwitchRow("Âm thanh khởi động", QString(), true),
-        createSwitchRow("Âm khi chạm", QString(), false),
-    });
 }
 
 QHBoxLayout *createNewsItem(const QString &text)
@@ -213,12 +210,23 @@ SettingsPage::SettingsPage(QWidget *parent)
       m_group(new QButtonGroup(this)),
       m_menuLayout(new QVBoxLayout),
       m_sections(new QStackedLayout),
+      m_savedLabel(new IconLabel("status_connected", "Đã lưu lên box", Theme::Good)),
+      m_brightnessSlider(new Slider("Độ sáng")),
+      m_dimBox(new ComboBox("Tự giảm sáng khi không dùng", DimOptions)),
+      m_volumeSlider(new Slider("Âm lượng loa")),
+      m_mutedNote(new TextLabel(
+          "Box đang tắt tiếng",
+          Theme::TextStyle::Note,
+          Theme::TextMuted
+      )),
+      m_startupSwitch(new Switch("Âm thanh khởi động")),
+      m_touchSwitch(new Switch("Âm khi chạm")),
       m_usbNote(new TextLabel({}, Theme::TextStyle::Note, Theme::TextMuted)),
       m_usbState(new TextLabel({}, Theme::TextStyle::BodyBold)),
       m_logView(new LogView),
       m_pingButton(new Button("Gửi Ping"))
 {
-    addHeaderWidget(new IconLabel("status_connected", "Đã lưu lên box", Theme::Good));
+    addHeaderWidget(m_savedLabel);
 
     m_menuLayout->setContentsMargins(0, FocusSpace, 0, VerticalMargin);
     m_menuLayout->setSpacing(MenuItemGap);
@@ -233,7 +241,9 @@ SettingsPage::SettingsPage(QWidget *parent)
     contentLayout()->addLayout(columns);
 
     connect(m_group, &QButtonGroup::idClicked, m_sections, &QStackedLayout::setCurrentIndex);
+    connect(m_group, &QButtonGroup::idClicked, this, &SettingsPage::updateSavedLabel);
     addSections();
+    setSettings(std::nullopt, false);
     setConnection(Device::State::Disconnected, {});
 }
 
@@ -271,9 +281,51 @@ void SettingsPage::setConnection(Device::State state, const QString &portName)
     }
 }
 
+void SettingsPage::setSettings(const std::optional<BoxSettings> &settings, bool isSaved)
+{
+    m_displaySection->setEnabled(settings.has_value());
+    m_soundSection->setEnabled(settings.has_value());
+    m_isSaved = isSaved;
+    updateSavedLabel();
+
+    // Mất kết nối thì giữ giá trị cũ, chỉ làm mờ
+    if (settings) m_settings = *settings;
+    m_brightnessSlider->showValue(m_settings.brightness);
+    m_dimBox->setCurrentIndex(dimOptionOf(m_settings));
+    m_volumeSlider->showValue(m_settings.speakerVolume);
+    m_mutedNote->setVisible(m_settings.isMuted);
+    m_startupSwitch->setChecked(m_settings.isStartupSoundOn);
+    m_touchSwitch->setChecked(m_settings.isTouchSoundOn);
+}
+
 void SettingsPage::appendLog(const QString &line)
 {
     m_logView->appendPlainText(line);
+}
+
+QLayout *SettingsPage::createDisplayContent()
+{
+    m_dimBox->setFixedWidth(DimBoxWidth);
+    connect(m_brightnessSlider, &Slider::valueEdited, this, &SettingsPage::changeBrightness);
+    connect(m_dimBox, &ComboBox::activated, this, &SettingsPage::changeDimming);
+
+    return stackRows({
+        createSliderRow(m_brightnessSlider),
+        createRow(m_dimBox->accessibleName(), QString(), {m_dimBox}),
+    });
+}
+
+QLayout *SettingsPage::createSoundContent()
+{
+    connect(m_volumeSlider, &Slider::valueEdited, this, &SettingsPage::changeVolume);
+    connect(m_startupSwitch, &Switch::clicked, this, &SettingsPage::changeStartupSound);
+    connect(m_touchSwitch, &Switch::clicked, this, &SettingsPage::changeTouchSound);
+
+    return stackRows({
+        createSliderRow(m_volumeSlider, m_mutedNote),
+        createRow(m_startupSwitch->accessibleName(), QString(), {m_startupSwitch}),
+        createRow(m_touchSwitch->accessibleName(), QString(), {m_touchSwitch}),
+    });
 }
 
 QLayout *SettingsPage::createConnectionContent()
@@ -310,10 +362,59 @@ void SettingsPage::copyLog()
     QGuiApplication::clipboard()->setText(m_logView->toPlainText());
 }
 
+void SettingsPage::changeBrightness(int percent)
+{
+    m_settings.brightness = percent;
+    emit settingsEdited(m_settings);
+}
+
+void SettingsPage::changeDimming(int option)
+{
+    m_settings.isAutoDimOn = option < int(DimSeconds.size());
+    if (m_settings.isAutoDimOn) m_settings.dimAfterSeconds = DimSeconds[option];
+    emit settingsEdited(m_settings);
+}
+
+void SettingsPage::changeVolume(int percent)
+{
+    m_settings.speakerVolume = percent;
+    m_settings.isMuted = false;
+    emit settingsEdited(m_settings);
+}
+
+void SettingsPage::changeStartupSound(bool isOn)
+{
+    m_settings.isStartupSoundOn = isOn;
+    emit settingsEdited(m_settings);
+}
+
+void SettingsPage::changeTouchSound(bool isOn)
+{
+    m_settings.isTouchSoundOn = isOn;
+    emit settingsEdited(m_settings);
+}
+
+void SettingsPage::updateSavedLabel()
+{
+    const Section section = Section(m_group->checkedId());
+    const bool isBoxSection = section == Section::Display || section == Section::Sound;
+    m_savedLabel->setVisible(m_isSaved && isBoxSection);
+}
+
 void SettingsPage::addSections()
 {
-    addSection(Section::Display, "settings_display", "Màn hình box", createDisplayContent());
-    addSection(Section::Sound, "settings_sound", "Âm thanh box", createSoundContent());
+    m_displaySection = addSection(
+        Section::Display,
+        "settings_display",
+        "Màn hình box",
+        createDisplayContent()
+    );
+    m_soundSection = addSection(
+        Section::Sound,
+        "settings_sound",
+        "Âm thanh box",
+        createSoundContent()
+    );
     addSection(Section::Connection, "settings_connection", "Kết nối", createConnectionContent());
     addSection(Section::Firmware, "download", "Firmware", createFirmwareContent());
     m_menuLayout->addSpacing(MenuGroupGap);

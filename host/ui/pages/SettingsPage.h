@@ -1,14 +1,20 @@
 #pragma once
 
+#include <optional>
+
 #include "../../device/Device.h"
 #include "Page.h"
 
 class Button;
+class ComboBox;
+class IconLabel;
 class LogView;
 class QButtonGroup;
 class QLayout;
 class QStackedLayout;
 class QVBoxLayout;
+class Slider;
+class Switch;
 class TextLabel;
 
 /**
@@ -50,6 +56,14 @@ public:
     void setConnection(Device::State state, const QString &portName);
 
     /**
+     * Đổi cài đặt đang hiện ở mục Màn hình box và Âm thanh box.
+     *
+     * @param settings  Cài đặt của box, trống thì làm mờ hai mục
+     * @param isSaved   true nếu box đã lưu cài đặt này
+     */
+    void setSettings(const std::optional<BoxSettings> &settings, bool isSaved);
+
+    /**
      * Thêm một dòng vào log ở mục Chẩn đoán.
      *
      * @param line  Nội dung, không có ký tự xuống dòng ở cuối
@@ -58,15 +72,30 @@ public:
 
 signals:
     /**
+     * Báo người dùng vừa đổi cài đặt của box.
+     *
+     * @param settings  Toàn bộ cài đặt mới
+     */
+    void settingsEdited(const BoxSettings &settings);
+
+    /**
      * Báo người dùng muốn gửi Ping tới box.
      */
     void pingRequested();
 
 private:
     void addSections();
+    QLayout *createDisplayContent();
+    QLayout *createSoundContent();
     QLayout *createConnectionContent();
     QLayout *createDiagnosticsContent();
     void copyLog();
+    void changeBrightness(int percent);
+    void changeDimming(int option);
+    void changeVolume(int percent);
+    void changeStartupSound(bool isOn);
+    void changeTouchSound(bool isOn);
+    void updateSavedLabel();
     QWidget *addSection(
         Section section,
         const QString &icon,
@@ -77,8 +106,19 @@ private:
     QButtonGroup *m_group;
     QVBoxLayout *m_menuLayout;
     QStackedLayout *m_sections;
+    IconLabel *m_savedLabel;
+    QWidget *m_displaySection = nullptr;
+    QWidget *m_soundSection = nullptr;
+    Slider *m_brightnessSlider;
+    ComboBox *m_dimBox;
+    Slider *m_volumeSlider;
+    TextLabel *m_mutedNote;
+    Switch *m_startupSwitch;
+    Switch *m_touchSwitch;
     TextLabel *m_usbNote;
     TextLabel *m_usbState;
     LogView *m_logView;
     Button *m_pingButton;
+    BoxSettings m_settings;
+    bool m_isSaved = false;
 };

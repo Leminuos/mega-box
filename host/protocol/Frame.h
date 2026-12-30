@@ -16,9 +16,11 @@ enum class MessageType : quint8 {
     Pong = 0x02,          /* Box trả lời Ping */
     Ack = 0x03,           /* Box đã nhận frame có AckRequestFlag */
     Info = 0x10,          /* Thông tin box */
+    Settings = 0x11,      /* Cài đặt hiện tại của box */
     Screen = 0x12,        /* Màn đang mở trên box */
     ScreenImage = 0x17,   /* Một phần hình màn hình của box */
     GetState = 0x20,      /* App hỏi trạng thái box */
+    SetSettings = 0x21,   /* App đổi cài đặt của box */
     ShowScreen = 0x22,    /* App yêu cầu mở một màn */
     SetPreview = 0x2C,    /* App bật hoặc tắt nhận hình */
     Time = 0x40,          /* Giờ của PC */

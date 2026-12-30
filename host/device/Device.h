@@ -11,6 +11,7 @@
 #include "../protocol/Frame.h"
 #include "../protocol/ScreenImage.h"
 #include "BoxScreen.h"
+#include "BoxSettings.h"
 
 /**
  * Đại diện cho box: tự tìm box, giữ kết nối và tự kết nối lại khi mất.
@@ -76,6 +77,29 @@ public:
     qint64 uptimeSeconds() const;
 
     /**
+     * Lấy cài đặt của box.
+     *
+     * @return Gồm cả thay đổi box chưa xác nhận, trống khi chưa nhận được
+     */
+    std::optional<BoxSettings> settings() const;
+
+    /**
+     * Kiểm tra cài đặt đang có đã được box lưu chưa.
+     *
+     * @return true nếu box đã xác nhận mọi thay đổi
+     */
+    bool isSettingsSaved() const;
+
+    /**
+     * Đổi cài đặt của box. Box lưu xong thì phát settingsChanged().
+     *
+     * Các lần đổi liền nhau được gộp lại để box không phải ghi flash nhiều lần.
+     *
+     * @param settings  Toàn bộ cài đặt mới
+     */
+    void changeSettings(const BoxSettings &settings);
+
+    /**
      * Lấy màn đang mở trên box.
      *
      * @return Màn box báo gần nhất
@@ -135,6 +159,11 @@ signals:
     void infoChanged();
 
     /**
+     * Báo cài đặt của box hoặc trạng thái đã lưu vừa đổi.
+     */
+    void settingsChanged();
+
+    /**
      * Báo màn đang mở trên box.
      *
      * Phát cả khi box không đổi màn được theo yêu cầu, để giao diện hiện lại đúng màn.
@@ -153,6 +182,8 @@ private:
     void sendPing();
     quint16 sendFrame(MessageType type, const QByteArray &payload = {}, quint8 flags = 0);
     void sendRequest(MessageType type, const QByteArray &payload = {});
+    void sendSettings();
+    void clearSettings();
     void checkAcks();
     void readFrames();
     void handleFrame(const Frame &frame);
@@ -160,6 +191,7 @@ private:
     void handlePong(const Frame &pong);
     bool handleAck(const Frame &ack);
     bool handleInfo(const QByteArray &payload);
+    bool handleSettings(const QByteArray &payload);
     bool handleScreen(const QByteArray &payload);
     bool handleScreenImage(const QByteArray &payload);
     void handlePortError(QSerialPort::SerialPortError error);
@@ -175,6 +207,9 @@ private:
     Info m_info;
     qint64 m_uptimeAtInfo = -1;
     QElapsedTimer m_sinceInfo;
+    std::optional<BoxSettings> m_settings;
+    std::optional<BoxSettings> m_requestedSettings;
+    QTimer m_settingsTimer;
     BoxScreen m_screen = BoxScreen::Home;
     ScreenImage m_screenImage;
     bool m_isPreviewEnabled = false;

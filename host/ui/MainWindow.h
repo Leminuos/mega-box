@@ -37,6 +37,7 @@ private:
     void updateConnection();
     void updateInfo();
     void updateUptime();
+    void updateSettings();
     void updateScreen();
     void updateScreenImage();
     void addPages();

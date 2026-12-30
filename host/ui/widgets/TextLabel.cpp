@@ -1,5 +1,11 @@
 #include "TextLabel.h"
 
+namespace {
+
+constexpr float DisabledOpacity = 0.5f;
+
+} // namespace
+
 TextLabel::TextLabel(
     const QString &text,
     Theme::TextStyle style,
@@ -13,7 +19,11 @@ TextLabel::TextLabel(
 
 void TextLabel::setColor(const QColor &color)
 {
+    QColor disabledColor = color;
+    disabledColor.setAlphaF(DisabledOpacity);
+
     QPalette textPalette = palette();
     textPalette.setColor(QPalette::WindowText, color);
+    textPalette.setColor(QPalette::Disabled, QPalette::WindowText, disabledColor);
     setPalette(textPalette);
 }

@@ -47,6 +47,7 @@ MainWindow::MainWindow(Device *device, QWidget *parent)
     connect(m_sidebar, &Sidebar::itemSelected, m_pages, &QStackedWidget::setCurrentIndex);
     connect(m_device, &Device::stateChanged, this, &MainWindow::updateConnection);
     connect(m_device, &Device::infoChanged, this, &MainWindow::updateInfo);
+    connect(m_device, &Device::settingsChanged, this, &MainWindow::updateSettings);
     connect(m_device, &Device::screenChanged, this, &MainWindow::updateScreen);
     connect(m_device, &Device::screenImageChanged, this, &MainWindow::updateScreenImage);
     connect(&m_uptimeTimer, &QTimer::timeout, this, &MainWindow::updateUptime);
@@ -67,6 +68,7 @@ void MainWindow::updateConnection()
     m_overviewPage->setConnection(state, portName);
     m_settingsPage->setConnection(state, portName);
     updateInfo();
+    updateSettings();
     updateScreenImage();
 }
 
@@ -79,6 +81,13 @@ void MainWindow::updateInfo()
 void MainWindow::updateUptime()
 {
     m_overviewPage->setUptime(m_device->uptimeSeconds());
+}
+
+void MainWindow::updateSettings()
+{
+    const std::optional<BoxSettings> settings = m_device->settings();
+    if (settings) m_overviewPage->setSettings(*settings);
+    m_settingsPage->setSettings(settings, m_device->isSettingsSaved());
 }
 
 void MainWindow::updateScreen()
@@ -108,6 +117,8 @@ void MainWindow::addPages()
         this,
         &MainWindow::openDiagnostics
     );
+    connect(m_overviewPage, &OverviewPage::settingsEdited, m_device, &Device::changeSettings);
+    connect(m_settingsPage, &SettingsPage::settingsEdited, m_device, &Device::changeSettings);
     connect(m_settingsPage, &SettingsPage::pingRequested, m_device, &Device::ping);
 
     addPage("nav_overview", m_overviewPage);

@@ -15,6 +15,7 @@ constexpr int HorizontalPadding = 10;
 constexpr int IconSize = 16;
 constexpr int IconGap = 8;
 constexpr int ListItemHeight = 32;
+constexpr qreal DisabledOpacity = 0.5;
 
 } // namespace
 
@@ -46,8 +47,9 @@ void ComboBox::paintEvent(QPaintEvent *)
 
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
+    if (!isEnabled()) painter.setOpacity(DisabledOpacity);
     painter.setPen(Theme::ControlBorder);
-    painter.setBrush(underMouse() ? Theme::SurfaceAlt : Theme::Surface);
+    painter.setBrush(isEnabled() && underMouse() ? Theme::SurfaceAlt : Theme::Surface);
     painter.drawRoundedRect(frame, radius, radius);
 
     painter.setPen(Theme::Text);

@@ -126,12 +126,9 @@ QHBoxLayout *createInfoRow(const QString &name, TextLabel *value)
     return row;
 }
 
-QHBoxLayout *createSliderRow(const QString &name, int percent)
+QHBoxLayout *createSliderRow(Slider *slider)
 {
-    auto *slider = new Slider(name);
-    slider->setValue(percent);
-
-    QHBoxLayout *row = createRow(name);
+    QHBoxLayout *row = createRow(slider->accessibleName());
     row->addWidget(slider);
     row->addSpacing(SliderGap);
     row->addWidget(new PercentLabel(slider));
@@ -151,6 +148,8 @@ OverviewPage::OverviewPage(QWidget *parent)
       m_connectionValue(createValueLabel()),
       m_firmwareValue(createValueLabel()),
       m_uptimeValue(createValueLabel()),
+      m_brightnessSlider(new Slider("Độ sáng")),
+      m_volumeSlider(new Slider("Âm lượng loa")),
       m_macroPanel(new MacroPanel)
 {
     m_pauseButton->setIconName("pause");
@@ -196,6 +195,13 @@ void OverviewPage::setInfo(const Device::Info &info)
 void OverviewPage::setUptime(qint64 seconds)
 {
     m_uptimeValue->setText(uptimeText(seconds));
+}
+
+void OverviewPage::setSettings(const BoxSettings &settings)
+{
+    m_settings = settings;
+    m_brightnessSlider->showValue(settings.brightness);
+    m_volumeSlider->showValue(settings.speakerVolume);
 }
 
 void OverviewPage::setScreen(BoxScreen screen)
@@ -270,8 +276,24 @@ QVBoxLayout *OverviewPage::createPreviewSection()
     return section;
 }
 
+void OverviewPage::changeBrightness(int percent)
+{
+    m_settings.brightness = percent;
+    emit settingsEdited(m_settings);
+}
+
+void OverviewPage::changeVolume(int percent)
+{
+    m_settings.speakerVolume = percent;
+    m_settings.isMuted = false;
+    emit settingsEdited(m_settings);
+}
+
 QVBoxLayout *OverviewPage::createDeviceSection()
 {
+    connect(m_brightnessSlider, &Slider::valueEdited, this, &OverviewPage::changeBrightness);
+    connect(m_volumeSlider, &Slider::valueEdited, this, &OverviewPage::changeVolume);
+
     auto *header = new QHBoxLayout;
     header->addStrut(HeaderHeight);
     header->addWidget(new TextLabel("Mega Box", Theme::TextStyle::SectionTitle));
@@ -285,8 +307,8 @@ QVBoxLayout *OverviewPage::createDeviceSection()
         createInfoRow("Firmware", m_firmwareValue),
         createInfoRow("Giao thức", protocolValue),
         createInfoRow("Đã chạy", m_uptimeValue),
-        createSliderRow("Độ sáng", 70),
-        createSliderRow("Âm lượng loa", 40),
+        createSliderRow(m_brightnessSlider),
+        createSliderRow(m_volumeSlider),
     };
 
     auto *section = new QVBoxLayout;

@@ -26,6 +26,14 @@ Slider::Slider(const QString &name, QWidget *parent)
     setCursor(Qt::PointingHandCursor);
     setFixedSize(SliderSize);
     setRange(0, MaxValue);
+
+    connect(this, &QSlider::actionTriggered, this, &Slider::handleAction);
+    connect(this, &QSlider::sliderReleased, this, [this] { emit valueEdited(value()); });
+}
+
+void Slider::showValue(int value)
+{
+    if (!isSliderDown()) setValue(value);
 }
 
 void Slider::paintEvent(QPaintEvent *)
@@ -55,6 +63,12 @@ void Slider::wheelEvent(QWheelEvent *event)
 {
     // Để trang nhận sự kiện cuộn, tránh đổi giá trị ngoài ý muốn
     event->ignore();
+}
+
+void Slider::handleAction(int action)
+{
+    // Kéo chuột thì chờ thả tay. Lúc này value() chưa đổi, vị trí mới nằm ở sliderPosition()
+    if (action != SliderMove) emit valueEdited(sliderPosition());
 }
 
 QRectF Slider::knobRect() const

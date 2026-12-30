@@ -10,6 +10,7 @@ class ConnectionGuide;
 class MacroPanel;
 class QStackedLayout;
 class QVBoxLayout;
+class Slider;
 class TextLabel;
 
 /**
@@ -46,6 +47,13 @@ public:
     void setUptime(qint64 seconds);
 
     /**
+     * Đổi độ sáng và âm lượng đang hiện.
+     *
+     * @param settings  Cài đặt của box
+     */
+    void setSettings(const BoxSettings &settings);
+
+    /**
      * Đổi màn đang hiện trong ô chọn màn.
      *
      * @param screen  Màn đang mở trên box
@@ -60,6 +68,13 @@ public:
     void setScreenImage(const QImage &image);
 
 signals:
+    /**
+     * Báo người dùng vừa đổi cài đặt của box.
+     *
+     * @param settings  Toàn bộ cài đặt mới
+     */
+    void settingsEdited(const BoxSettings &settings);
+
     /**
      * Báo người dùng muốn sửa nút macro.
      */
@@ -99,6 +114,8 @@ private:
     QVBoxLayout *createDeviceSection();
     QVBoxLayout *createMacroSection();
     void showProfile(int index);
+    void changeBrightness(int percent);
+    void changeVolume(int percent);
 
     QStackedLayout *m_views;
     ConnectionGuide *m_guide;
@@ -109,5 +126,8 @@ private:
     TextLabel *m_connectionValue;
     TextLabel *m_firmwareValue;
     TextLabel *m_uptimeValue;
+    Slider *m_brightnessSlider;
+    Slider *m_volumeSlider;
+    BoxSettings m_settings;
     MacroPanel *m_macroPanel;
 };

@@ -22,8 +22,59 @@ constexpr auto LinkTimeout = 3s;
 constexpr auto RetryDelay = 2s;
 constexpr auto AckTimeout = 1s;
 
+constexpr auto SettingsDelay = 100ms;
+
 constexpr int UnknownBattery = 255;
 constexpr int InfoFixedSize = 6;
+constexpr int SettingsSize = 7;
+constexpr int MaxPercent = 100;
+
+constexpr quint8 AutoDimSwitch = 0x01;
+constexpr quint8 StartupSoundSwitch = 0x02;
+constexpr quint8 TouchSoundSwitch = 0x04;
+constexpr quint8 MutedSwitch = 0x08;
+constexpr quint8 SilentSwitch = 0x10;
+
+QByteArray encodeSettings(const BoxSettings &settings)
+{
+    quint8 switches = 0;
+    if (settings.isAutoDimOn) switches |= AutoDimSwitch;
+    if (settings.isStartupSoundOn) switches |= StartupSoundSwitch;
+    if (settings.isTouchSoundOn) switches |= TouchSoundSwitch;
+    if (settings.isMuted) switches |= MutedSwitch;
+    if (settings.isSilent) switches |= SilentSwitch;
+
+    QByteArray payload(SettingsSize, 0);
+    payload[0] = char(settings.brightness);
+    payload[1] = char(settings.speakerVolume);
+    qToLittleEndian<quint16>(quint16(settings.dimAfterSeconds), payload.data() + 2);
+    payload[4] = char(switches);
+    payload[5] = char(settings.notificationSound);
+    payload[6] = char(settings.focusSound);
+    return payload;
+}
+
+std::optional<BoxSettings> decodeSettings(const QByteArray &payload)
+{
+    if (payload.size() != SettingsSize) return std::nullopt;
+
+    const quint8 switches = quint8(payload.at(4));
+    BoxSettings settings;
+    settings.brightness = quint8(payload.at(0));
+    settings.speakerVolume = quint8(payload.at(1));
+    settings.dimAfterSeconds = qFromLittleEndian<quint16>(payload.constData() + 2);
+    settings.isAutoDimOn = switches & AutoDimSwitch;
+    settings.isStartupSoundOn = switches & StartupSoundSwitch;
+    settings.isTouchSoundOn = switches & TouchSoundSwitch;
+    settings.isMuted = switches & MutedSwitch;
+    settings.isSilent = switches & SilentSwitch;
+    settings.notificationSound = quint8(payload.at(5));
+    settings.focusSound = quint8(payload.at(6));
+
+    if (settings.brightness > MaxPercent) return std::nullopt;
+    if (settings.speakerVolume > MaxPercent) return std::nullopt;
+    return settings;
+}
 
 QString findBoxPort()
 {
@@ -45,10 +96,13 @@ Device::Device(QObject *parent) : QObject(parent)
     m_timeoutTimer.setSingleShot(true);
     m_retryTimer.setInterval(RetryDelay);
     m_retryTimer.setSingleShot(true);
+    m_settingsTimer.setInterval(SettingsDelay);
+    m_settingsTimer.setSingleShot(true);
 
     connect(&m_pingTimer, &QTimer::timeout, this, &Device::sendPing);
     connect(&m_pingTimer, &QTimer::timeout, this, &Device::checkAcks);
     connect(&m_retryTimer, &QTimer::timeout, this, &Device::connectToBox);
+    connect(&m_settingsTimer, &QTimer::timeout, this, &Device::sendSettings);
     connect(
         &m_timeoutTimer,
         &QTimer::timeout,
@@ -91,6 +145,25 @@ qint64 Device::uptimeSeconds() const
 {
     if (m_uptimeAtInfo < 0) return -1;
     return m_uptimeAtInfo + m_sinceInfo.elapsed() / 1000;
+}
+
+std::optional<BoxSettings> Device::settings() const
+{
+    return m_requestedSettings ? m_requestedSettings : m_settings;
+}
+
+bool Device::isSettingsSaved() const
+{
+    return m_settings && !m_requestedSettings;
+}
+
+void Device::changeSettings(const BoxSettings &settings)
+{
+    if (m_state != State::Connected || !m_settings) return;
+
+    m_requestedSettings = settings;
+    m_settingsTimer.start();
+    emit settingsChanged();
 }
 
 BoxScreen Device::screen() const
@@ -186,6 +259,7 @@ void Device::disconnectFromBox(const QString &reason, State nextState)
     m_pingTimer.stop();
     m_timeoutTimer.stop();
     m_port.close();
+    clearSettings();
     m_retryTimer.start();
     setState(nextState);
 }
@@ -220,6 +294,20 @@ void Device::sendRequest(MessageType type, const QByteArray &payload)
     m_pendingAcks[sendFrame(type, payload, AckRequestFlag)].start();
 }
 
+void Device::sendSettings()
+{
+    if (m_requestedSettings) {
+        sendRequest(MessageType::SetSettings, encodeSettings(*m_requestedSettings));
+    }
+}
+
+void Device::clearSettings()
+{
+    m_settingsTimer.stop();
+    m_settings.reset();
+    m_requestedSettings.reset();
+}
+
 void Device::checkAcks()
 {
     const auto isExpired = [](const auto &pending) {
@@ -229,6 +317,9 @@ void Device::checkAcks()
     if (lostCount == 0) return;
 
     qCWarning(lcDevice) << "Box did not confirm" << lostCount << "messages";
+    m_settingsTimer.stop();
+    m_requestedSettings.reset();
+    emit settingsChanged();
     emit screenChanged();
 }
 
@@ -266,6 +357,7 @@ bool Device::handleMessage(const Frame &frame)
     switch (frame.type) {
     case MessageType::Ack:         return handleAck(frame);
     case MessageType::Info:        return handleInfo(frame.payload);
+    case MessageType::Settings:    return handleSettings(frame.payload);
     case MessageType::Screen:      return handleScreen(frame.payload);
     case MessageType::ScreenImage: return handleScreenImage(frame.payload);
     default:                       return false;
@@ -314,6 +406,18 @@ bool Device::handleInfo(const QByteArray &payload)
     m_uptimeAtInfo = qFromLittleEndian<quint32>(payload.constData() + 1);
     m_sinceInfo.start();
     emit infoChanged();
+    return true;
+}
+
+bool Device::handleSettings(const QByteArray &payload)
+{
+    const std::optional<BoxSettings> settings = decodeSettings(payload);
+    if (!settings) return false;
+
+    m_settings = settings;
+    // Người dùng vừa đổi tiếp thì giữ giá trị mới, box sẽ báo lại sau lần gửi sắp tới
+    if (!m_settingsTimer.isActive()) m_requestedSettings.reset();
+    emit settingsChanged();
     return true;
 }
 
