@@ -2,6 +2,7 @@
 #include <QLoggingCategory>
 
 #include "device/Device.h"
+#include "services/TimeService.h"
 #include "ui/MainWindow.h"
 #include "ui/Theme.h"
 
@@ -15,6 +16,7 @@ int main(int argc, char *argv[])
     Theme::apply(app);
 
     Device device;
+    TimeService timeService(&device);
     MainWindow window(&device);
     window.show();
 

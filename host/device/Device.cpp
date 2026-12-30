@@ -75,6 +75,12 @@ QString Device::portName() const
     return m_port.isOpen() ? m_port.portName() : QString();
 }
 
+void Device::send(MessageType type, const QByteArray &payload)
+{
+    if (m_state != State::Connected) return;
+    sendFrame(type, payload);
+}
+
 void Device::connectToBox()
 {
     const QString portName = findBoxPort();
@@ -125,12 +131,18 @@ void Device::setState(State state)
 
 void Device::sendPing()
 {
-    Frame ping;
-    ping.type = MessageType::Ping;
-    ping.seq = m_nextSeq++;
-    m_pingSeq = ping.seq;
     m_pingClock.start();
-    m_port.write(ping.encode());
+    m_pingSeq = sendFrame(MessageType::Ping);
+}
+
+quint16 Device::sendFrame(MessageType type, const QByteArray &payload)
+{
+    Frame frame;
+    frame.type = type;
+    frame.seq = m_nextSeq++;
+    frame.payload = payload;
+    m_port.write(frame.encode());
+    return frame.seq;
 }
 
 void Device::readFrames()

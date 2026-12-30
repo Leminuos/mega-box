@@ -46,6 +46,14 @@ public:
      */
     QString portName() const;
 
+    /**
+     * Gửi một message tới box. Chưa kết nối thì bỏ qua.
+     *
+     * @param type     Loại message
+     * @param payload  Dữ liệu của message, xem docs/protocol.md
+     */
+    void send(MessageType type, const QByteArray &payload);
+
 signals:
     /**
      * Báo trạng thái kết nối vừa đổi.
@@ -59,6 +67,7 @@ private:
     void disconnectFromBox(const QString &reason);
     void setState(State state);
     void sendPing();
+    quint16 sendFrame(MessageType type, const QByteArray &payload = {});
     void readFrames();
     void handleFrame(const Frame &frame);
     void handlePong(const Frame &pong);

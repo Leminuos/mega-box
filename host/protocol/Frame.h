@@ -13,6 +13,7 @@ inline constexpr quint8 ProtocolVersion = 1; /* Phiên bản trong docs/protocol
 enum class MessageType : quint8 {
     Ping = 0x01,   /* App hỏi box còn kết nối không */
     Pong = 0x02,   /* Box trả lời Ping */
+    Time = 0x40,   /* Giờ của PC */
 };
 
 /**
