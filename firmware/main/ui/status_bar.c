@@ -2,6 +2,7 @@
 
 #include "lvgl.h"
 
+#include "ui/clock_text.h"
 #include "ui/fonts/fonts.h"
 #include "ui/icons/icons.h"
 #include "ui/theme.h"
@@ -106,7 +107,7 @@ void status_bar_create(void)
     lv_obj_set_style_text_font(s_bar, &manrope_12_bold, 0);
 
     lv_obj_t *left = create_row(s_bar, LV_ALIGN_LEFT_MID, 6);
-    create_label(left, "14:32");
+    clock_text_bind_time(create_label(left, ""));
     create_bell(left);
 
     s_title = lv_label_create(s_bar);

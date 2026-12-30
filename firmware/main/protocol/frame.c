@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "protocol/bytes.h"
+
 #define CRC_POLYNOMIAL  0x1021   /**< CRC-16/CCITT-FALSE */
 #define CRC_INITIAL     0xFFFF
 
@@ -16,17 +18,6 @@ static uint16_t calculate_crc(const uint8_t *data, size_t len)
         }
     }
     return crc;
-}
-
-static void write_u16(uint8_t *out, uint16_t value)
-{
-    out[0] = value & 0xFF;
-    out[1] = value >> 8;
-}
-
-static uint16_t read_u16(const uint8_t *data)
-{
-    return (uint16_t)(data[0] | (data[1] << 8));
 }
 
 size_t frame_write(const frame_t *frame, uint8_t *out)

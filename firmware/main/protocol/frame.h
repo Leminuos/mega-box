@@ -16,6 +16,7 @@
 typedef enum {
     MSG_PING = 0x01,   /**< App hỏi box còn kết nối không */
     MSG_PONG = 0x02,   /**< Box trả lời MSG_PING */
+    MSG_TIME = 0x40,   /**< Giờ của PC */
 } msg_type_t;
 
 /**

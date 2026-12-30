@@ -5,7 +5,9 @@
 #define STATUS_BAR_HEIGHT   20   /**< Chiều cao thanh trạng thái, pixel */
 
 /**
- * @brief Hiện thanh trạng thái ở dạng mất kết nối, phần trăm pin là "--%" tới khi có số thật
+ * @brief Hiện thanh trạng thái ở dạng mất kết nối, phần trăm pin là "--%" tới khi có số thật.
+ *
+ * @note Gọi sau clock_text_start().
  */
 void status_bar_create(void);
 

@@ -2,6 +2,7 @@
 
 #include <stdint.h>
 
+#include "ui/clock_text.h"
 #include "ui/fonts/fonts.h"
 #include "ui/icons/icons.h"
 
@@ -117,11 +118,11 @@ static lv_obj_t *create_label(lv_obj_t *card, const lv_font_t *font, uint32_t co
 static void create_clock(lv_obj_t *card, const look_t *look)
 {
     lv_obj_t *date = create_label(card, &manrope_12_bold, look->text_dim);
-    lv_label_set_text(date, "THỨ HAI · 21 THG 12");
+    clock_text_bind_date(date);
     lv_obj_set_pos(date, CARD_MARGIN, 9);
 
     lv_obj_t *time = create_label(card, &manrope_52_extrabold, look->text);
-    lv_label_set_text(time, "14:32");
+    clock_text_bind_time(time);
     lv_obj_set_style_text_letter_space(time, -2, 0);
     lv_obj_set_pos(time, CARD_MARGIN, 41);
 }

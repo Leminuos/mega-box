@@ -4,12 +4,25 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+#include "core/clock.h"
 #include "core/usb_cdc.h"
+#include "protocol/bytes.h"
 #include "protocol/cobs.h"
 #include "protocol/frame.h"
 
 #define LINK_TIMEOUT_MS     3000   /**< Không có frame hợp lệ trong thời gian này là mất kết nối */
 #define ENCODED_MAX_SIZE    COBS_MAX_SIZE(FRAME_MAX_SIZE)
+#define OFFSET_MIN_MINUTES  (-12 * 60)   /**< Múi giờ UTC-12 */
+#define OFFSET_MAX_MINUTES  (14 * 60)    /**< Múi giờ UTC+14 */
+
+/**
+ * @brief Cách nhận một loại message
+ */
+typedef struct {
+    msg_type_t type;                        /**< Loại message */
+    uint16_t length;                        /**< Số byte payload phải có */
+    void (*handle)(const frame_t *frame);   /**< Hàm xử lý */
+} message_t;
 
 static const char *TAG = "link";
 
@@ -69,6 +82,31 @@ static void handle_ping(const frame_t *ping)
     set_connected(false);
 }
 
+static void handle_time(const frame_t *frame)
+{
+    const uint32_t utc_s = read_u32(&frame->payload[0]);
+    const int16_t offset_min = (int16_t)read_u16(&frame->payload[4]);
+
+    if (offset_min < OFFSET_MIN_MINUTES || offset_min > OFFSET_MAX_MINUTES) {
+        ESP_LOGW(TAG, "Dropped TIME with UTC offset %d min", offset_min);
+        return;
+    }
+    clock_set(utc_s, offset_min);
+}
+
+static const message_t s_messages[] = {
+    {MSG_PING, 0, handle_ping},
+    {MSG_TIME, 6, handle_time},
+};
+
+static const message_t *find_message(uint8_t type)
+{
+    for (size_t i = 0; i < sizeof(s_messages) / sizeof(s_messages[0]); i++) {
+        if (s_messages[i].type == type) return &s_messages[i];
+    }
+    return NULL;
+}
+
 static void handle_frame(const frame_t *frame)
 {
     // PING được nhận ở mọi phiên bản để app biết box đang dùng phiên bản nào
@@ -80,17 +118,22 @@ static void handle_frame(const frame_t *frame)
         ESP_LOGW(TAG, "Dropped message 0x%02X, unsupported flags 0x%02X", frame->type, frame->flags);
         return;
     }
-    if (frame->type != MSG_PING) {
+    const message_t *message = find_message(frame->type);
+    if (message == NULL) {
         ESP_LOGW(TAG, "Dropped message 0x%02X, not supported", frame->type);
         return;
     }
-    if (frame->length != 0) {
-        ESP_LOGW(TAG, "Dropped PING with %u byte payload", frame->length);
+    if (frame->length != message->length) {
+        ESP_LOGW(TAG, "Dropped message 0x%02X with %u byte payload", frame->type, frame->length);
+        return;
+    }
+    if (frame->type != MSG_PING && !s_is_connected) {
+        ESP_LOGW(TAG, "Dropped message 0x%02X, not connected", frame->type);
         return;
     }
 
     s_last_frame_tick = xTaskGetTickCount();
-    handle_ping(frame);
+    message->handle(frame);
 }
 
 static void handle_rx_buffer(void)

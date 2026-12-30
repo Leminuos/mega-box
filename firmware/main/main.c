@@ -13,6 +13,7 @@
 #include "core/usb_cdc.h"
 #include "protocol/link.h"
 #include "ui/auto_dim.h"
+#include "ui/clock_text.h"
 #include "ui/dock.h"
 #include "ui/quick_panel.h"
 #include "ui/screens.h"
@@ -76,6 +77,7 @@ void app_main(void)
     lvgl_port_lock(0);
     auto_dim_start();
     touch_sound_start();
+    clock_text_start();
     dock_create();
     quick_panel_create();
     status_bar_create();
