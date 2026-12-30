@@ -13,12 +13,18 @@ typedef struct {
     bool auto_dim;          /**< Tự giảm sáng khi không chạm */
     uint16_t dim_after_s;   /**< Thời gian không chạm trước khi giảm sáng, giây */
     uint8_t speaker_volume; /**< Âm lượng loa, 0 (tắt tiếng) đến 100 */
+    bool startup_sound;     /**< Phát âm thanh khởi động */
     bool touch_sound;       /**< Phát tiếng khi bấm nút */
     bool muted;             /**< Tắt mọi âm thanh của box, giữ nguyên speaker_volume */
     bool silent;            /**< Im lặng: không phát âm báo khi có thông báo */
     bool dock_hint_done;    /**< Đã từng mở dock, không cần hiện gợi ý vuốt lên nữa */
     bool panel_hint_done;   /**< Đã từng mở bảng nhanh, không cần hiện gợi ý vuốt xuống nữa */
 } settings_t;
+
+/**
+ * @brief Callback báo cài đặt vừa đổi, chạy trong task gọi settings_save().
+ */
+typedef void (*settings_saved_cb_t)(void);
 
 /**
  * @brief Khởi động NVS và đọc cài đặt đã lưu, mục chưa có thì dùng mặc định.
@@ -37,6 +43,13 @@ esp_err_t settings_init(void);
  * @return Con trỏ luôn hợp lệ, nội dung đổi theo settings_save()
  */
 const settings_t *settings_get(void);
+
+/**
+ * @brief Đăng ký callback mỗi khi settings_save() ghi xong.
+ *
+ * @param[in] on_saved  Callback, NULL thì ngừng báo
+ */
+void settings_set_on_saved(settings_saved_cb_t on_saved);
 
 /**
  * @brief Đổi cài đặt và lưu vào NVS.

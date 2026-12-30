@@ -112,6 +112,11 @@ static void handle_get_state(const frame_t *frame)
     s_commands->on_get_state();
 }
 
+static void handle_set_settings(const frame_t *frame)
+{
+    s_commands->on_set_settings(frame->payload);
+}
+
 static void handle_show_screen(const frame_t *frame)
 {
     s_commands->on_show_screen(frame->payload[0]);
@@ -125,6 +130,7 @@ static void handle_set_preview(const frame_t *frame)
 static const message_t s_messages[] = {
     {MSG_PING, 0, handle_ping},
     {MSG_GET_STATE, 0, handle_get_state},
+    {MSG_SET_SETTINGS, SETTINGS_PAYLOAD_SIZE, handle_set_settings},
     {MSG_SHOW_SCREEN, 1, handle_show_screen},
     {MSG_SET_PREVIEW, 1, handle_set_preview},
     {MSG_TIME, 6, handle_time},

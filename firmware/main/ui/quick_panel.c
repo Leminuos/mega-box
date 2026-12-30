@@ -410,6 +410,12 @@ bool quick_panel_is_open(void)
     return s_is_open;
 }
 
+void quick_panel_refresh(void)
+{
+    show_settings();
+    s_is_changed = s_is_open;   // Màn cài đặt bên dưới được dựng lại khi đóng bảng
+}
+
 void quick_panel_close(void)
 {
     if (s_is_open) {

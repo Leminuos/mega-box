@@ -18,6 +18,13 @@ void quick_panel_create(void);
 bool quick_panel_is_open(void);
 
 /**
+ * @brief Hiện lại cài đặt hiện tại trên bảng nhanh, dùng khi cài đặt đổi từ nơi khác.
+ *
+ * @note Gọi trong task LVGL.
+ */
+void quick_panel_refresh(void);
+
+/**
  * @brief Đóng bảng nhanh nếu đang mở.
  *
  * @note Gọi trong task LVGL.

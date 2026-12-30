@@ -19,9 +19,11 @@ typedef enum {
     MSG_PONG = 0x02,           /**< Box trả lời MSG_PING */
     MSG_ACK = 0x03,            /**< Báo đã nhận frame có FRAME_FLAG_ACK_REQ */
     MSG_INFO = 0x10,           /**< Thông tin box */
+    MSG_SETTINGS = 0x11,       /**< Cài đặt hiện tại của box */
     MSG_SCREEN = 0x12,         /**< Màn đang mở */
     MSG_SCREEN_IMAGE = 0x17,   /**< Một phần hình của màn đang mở */
     MSG_GET_STATE = 0x20,      /**< App hỏi trạng thái box */
+    MSG_SET_SETTINGS = 0x21,   /**< App đổi cài đặt */
     MSG_SHOW_SCREEN = 0x22,    /**< App yêu cầu mở một màn */
     MSG_SET_PREVIEW = 0x2C,    /**< App bật hoặc tắt việc gửi hình */
     MSG_TIME = 0x40,           /**< Giờ của PC */

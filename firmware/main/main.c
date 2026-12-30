@@ -90,7 +90,9 @@ void app_main(void)
     ESP_ERROR_CHECK(board_display_set_brightness(settings_get()->brightness));
 
     xTaskDelayUntil(&splash_start, pdMS_TO_TICKS(SPLASH_MS));
-    ESP_ERROR_CHECK_WITHOUT_ABORT(sound_play_startup());
+    if (settings_get()->startup_sound) {
+        ESP_ERROR_CHECK_WITHOUT_ABORT(sound_play_startup());
+    }
 
     lvgl_port_lock(0);
     auto_dim_start();

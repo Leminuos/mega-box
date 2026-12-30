@@ -6,6 +6,8 @@
 
 #include "protocol/frame.h"
 
+#define SETTINGS_PAYLOAD_SIZE   7   /**< Số byte payload của MSG_SETTINGS và MSG_SET_SETTINGS */
+
 /**
  * @brief Callback báo vừa có kết nối hoặc vừa mất kết nối, chạy trong task gọi link_handle_*().
  */
@@ -15,9 +17,10 @@ typedef void (*link_changed_cb_t)(void);
  * @brief Các lệnh của app dành cho giao diện. Chạy trong task gọi link_handle_rx(), phải trả về ngay.
  */
 typedef struct {
-    void (*on_get_state)(void);            /**< App hỏi trạng thái box */
-    void (*on_show_screen)(uint8_t code);  /**< App yêu cầu mở màn, code là mã màn của giao thức */
-    void (*on_set_preview)(bool is_on);    /**< App bật hoặc tắt xem trước màn hình */
+    void (*on_get_state)(void);                      /**< App hỏi trạng thái box */
+    void (*on_set_settings)(const uint8_t *payload); /**< App đổi cài đặt, payload chỉ dùng được trong lúc gọi */
+    void (*on_show_screen)(uint8_t code);            /**< App yêu cầu mở màn, code là mã màn của giao thức */
+    void (*on_set_preview)(bool is_on);              /**< App bật hoặc tắt xem trước màn hình */
 } link_commands_t;
 
 /**

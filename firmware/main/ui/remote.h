@@ -1,14 +1,14 @@
 #pragma once
 
 /**
- * @brief Đăng ký nhận lệnh từ app: hỏi trạng thái, đổi màn, xem trước màn hình.
+ * @brief Đăng ký nhận lệnh từ app: hỏi trạng thái, đổi cài đặt, đổi màn, xem trước màn hình.
  *
  * @note Gọi một lần, trước khi mở kênh nối PC. Lệnh đến trước remote_start() được giữ lại.
  */
 void remote_init(void);
 
 /**
- * @brief Bắt đầu trả lời app và báo mỗi khi box đổi màn.
+ * @brief Bắt đầu trả lời app và báo mỗi khi box đổi màn hoặc đổi cài đặt.
  *
  * @note Gọi một lần, sau khi đã mở màn đầu tiên và không giữ lvgl_port_lock().
  */

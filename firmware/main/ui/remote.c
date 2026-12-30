@@ -4,13 +4,18 @@
 
 #include "esp_app_desc.h"
 #include "esp_err.h"
+#include "esp_log.h"
 #include "esp_lvgl_port.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/event_groups.h"
+#include "freertos/queue.h"
 #include "freertos/task.h"
 #include "lvgl.h"
 
+#include "boards/board.h"
 #include "core/battery.h"
+#include "core/settings.h"
+#include "core/sound.h"
 #include "core/sys_info.h"
 #include "protocol/bytes.h"
 #include "protocol/link.h"
@@ -24,7 +29,9 @@
 #define EVENT_SHOW_SCREEN    BIT2
 #define EVENT_PREVIEW_ON     BIT3
 #define EVENT_PREVIEW_OFF    BIT4
-#define EVENT_ALL            (BIT5 - 1)
+#define EVENT_SEND_SETTINGS  BIT5
+#define EVENT_SET_SETTINGS   BIT6
+#define EVENT_ALL            (BIT7 - 1)
 
 #define TASK_STACK           4096
 #define TASK_PRIORITY        2     /**< Thấp hơn task LVGL để không làm chậm thao tác chạm */
@@ -33,6 +40,15 @@
 #define BATTERY_UNKNOWN      255
 #define INFO_FIXED_SIZE      6
 #define VERSION_MAX_LEN      31
+
+// Các công tắc trong SETTINGS, xem docs/protocol.md
+#define SWITCH_AUTO_DIM      BIT0
+#define SWITCH_STARTUP_SOUND BIT1
+#define SWITCH_TOUCH_SOUND   BIT2
+#define SWITCH_MUTED         BIT3
+#define SWITCH_SILENT        BIT4
+
+static const char *TAG = "remote";
 
 // Vị trí trong bảng là mã màn của giao thức, xem SCREEN trong docs/protocol.md
 static const screen_id_t s_screen_codes[] = {
@@ -57,6 +73,7 @@ static const screen_id_t s_screen_codes[] = {
 
 static EventGroupHandle_t s_events;
 static volatile uint8_t s_requested_code;
+static QueueHandle_t s_requested_settings;   // Chỉ giữ SET_SETTINGS mới nhất
 
 static uint8_t get_screen_code(screen_id_t screen)
 {
@@ -81,6 +98,72 @@ static void send_info(void)
     payload[5] = version_len;
     memcpy(&payload[INFO_FIXED_SIZE], version, version_len);
     link_send(MSG_INFO, payload, INFO_FIXED_SIZE + version_len);
+}
+
+static void send_settings(void)
+{
+    lvgl_port_lock(0);
+    const settings_t settings = *settings_get();
+    lvgl_port_unlock();
+
+    uint8_t payload[SETTINGS_PAYLOAD_SIZE] = {0};   // Box chưa có hai mục âm báo nên gửi 0
+    payload[0] = settings.brightness;
+    payload[1] = settings.speaker_volume;
+    write_u16(&payload[2], settings.dim_after_s);
+    payload[4] = (settings.auto_dim ? SWITCH_AUTO_DIM : 0)
+               | (settings.startup_sound ? SWITCH_STARTUP_SOUND : 0)
+               | (settings.touch_sound ? SWITCH_TOUCH_SOUND : 0)
+               | (settings.muted ? SWITCH_MUTED : 0)
+               | (settings.silent ? SWITCH_SILENT : 0);
+    link_send(MSG_SETTINGS, payload, sizeof(payload));
+}
+
+static bool read_settings(const uint8_t *payload, settings_t *settings)
+{
+    const uint8_t switches = payload[4];
+
+    settings->brightness = payload[0];
+    settings->speaker_volume = payload[1];
+    settings->dim_after_s = read_u16(&payload[2]);
+    settings->auto_dim = switches & SWITCH_AUTO_DIM;
+    settings->startup_sound = switches & SWITCH_STARTUP_SOUND;
+    settings->touch_sound = switches & SWITCH_TOUCH_SOUND;
+    settings->muted = switches & SWITCH_MUTED;
+    settings->silent = switches & SWITCH_SILENT;
+
+    const uint16_t dim_after_s = settings->dim_after_s;
+    return settings->brightness <= 100 && settings->speaker_volume <= 100 &&
+           (dim_after_s == 15 || dim_after_s == 30 || dim_after_s == 60 || dim_after_s == 300);
+}
+
+static void apply_requested_settings(void *arg)
+{
+    uint8_t payload[SETTINGS_PAYLOAD_SIZE];
+    if (xQueueReceive(s_requested_settings, payload, 0) != pdTRUE) return;
+
+    const settings_t old_settings = *settings_get();
+    settings_t settings = old_settings;
+    if (!read_settings(payload, &settings)) {
+        ESP_LOGW(TAG, "Ignored settings with invalid value");
+        xEventGroupSetBits(s_events, EVENT_SEND_SETTINGS);
+        return;
+    }
+
+    settings_save(&settings);   // Hàm này tự báo cài đặt mới
+    auto_dim_wake();
+    board_display_set_brightness(settings.brightness);
+    sound_apply_settings();
+
+    quick_panel_refresh();
+    const screen_id_t screen = screens_get_current();
+    if (!quick_panel_is_open() && screens_get_mode(screen) == SCREEN_SETTINGS) {
+        screens_show(screen, 0);
+    }
+
+    const bool is_unmuted = old_settings.muted && !settings.muted;
+    if (is_unmuted || settings.speaker_volume != old_settings.speaker_volume) {
+        sound_play_touch();   // Cho nghe thử âm lượng vừa chọn
+    }
 }
 
 static void send_screen(void)
@@ -108,6 +191,14 @@ static void handle_events(EventBits_t events)
 {
     if (events & EVENT_SEND_INFO) {
         send_info();
+    }
+    if (events & EVENT_SET_SETTINGS) {
+        lvgl_port_lock(0);
+        lv_async_call(apply_requested_settings, NULL);
+        lvgl_port_unlock();
+    }
+    if (events & EVENT_SEND_SETTINGS) {
+        send_settings();
     }
     if (events & EVENT_SEND_SCREEN) {
         send_screen();
@@ -141,7 +232,13 @@ static void remote_task(void *arg)
 
 static void on_get_state(void)
 {
-    xEventGroupSetBits(s_events, EVENT_SEND_INFO | EVENT_SEND_SCREEN);
+    xEventGroupSetBits(s_events, EVENT_SEND_INFO | EVENT_SEND_SETTINGS | EVENT_SEND_SCREEN);
+}
+
+static void on_set_settings(const uint8_t *payload)
+{
+    xQueueOverwrite(s_requested_settings, payload);
+    xEventGroupSetBits(s_events, EVENT_SET_SETTINGS);
 }
 
 static void on_show_screen(uint8_t code)
@@ -156,6 +253,11 @@ static void on_set_preview(bool is_on)
     xEventGroupSetBits(s_events, is_on ? EVENT_PREVIEW_ON : EVENT_PREVIEW_OFF);
 }
 
+static void on_settings_saved(void)
+{
+    xEventGroupSetBits(s_events, EVENT_SEND_SETTINGS);
+}
+
 static void on_screen_changed(void)
 {
     xEventGroupSetBits(s_events, EVENT_SEND_SCREEN);
@@ -164,19 +266,24 @@ static void on_screen_changed(void)
 void remote_init(void)
 {
     static StaticEventGroup_t events;
+    static StaticQueue_t settings_queue;
+    static uint8_t settings_storage[SETTINGS_PAYLOAD_SIZE];
     static const link_commands_t commands = {
         .on_get_state = on_get_state,
+        .on_set_settings = on_set_settings,
         .on_show_screen = on_show_screen,
         .on_set_preview = on_set_preview,
     };
 
     s_events = xEventGroupCreateStatic(&events);
+    s_requested_settings = xQueueCreateStatic(1, SETTINGS_PAYLOAD_SIZE, settings_storage, &settings_queue);
     link_set_commands(&commands);
 }
 
 void remote_start(void)
 {
     screens_set_on_changed(on_screen_changed);
+    settings_set_on_saved(on_settings_saved);
     const BaseType_t created = xTaskCreate(remote_task, "remote", TASK_STACK, NULL, TASK_PRIORITY, NULL);
     ESP_ERROR_CHECK(created == pdPASS ? ESP_OK : ESP_ERR_NO_MEM);
 }
