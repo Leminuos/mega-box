@@ -15,6 +15,8 @@ qt_add_executable(megabox-studio
     device/Device.h
     protocol/Frame.cpp
     protocol/Frame.h
+    services/LogService.cpp
+    services/LogService.h
     services/TimeService.cpp
     services/TimeService.h
     ui/FramelessWindow.cpp

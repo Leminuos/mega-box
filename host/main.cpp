@@ -2,6 +2,7 @@
 #include <QLoggingCategory>
 
 #include "device/Device.h"
+#include "services/LogService.h"
 #include "services/TimeService.h"
 #include "ui/MainWindow.h"
 #include "ui/Theme.h"
@@ -13,11 +14,13 @@ int main(int argc, char *argv[])
     QApplication app(argc, argv);
     QApplication::setApplicationName("Mega Box Studio");
     QApplication::setApplicationVersion(APP_VERSION);
+    LogService logService;
     Theme::apply(app);
 
     Device device;
     TimeService timeService(&device);
     MainWindow window(&device);
+    QObject::connect(&logService, &LogService::lineLogged, &window, &MainWindow::appendLog);
     window.show();
 
     qCInfo(lcApp) << "Mega Box Studio" << APP_VERSION << "started, Qt" << qVersion();

@@ -10,6 +10,7 @@
 namespace {
 
 constexpr QMargins TextMargins{16, 12, 4, 12};
+constexpr int MaxLineCount = 1000;
 
 } // namespace
 
@@ -21,6 +22,7 @@ LogView::LogView(QWidget *parent)
     setFont(Theme::font(Theme::TextStyle::Code));
     setFrameShape(QFrame::NoFrame);
     setLineWrapMode(QPlainTextEdit::NoWrap);
+    setMaximumBlockCount(MaxLineCount);
     setReadOnly(true);
     setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
     setViewportMargins(TextMargins);

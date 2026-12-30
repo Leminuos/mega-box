@@ -3,6 +3,8 @@
 #include "../../device/Device.h"
 #include "Page.h"
 
+class Button;
+class LogView;
 class QButtonGroup;
 class QLayout;
 class QStackedLayout;
@@ -40,16 +42,31 @@ public:
     void showSection(Section section);
 
     /**
-     * Đổi trạng thái kết nối đang hiện ở mục Kết nối.
+     * Đổi trạng thái kết nối đang hiện ở mục Kết nối và Chẩn đoán.
      *
      * @param state     Trạng thái mới
      * @param portName  Cổng của box, rỗng khi không thấy box
      */
     void setConnection(Device::State state, const QString &portName);
 
+    /**
+     * Thêm một dòng vào log ở mục Chẩn đoán.
+     *
+     * @param line  Nội dung, không có ký tự xuống dòng ở cuối
+     */
+    void appendLog(const QString &line);
+
+signals:
+    /**
+     * Báo người dùng muốn gửi Ping tới box.
+     */
+    void pingRequested();
+
 private:
     void addSections();
     QLayout *createConnectionContent();
+    QLayout *createDiagnosticsContent();
+    void copyLog();
     QWidget *addSection(
         Section section,
         const QString &icon,
@@ -62,4 +79,6 @@ private:
     QStackedLayout *m_sections;
     TextLabel *m_usbNote;
     TextLabel *m_usbState;
+    LogView *m_logView;
+    Button *m_pingButton;
 };

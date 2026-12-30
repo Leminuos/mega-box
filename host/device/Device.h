@@ -5,6 +5,8 @@
 #include <QSerialPort>
 #include <QTimer>
 
+#include <optional>
+
 #include "../protocol/Frame.h"
 
 /**
@@ -54,6 +56,11 @@ public:
     void retry();
 
     /**
+     * Gửi Ping, kết quả ghi vào log. Chưa kết nối thì bỏ qua.
+     */
+    void ping();
+
+    /**
      * Gửi một message tới box. Chưa kết nối thì bỏ qua.
      *
      * @param type     Loại message
@@ -85,8 +92,8 @@ private:
     FrameReader m_reader;
     State m_state = State::Disconnected;
     quint16 m_nextSeq = 0;
-    quint16 m_pingSeq = 0;
-    QElapsedTimer m_pingClock;
+    std::optional<quint16> m_userPingSeq;
+    QElapsedTimer m_userPingClock;
     QTimer m_pingTimer;
     QTimer m_timeoutTimer;
     QTimer m_retryTimer;

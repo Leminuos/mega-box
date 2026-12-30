@@ -62,6 +62,7 @@ Device::Device(QObject *parent) : QObject(parent)
 
 void Device::start()
 {
+    qCInfo(lcDevice) << "Looking for box";
     connectToBox();
 }
 
@@ -82,6 +83,15 @@ void Device::retry()
     m_openError.clear();
     m_incompatiblePort.clear();
     connectToBox();
+}
+
+void Device::ping()
+{
+    if (m_state != State::Connected) return;
+
+    m_userPingClock.start();
+    m_userPingSeq = sendFrame(MessageType::Ping);
+    qCInfo(lcDevice) << "Ping" << *m_userPingSeq << "sent";
 }
 
 void Device::send(MessageType type, const QByteArray &payload)
@@ -117,6 +127,7 @@ void Device::connectToBox()
     m_port.setDataTerminalReady(true);
     m_openError.clear();
     m_reader.clear();
+    m_userPingSeq.reset();
     m_nextSeq = 0;
     setState(State::Connecting);
 
@@ -145,8 +156,7 @@ void Device::setState(State state)
 
 void Device::sendPing()
 {
-    m_pingClock.start();
-    m_pingSeq = sendFrame(MessageType::Ping);
+    sendFrame(MessageType::Ping);
 }
 
 quint16 Device::sendFrame(MessageType type, const QByteArray &payload)
@@ -193,11 +203,14 @@ void Device::handlePong(const Frame &pong)
     }
 
     m_timeoutTimer.start();
+    if (pong.seq == m_userPingSeq) {
+        qCInfo(lcDevice) << "Ping" << pong.seq << "answered in"
+                         << m_userPingClock.elapsed() << "ms";
+        m_userPingSeq.reset();
+    }
     if (m_state == State::Connected) return;
 
     qCInfo(lcDevice) << "Connected to" << m_port.portName() << "protocol" << pong.version;
-    if (pong.seq == m_pingSeq)
-        qCInfo(lcDevice) << "Ping" << pong.seq << "answered in" << m_pingClock.elapsed() << "ms";
     setState(State::Connected);
 }
 

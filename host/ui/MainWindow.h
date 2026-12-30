@@ -24,6 +24,13 @@ public:
      */
     explicit MainWindow(Device *device, QWidget *parent = nullptr);
 
+    /**
+     * Thêm một dòng vào log ở mục Chẩn đoán.
+     *
+     * @param line  Nội dung, không có ký tự xuống dòng ở cuối
+     */
+    void appendLog(const QString &line);
+
 protected:
     void resizeEvent(QResizeEvent *event) override;
 

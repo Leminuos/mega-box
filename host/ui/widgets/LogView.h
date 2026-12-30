@@ -5,7 +5,7 @@
 class FocusOutline;
 
 /**
- * Khung nền tối hiện log, chỉ đọc, chọn và chép được chữ.
+ * Khung nền tối hiện log, chỉ đọc, chọn và chép được chữ. Đầy thì bỏ dòng cũ nhất.
  */
 class LogView : public QPlainTextEdit
 {

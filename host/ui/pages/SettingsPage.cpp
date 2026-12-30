@@ -1,6 +1,8 @@
 #include "SettingsPage.h"
 
 #include <QButtonGroup>
+#include <QClipboard>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QStackedLayout>
 #include <QVBoxLayout>
@@ -39,29 +41,6 @@ constexpr int NewsItemGap = 4;
 constexpr int BulletGap = 10;
 constexpr int LogBarTop = 14;
 constexpr int LogButtonGap = 8;
-
-// Dữ liệu giả tới khi app có log thật
-const QString FakeLog =
-    "14:31:48  OPEN  COM5\n"
-    "14:31:48  HELLO proto=1 fw=1.0.2\n"
-    "14:31:49  SYNC  macro pages=3\n"
-    "14:31:49  SYNC  dock pins=5\n"
-    "14:31:50  STATS cpu=38 gpu=35 ram=35\n"
-    "14:31:52  PING  seq=1181\n"
-    "14:31:52  PONG  seq=1181  4 ms\n"
-    "14:31:54  MEDIA play \"Midnight Drive\"\n"
-    "14:31:55  STATS cpu=40 gpu=36 ram=35\n"
-    "14:31:57  PING  seq=1182\n"
-    "14:31:57  PONG  seq=1182  3 ms\n"
-    "14:32:00  NOTIF app=Zalo\n"
-    "14:32:02  PING  seq=1183\n"
-    "14:32:02  PONG  seq=1183  3 ms\n"
-    "14:32:05  STATS cpu=39 gpu=37 ram=35\n"
-    "14:32:07  PING  seq=1184\n"
-    "14:32:07  PONG  seq=1184  3 ms\n"
-    "14:32:08  STATS cpu=41 gpu=37 ram=35\n"
-    "14:32:09  BTN   page=1 key=3\n"
-    "14:32:09  STATS cpu=42 gpu=36 ram=35";
 
 QHBoxLayout *createRow(
     const QString &title,
@@ -227,26 +206,6 @@ QLayout *createBackupContent()
     });
 }
 
-QLayout *createDiagnosticsContent()
-{
-    auto *logView = new LogView;
-    logView->setPlainText(FakeLog);
-
-    auto *bar = new QHBoxLayout;
-    bar->setSpacing(LogButtonGap);
-    bar->addWidget(new Button("Gửi Ping"));
-    bar->addWidget(createIconButton("copy", "Chép log"));
-    bar->addWidget(createIconButton("macro_folder", "Mở thư mục log"));
-    bar->addStretch();
-    bar->addWidget(createIconButton("delete", "Xóa log"));
-
-    auto *layout = new QVBoxLayout;
-    layout->setSpacing(LogBarTop);
-    layout->addWidget(logView, 1);
-    layout->addLayout(bar);
-    return layout;
-}
-
 } // namespace
 
 SettingsPage::SettingsPage(QWidget *parent)
@@ -255,7 +214,9 @@ SettingsPage::SettingsPage(QWidget *parent)
       m_menuLayout(new QVBoxLayout),
       m_sections(new QStackedLayout),
       m_usbNote(new TextLabel({}, Theme::TextStyle::Note, Theme::TextMuted)),
-      m_usbState(new TextLabel({}, Theme::TextStyle::BodyBold))
+      m_usbState(new TextLabel({}, Theme::TextStyle::BodyBold)),
+      m_logView(new LogView),
+      m_pingButton(new Button("Gửi Ping"))
 {
     addHeaderWidget(new IconLabel("status_connected", "Đã lưu lên box", Theme::Good));
 
@@ -283,6 +244,7 @@ void SettingsPage::showSection(Section section)
 
 void SettingsPage::setConnection(Device::State state, const QString &portName)
 {
+    m_pingButton->setEnabled(state == Device::State::Connected);
     m_usbNote->setText(portName.isEmpty() ? "Chưa thấy box" : "Cổng " + portName);
 
     switch (state) {
@@ -309,9 +271,43 @@ void SettingsPage::setConnection(Device::State state, const QString &portName)
     }
 }
 
+void SettingsPage::appendLog(const QString &line)
+{
+    m_logView->appendPlainText(line);
+}
+
 QLayout *SettingsPage::createConnectionContent()
 {
     return stackRows({createRow("USB", m_usbNote, {m_usbState})});
+}
+
+QLayout *SettingsPage::createDiagnosticsContent()
+{
+    connect(m_pingButton, &Button::clicked, this, &SettingsPage::pingRequested);
+
+    auto *copyButton = createIconButton("copy", "Chép log");
+    connect(copyButton, &Button::clicked, this, &SettingsPage::copyLog);
+
+    auto *clearButton = createIconButton("delete", "Xóa log");
+    connect(clearButton, &Button::clicked, m_logView, &LogView::clear);
+
+    auto *bar = new QHBoxLayout;
+    bar->setSpacing(LogButtonGap);
+    bar->addWidget(m_pingButton);
+    bar->addWidget(copyButton);
+    bar->addStretch();
+    bar->addWidget(clearButton);
+
+    auto *layout = new QVBoxLayout;
+    layout->setSpacing(LogBarTop);
+    layout->addWidget(m_logView, 1);
+    layout->addLayout(bar);
+    return layout;
+}
+
+void SettingsPage::copyLog()
+{
+    QGuiApplication::clipboard()->setText(m_logView->toPlainText());
 }
 
 void SettingsPage::addSections()

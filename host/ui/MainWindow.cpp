@@ -45,6 +45,11 @@ MainWindow::MainWindow(Device *device, QWidget *parent)
     addPages();
 }
 
+void MainWindow::appendLog(const QString &line)
+{
+    m_settingsPage->appendLog(line);
+}
+
 void MainWindow::resizeEvent(QResizeEvent *event)
 {
     FramelessWindow::resizeEvent(event);
@@ -76,6 +81,7 @@ void MainWindow::addPages()
         this,
         &MainWindow::openDiagnostics
     );
+    connect(m_settingsPage, &SettingsPage::pingRequested, m_device, &Device::ping);
 
     addPage("nav_overview", m_overviewPage);
     addPage("nav_macro", m_macroPage);
