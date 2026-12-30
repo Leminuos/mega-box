@@ -193,8 +193,6 @@ void Theme::drawIcon(
 
     QByteArray svg = file.readAll();
     svg.replace("currentColor", color.name().toLatin1());
-    // Icon của firmware dùng màu đen thay cho currentColor
-    svg.replace("\"#000\"", "\"" + color.name().toLatin1() + "\"");
     QSvgRenderer renderer(svg);
     renderer.render(&painter, rect);
 }

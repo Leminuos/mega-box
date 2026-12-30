@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QElapsedTimer>
+#include <QHash>
 #include <QObject>
 #include <QSerialPort>
 #include <QTimer>
@@ -8,6 +9,8 @@
 #include <optional>
 
 #include "../protocol/Frame.h"
+#include "../protocol/ScreenImage.h"
+#include "BoxScreen.h"
 
 /**
  * Đại diện cho box: tự tìm box, giữ kết nối và tự kết nối lại khi mất.
@@ -29,6 +32,14 @@ public:
     };
     Q_ENUM(State)
 
+    /**
+     * Thông tin box gửi khi kết nối.
+     */
+    struct Info {
+        int battery = -1;   /* Phần trăm pin, -1 khi chưa đọc được */
+        QString firmware;   /* Phiên bản firmware */
+    };
+
     explicit Device(QObject *parent = nullptr);
 
     /**
@@ -49,6 +60,48 @@ public:
      * @return Tên cổng như COM5, kể cả khi cổng đang lỗi. Rỗng khi không thấy box
      */
     QString portName() const;
+
+    /**
+     * Lấy thông tin box.
+     *
+     * @return Bản nhận gần nhất, trống khi chưa nhận được
+     */
+    const Info &info() const;
+
+    /**
+     * Lấy thời gian box đã chạy, tự tính tiếp giữa hai lần nhận.
+     *
+     * @return Số giây, -1 khi chưa nhận được thông tin box
+     */
+    qint64 uptimeSeconds() const;
+
+    /**
+     * Lấy màn đang mở trên box.
+     *
+     * @return Màn box báo gần nhất
+     */
+    BoxScreen screen() const;
+
+    /**
+     * Lấy hình màn hình của box.
+     *
+     * @return Hình 320x240, rỗng khi chưa nhận được
+     */
+    const QImage &screenImage() const;
+
+    /**
+     * Yêu cầu box mở một màn. Box mở xong thì phát screenChanged().
+     *
+     * @param screen  Màn cần mở
+     */
+    void showScreen(BoxScreen screen);
+
+    /**
+     * Bật hoặc tắt nhận hình màn hình của box. Lựa chọn được giữ khi kết nối lại.
+     *
+     * @param isEnabled  true để nhận hình
+     */
+    void setPreviewEnabled(bool isEnabled);
 
     /**
      * Tìm và kết nối ngay, không chờ lần thử lại tiếp theo. Cổng đang mở thì bỏ qua.
@@ -76,15 +129,39 @@ signals:
      */
     void stateChanged(Device::State state);
 
+    /**
+     * Báo vừa nhận thông tin box.
+     */
+    void infoChanged();
+
+    /**
+     * Báo màn đang mở trên box.
+     *
+     * Phát cả khi box không đổi màn được theo yêu cầu, để giao diện hiện lại đúng màn.
+     */
+    void screenChanged();
+
+    /**
+     * Báo hình màn hình của box vừa đổi.
+     */
+    void screenImageChanged();
+
 private:
     void connectToBox();
     void disconnectFromBox(const QString &reason, State nextState = State::Disconnected);
     void setState(State state);
     void sendPing();
-    quint16 sendFrame(MessageType type, const QByteArray &payload = {});
+    quint16 sendFrame(MessageType type, const QByteArray &payload = {}, quint8 flags = 0);
+    void sendRequest(MessageType type, const QByteArray &payload = {});
+    void checkAcks();
     void readFrames();
     void handleFrame(const Frame &frame);
+    bool handleMessage(const Frame &frame);
     void handlePong(const Frame &pong);
+    bool handleAck(const Frame &ack);
+    bool handleInfo(const QByteArray &payload);
+    bool handleScreen(const QByteArray &payload);
+    bool handleScreenImage(const QByteArray &payload);
     void handlePortError(QSerialPort::SerialPortError error);
     void handleOpenError();
 
@@ -94,6 +171,13 @@ private:
     quint16 m_nextSeq = 0;
     std::optional<quint16> m_userPingSeq;
     QElapsedTimer m_userPingClock;
+    QHash<quint16, QElapsedTimer> m_pendingAcks;
+    Info m_info;
+    qint64 m_uptimeAtInfo = -1;
+    QElapsedTimer m_sinceInfo;
+    BoxScreen m_screen = BoxScreen::Home;
+    ScreenImage m_screenImage;
+    bool m_isPreviewEnabled = false;
     QTimer m_pingTimer;
     QTimer m_timeoutTimer;
     QTimer m_retryTimer;

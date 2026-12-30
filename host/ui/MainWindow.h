@@ -1,12 +1,14 @@
 #pragma once
 
+#include <QTimer>
+
 #include "FramelessWindow.h"
-#include "pages/SettingsPage.h"
 
 class Device;
 class OverviewPage;
 class Page;
 class QStackedWidget;
+class SettingsPage;
 class Sidebar;
 
 /**
@@ -36,12 +38,14 @@ protected:
 
 private:
     void updateConnection();
+    void updateInfo();
+    void updateUptime();
+    void updateScreen();
+    void updateScreenImage();
     void addPages();
     void addPage(const QString &icon, Page *page);
     void openMacroPage();
-    void openFirmwareSettings();
     void openDiagnostics();
-    void openSettings(SettingsPage::Section section);
 
     Device *m_device;
     Sidebar *m_sidebar;
@@ -49,4 +53,5 @@ private:
     OverviewPage *m_overviewPage;
     Page *m_macroPage;
     SettingsPage *m_settingsPage;
+    QTimer m_uptimeTimer;
 };

@@ -84,8 +84,7 @@ QFont font(TextStyle style);
  * không vẽ gì.
  *
  * @param painter  Painter đang mở trên widget
- * @param name     Tên file trong assets/icons, không có đuôi .svg. Thêm box/ ở đầu để lấy icon của
- *                 firmware
+ * @param name     Tên file trong assets/icons, không có đuôi .svg
  * @param rect     Vùng vẽ, pixel
  * @param color    Màu thay cho màu có sẵn trong file SVG
  */

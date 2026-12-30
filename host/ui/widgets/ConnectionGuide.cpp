@@ -145,11 +145,6 @@ void ConnectionGuide::setConnection(Device::State state, const QString &portName
     }
 }
 
-void ConnectionGuide::setPreviewScale(qreal scale)
-{
-    m_preview->setScale(scale);
-}
-
 QWidget *ConnectionGuide::createStepsSection()
 {
     auto *searchButton = createButton("Tìm lại", Button::Variant::Primary);

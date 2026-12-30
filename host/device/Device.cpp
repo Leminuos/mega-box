@@ -2,6 +2,7 @@
 
 #include <QLoggingCategory>
 #include <QSerialPortInfo>
+#include <QtEndian>
 
 #include <chrono>
 
@@ -19,6 +20,10 @@ constexpr qint32 BaudRate = 115200;
 constexpr auto PingInterval = 1s;
 constexpr auto LinkTimeout = 3s;
 constexpr auto RetryDelay = 2s;
+constexpr auto AckTimeout = 1s;
+
+constexpr int UnknownBattery = 255;
+constexpr int InfoFixedSize = 6;
 
 QString findBoxPort()
 {
@@ -42,6 +47,7 @@ Device::Device(QObject *parent) : QObject(parent)
     m_retryTimer.setSingleShot(true);
 
     connect(&m_pingTimer, &QTimer::timeout, this, &Device::sendPing);
+    connect(&m_pingTimer, &QTimer::timeout, this, &Device::checkAcks);
     connect(&m_retryTimer, &QTimer::timeout, this, &Device::connectToBox);
     connect(
         &m_timeoutTimer,
@@ -74,6 +80,40 @@ Device::State Device::state() const
 QString Device::portName() const
 {
     return m_state == State::Disconnected ? QString() : m_port.portName();
+}
+
+const Device::Info &Device::info() const
+{
+    return m_info;
+}
+
+qint64 Device::uptimeSeconds() const
+{
+    if (m_uptimeAtInfo < 0) return -1;
+    return m_uptimeAtInfo + m_sinceInfo.elapsed() / 1000;
+}
+
+BoxScreen Device::screen() const
+{
+    return m_screen;
+}
+
+const QImage &Device::screenImage() const
+{
+    return m_screenImage.image();
+}
+
+void Device::showScreen(BoxScreen screen)
+{
+    sendRequest(MessageType::ShowScreen, QByteArray(1, char(screen)));
+}
+
+void Device::setPreviewEnabled(bool isEnabled)
+{
+    if (m_isPreviewEnabled == isEnabled) return;
+
+    m_isPreviewEnabled = isEnabled;
+    sendRequest(MessageType::SetPreview, QByteArray(1, char(isEnabled)));
 }
 
 void Device::retry()
@@ -128,6 +168,10 @@ void Device::connectToBox()
     m_openError.clear();
     m_reader.clear();
     m_userPingSeq.reset();
+    m_pendingAcks.clear();
+    m_info = {};
+    m_uptimeAtInfo = -1;
+    m_screenImage.clear();
     m_nextSeq = 0;
     setState(State::Connecting);
 
@@ -159,14 +203,33 @@ void Device::sendPing()
     sendFrame(MessageType::Ping);
 }
 
-quint16 Device::sendFrame(MessageType type, const QByteArray &payload)
+quint16 Device::sendFrame(MessageType type, const QByteArray &payload, quint8 flags)
 {
     Frame frame;
     frame.type = type;
+    frame.flags = flags;
     frame.seq = m_nextSeq++;
     frame.payload = payload;
     m_port.write(frame.encode());
     return frame.seq;
+}
+
+void Device::sendRequest(MessageType type, const QByteArray &payload)
+{
+    if (m_state != State::Connected) return;
+    m_pendingAcks[sendFrame(type, payload, AckRequestFlag)].start();
+}
+
+void Device::checkAcks()
+{
+    const auto isExpired = [](const auto &pending) {
+        return pending.value().durationElapsed() > AckTimeout;
+    };
+    const qsizetype lostCount = m_pendingAcks.removeIf(isExpired);
+    if (lostCount == 0) return;
+
+    qCWarning(lcDevice) << "Box did not confirm" << lostCount << "messages";
+    emit screenChanged();
 }
 
 void Device::readFrames()
@@ -181,15 +244,32 @@ void Device::readFrames()
 
 void Device::handleFrame(const Frame &frame)
 {
-    const bool isValidPong = (frame.type == MessageType::Pong)
-                          && (frame.flags == 0)
-                          && frame.payload.isEmpty();
-    if (!isValidPong) {
+    if (frame.type == MessageType::Pong && frame.flags == 0 && frame.payload.isEmpty()) {
+        handlePong(frame);
+        return;
+    }
+
+    const bool isAccepted = m_state == State::Connected
+                         && frame.version == ProtocolVersion
+                         && frame.flags == 0
+                         && handleMessage(frame);
+    if (!isAccepted) {
         qCWarning(lcDevice) << "Dropped message type" << quint8(frame.type)
                             << "flags" << frame.flags << "length" << frame.payload.size();
         return;
     }
-    handlePong(frame);
+    m_timeoutTimer.start();
+}
+
+bool Device::handleMessage(const Frame &frame)
+{
+    switch (frame.type) {
+    case MessageType::Ack:         return handleAck(frame);
+    case MessageType::Info:        return handleInfo(frame.payload);
+    case MessageType::Screen:      return handleScreen(frame.payload);
+    case MessageType::ScreenImage: return handleScreenImage(frame.payload);
+    default:                       return false;
+    }
 }
 
 void Device::handlePong(const Frame &pong)
@@ -212,6 +292,46 @@ void Device::handlePong(const Frame &pong)
 
     qCInfo(lcDevice) << "Connected to" << m_port.portName() << "protocol" << pong.version;
     setState(State::Connected);
+    sendRequest(MessageType::GetState);
+    sendRequest(MessageType::SetPreview, QByteArray(1, char(m_isPreviewEnabled)));
+}
+
+bool Device::handleAck(const Frame &ack)
+{
+    return ack.payload.isEmpty() && m_pendingAcks.remove(ack.seq);
+}
+
+bool Device::handleInfo(const QByteArray &payload)
+{
+    if (payload.size() < InfoFixedSize) return false;
+
+    const int firmwareSize = quint8(payload.at(5));
+    if (payload.size() != InfoFixedSize + firmwareSize) return false;
+
+    const int battery = quint8(payload.at(0));
+    m_info.battery = battery == UnknownBattery ? -1 : battery;
+    m_info.firmware = QString::fromUtf8(payload.sliced(InfoFixedSize));
+    m_uptimeAtInfo = qFromLittleEndian<quint32>(payload.constData() + 1);
+    m_sinceInfo.start();
+    emit infoChanged();
+    return true;
+}
+
+bool Device::handleScreen(const QByteArray &payload)
+{
+    if (payload.size() != 1) return false;
+    if (quint8(payload.at(0)) > quint8(BoxScreen::SettingsDevice)) return false;
+
+    m_screen = BoxScreen(payload.at(0));
+    emit screenChanged();
+    return true;
+}
+
+bool Device::handleScreenImage(const QByteArray &payload)
+{
+    const ScreenImage::Result result = m_screenImage.update(payload);
+    if (result == ScreenImage::Result::Complete) emit screenImageChanged();
+    return result != ScreenImage::Result::Invalid;
 }
 
 void Device::handlePortError(QSerialPort::SerialPortError error)

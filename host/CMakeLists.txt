@@ -11,10 +11,13 @@ qt_standard_project_setup(REQUIRES 6.10)
 
 qt_add_executable(megabox-studio
     main.cpp
+    device/BoxScreen.h
     device/Device.cpp
     device/Device.h
     protocol/Frame.cpp
     protocol/Frame.h
+    protocol/ScreenImage.cpp
+    protocol/ScreenImage.h
     services/LogService.cpp
     services/LogService.h
     services/TimeService.cpp
@@ -132,16 +135,6 @@ qt_add_resources(megabox-studio icons PREFIX /icons BASE assets/icons FILES
     assets/icons/window_maximize.svg
     assets/icons/window_minimize.svg
     assets/icons/window_restore.svg
-)
-
-# Icon của firmware, dùng cho phần xem trước màn box
-set(BOX_ICONS ../firmware/main/ui/icons)
-qt_add_resources(megabox-studio box_icons PREFIX /icons/box BASE ${BOX_ICONS} FILES
-    ${BOX_ICONS}/bell.svg
-    ${BOX_ICONS}/note.svg
-    ${BOX_ICONS}/pause.svg
-    ${BOX_ICONS}/weather_sunny.svg
-    ${BOX_ICONS}/wifi.svg
 )
 
 target_compile_definitions(megabox-studio PRIVATE APP_VERSION="${PROJECT_VERSION}")

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QImage>
 #include <QWidget>
 
 /**
@@ -21,11 +22,11 @@ public:
     explicit BoxPreview(QWidget *parent = nullptr);
 
     /**
-     * Đổi độ phóng của màn box.
+     * Đổi hình đang hiện.
      *
-     * @param scale  1.0 là 320x240 px
+     * @param image  Hình màn hình của box, rỗng thì hiện màn tối
      */
-    void setScale(qreal scale);
+    void setImage(const QImage &image);
 
     /**
      * Hiện thông báo thay cho màn của box.
@@ -40,9 +41,10 @@ protected:
     void paintEvent(QPaintEvent *event) override;
 
 private:
+    void drawImage(QPainter &painter) const;
     void drawMessage(QPainter &painter) const;
 
-    qreal m_scale = 1;
+    QImage m_image;
     QString m_messageTitle;
     QString m_messageDetail;
     MessageType m_messageType = MessageType::Info;

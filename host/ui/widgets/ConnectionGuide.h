@@ -27,13 +27,6 @@ public:
      */
     void setConnection(Device::State state, const QString &portName);
 
-    /**
-     * Đổi độ phóng của khung xem trước màn box.
-     *
-     * @param scale  1.0 là 320x240 px
-     */
-    void setPreviewScale(qreal scale);
-
 signals:
     /**
      * Báo người dùng muốn thử kết nối ngay.

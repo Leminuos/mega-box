@@ -6,14 +6,22 @@
 #include <optional>
 
 inline constexpr quint8 ProtocolVersion = 1; /* Phiên bản trong docs/protocol.md */
+inline constexpr quint8 AckRequestFlag = 0x01; /* Yêu cầu bên nhận trả về Ack */
 
 /**
  * Loại message, xem mục 6 của docs/protocol.md.
  */
 enum class MessageType : quint8 {
-    Ping = 0x01,   /* App hỏi box còn kết nối không */
-    Pong = 0x02,   /* Box trả lời Ping */
-    Time = 0x40,   /* Giờ của PC */
+    Ping = 0x01,          /* App hỏi box còn kết nối không */
+    Pong = 0x02,          /* Box trả lời Ping */
+    Ack = 0x03,           /* Box đã nhận frame có AckRequestFlag */
+    Info = 0x10,          /* Thông tin box */
+    Screen = 0x12,        /* Màn đang mở trên box */
+    ScreenImage = 0x17,   /* Một phần hình màn hình của box */
+    GetState = 0x20,      /* App hỏi trạng thái box */
+    ShowScreen = 0x22,    /* App yêu cầu mở một màn */
+    SetPreview = 0x2C,    /* App bật hoặc tắt nhận hình */
+    Time = 0x40,          /* Giờ của PC */
 };
 
 /**

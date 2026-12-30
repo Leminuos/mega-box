@@ -3,17 +3,23 @@
 #include <QGridLayout>
 #include <QStackedWidget>
 
+#include <chrono>
+
 #include "../device/Device.h"
 #include "Sidebar.h"
 #include "TitleBar.h"
 #include "pages/OverviewPage.h"
 #include "pages/Page.h"
+#include "pages/SettingsPage.h"
+
+using namespace std::chrono_literals;
 
 namespace {
 
 constexpr QSize MinimumSize{960, 600};
 constexpr QSize DefaultSize{1280, 800};
 constexpr int FullSidebarMinWidth = 1100;
+constexpr auto UptimeInterval = 1s;
 
 } // namespace
 
@@ -42,6 +48,11 @@ MainWindow::MainWindow(Device *device, QWidget *parent)
 
     connect(m_sidebar, &Sidebar::itemSelected, m_pages, &QStackedWidget::setCurrentIndex);
     connect(m_device, &Device::stateChanged, this, &MainWindow::updateConnection);
+    connect(m_device, &Device::infoChanged, this, &MainWindow::updateInfo);
+    connect(m_device, &Device::screenChanged, this, &MainWindow::updateScreen);
+    connect(m_device, &Device::screenImageChanged, this, &MainWindow::updateScreenImage);
+    connect(&m_uptimeTimer, &QTimer::timeout, this, &MainWindow::updateUptime);
+    m_uptimeTimer.start(UptimeInterval);
     addPages();
 }
 
@@ -63,16 +74,40 @@ void MainWindow::updateConnection()
     m_sidebar->setConnection(state, portName);
     m_overviewPage->setConnection(state, portName);
     m_settingsPage->setConnection(state, portName);
+    updateInfo();
+    updateScreenImage();
+}
+
+void MainWindow::updateInfo()
+{
+    m_overviewPage->setInfo(m_device->info());
+    updateUptime();
+}
+
+void MainWindow::updateUptime()
+{
+    m_overviewPage->setUptime(m_device->uptimeSeconds());
+}
+
+void MainWindow::updateScreen()
+{
+    m_overviewPage->setScreen(m_device->screen());
+}
+
+void MainWindow::updateScreenImage()
+{
+    m_overviewPage->setScreenImage(m_device->screenImage());
 }
 
 void MainWindow::addPages()
 {
     connect(m_overviewPage, &OverviewPage::macroEditRequested, this, &MainWindow::openMacroPage);
+    connect(m_overviewPage, &OverviewPage::screenRequested, m_device, &Device::showScreen);
     connect(
         m_overviewPage,
-        &OverviewPage::firmwareUpdateRequested,
-        this,
-        &MainWindow::openFirmwareSettings
+        &OverviewPage::visibilityChanged,
+        m_device,
+        &Device::setPreviewEnabled
     );
     connect(m_overviewPage, &OverviewPage::retryRequested, m_device, &Device::retry);
     connect(
@@ -105,18 +140,8 @@ void MainWindow::openMacroPage()
     m_sidebar->selectItem(m_pages->indexOf(m_macroPage));
 }
 
-void MainWindow::openFirmwareSettings()
-{
-    openSettings(SettingsPage::Section::Firmware);
-}
-
 void MainWindow::openDiagnostics()
 {
-    openSettings(SettingsPage::Section::Diagnostics);
-}
-
-void MainWindow::openSettings(SettingsPage::Section section)
-{
-    m_settingsPage->showSection(section);
+    m_settingsPage->showSection(SettingsPage::Section::Diagnostics);
     m_sidebar->selectItem(m_pages->indexOf(m_settingsPage));
 }

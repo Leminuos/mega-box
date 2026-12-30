@@ -5,10 +5,12 @@
 
 class BoxPreview;
 class Button;
+class ComboBox;
 class ConnectionGuide;
 class MacroPanel;
 class QStackedLayout;
 class QVBoxLayout;
+class TextLabel;
 
 /**
  * Trang Tổng quan: màn box đang mở, thông tin box và hồ sơ macro. Chưa kết nối được thì hiện
@@ -29,6 +31,34 @@ public:
      */
     void setConnection(Device::State state, const QString &portName);
 
+    /**
+     * Đổi thông tin box đang hiện.
+     *
+     * @param info  Thông tin box gửi, trống thì hiện dấu gạch
+     */
+    void setInfo(const Device::Info &info);
+
+    /**
+     * Đổi thời gian box đã chạy.
+     *
+     * @param seconds  Số giây, -1 khi chưa biết
+     */
+    void setUptime(qint64 seconds);
+
+    /**
+     * Đổi màn đang hiện trong ô chọn màn.
+     *
+     * @param screen  Màn đang mở trên box
+     */
+    void setScreen(BoxScreen screen);
+
+    /**
+     * Đổi hình xem trước.
+     *
+     * @param image  Hình màn hình của box
+     */
+    void setScreenImage(const QImage &image);
+
 signals:
     /**
      * Báo người dùng muốn sửa nút macro.
@@ -36,9 +66,18 @@ signals:
     void macroEditRequested();
 
     /**
-     * Báo người dùng muốn cập nhật firmware của box.
+     * Báo người dùng muốn mở một màn trên box.
+     *
+     * @param screen  Màn cần mở
      */
-    void firmwareUpdateRequested();
+    void screenRequested(BoxScreen screen);
+
+    /**
+     * Báo trang bắt đầu hoặc ngừng hiện trên màn hình PC.
+     *
+     * @param isVisible  true khi người dùng thấy được trang
+     */
+    void visibilityChanged(bool isVisible);
 
     /**
      * Báo người dùng muốn thử kết nối ngay.
@@ -51,7 +90,8 @@ signals:
     void diagnosticsRequested();
 
 protected:
-    void resizeEvent(QResizeEvent *event) override;
+    void showEvent(QShowEvent *event) override;
+    void hideEvent(QHideEvent *event) override;
 
 private:
     QWidget *createDashboard();
@@ -65,5 +105,9 @@ private:
     QWidget *m_dashboard;
     Button *m_pauseButton;
     BoxPreview *m_preview;
+    ComboBox *m_screenBox;
+    TextLabel *m_connectionValue;
+    TextLabel *m_firmwareValue;
+    TextLabel *m_uptimeValue;
     MacroPanel *m_macroPanel;
 };
