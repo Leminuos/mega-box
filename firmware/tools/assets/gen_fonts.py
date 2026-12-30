@@ -27,6 +27,7 @@ FONTS = [
     ("manrope_26_extrabold", "Manrope.ttf", 800, 26, ASCII, "Chỉ có chữ không dấu"),
     ("manrope_30_extrabold", "Manrope.ttf", 800, 30, "0x2D,0x30-0x39,0xB0", "Chỉ có số, dấu trừ và ký hiệu độ"),
     ("manrope_32_extrabold", "Manrope.ttf", 800, 32, "0x2C-0x2D,0x30-0x39", "Chỉ có số, dấu phẩy và dấu trừ"),
+    ("manrope_40_extrabold", "Manrope.ttf", 800, 40, "0x2D,0x30-0x39", "Chỉ có số và dấu trừ"),
     ("manrope_52_extrabold", "Manrope.ttf", 800, 52, "0x2D,0x30-0x3A", "Chỉ có số, dấu trừ và dấu hai chấm"),
 ]
 

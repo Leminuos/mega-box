@@ -43,6 +43,27 @@ lv_obj_t *text_create(lv_obj_t *parent, const char *text, lv_color_t color)
     return label;
 }
 
+number_t number_create(lv_obj_t *parent, const lv_font_t *value_font, const lv_font_t *unit_font, const char *unit)
+{
+    number_t number;
+    number.row = lv_obj_create(parent);
+    lv_obj_remove_style_all(number.row);
+    lv_obj_remove_flag(number.row, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_size(number.row, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(number.row, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(number.row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_END);
+    lv_obj_set_style_pad_column(number.row, 4, 0);
+
+    number.value = text_create(number.row, "--", THEME_COLOR_TEXT);
+    lv_obj_set_style_text_font(number.value, value_font, 0);
+
+    // Hai font chừa chỗ dưới chân chữ khác nhau, dời đơn vị để chân chữ thẳng hàng với số
+    number.unit = text_create(number.row, unit, THEME_COLOR_TEXT_DIM);
+    lv_obj_set_style_text_font(number.unit, unit_font, 0);
+    lv_obj_set_style_translate_y(number.unit, unit_font->base_line - value_font->base_line, 0);
+    return number;
+}
+
 lv_obj_t *slider_create(lv_obj_t *parent, int32_t width, int32_t min, int32_t max)
 {
     lv_obj_t *slider = lv_slider_create(parent);

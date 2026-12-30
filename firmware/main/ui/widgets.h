@@ -48,6 +48,27 @@ lv_obj_t *icon_create(lv_obj_t *parent, const lv_image_dsc_t *source, lv_color_t
 lv_obj_t *text_create(lv_obj_t *parent, const char *text, lv_color_t color);
 
 /**
+ * @brief Số lớn kèm đơn vị nhỏ đứng sau
+ */
+typedef struct {
+    lv_obj_t *row;     /**< Khung chứa, dùng để đặt vị trí */
+    lv_obj_t *value;   /**< Nhãn số */
+    lv_obj_t *unit;    /**< Nhãn đơn vị */
+} number_t;
+
+/**
+ * @brief Tạo số lớn kèm đơn vị, chân chữ thẳng hàng. Ban đầu số là "--".
+ *
+ * @param[in] parent      Đối tượng chứa
+ * @param[in] value_font  Font của số
+ * @param[in] unit_font   Font của đơn vị
+ * @param[in] unit        Đơn vị
+ *
+ * @return Các phần vừa tạo
+ */
+number_t number_create(lv_obj_t *parent, const lv_font_t *value_font, const lv_font_t *unit_font, const char *unit);
+
+/**
  * @brief Tạo thanh trượt ngang.
  *
  * @param[in] parent  Đối tượng chứa thanh trượt

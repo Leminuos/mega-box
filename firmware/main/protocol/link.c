@@ -1,5 +1,7 @@
 #include "protocol/link.h"
 
+#include <string.h>
+
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
@@ -17,7 +19,8 @@
 #define OFFSET_MIN_MINUTES  (-12 * 60)   /**< Múi giờ UTC-12 */
 #define OFFSET_MAX_MINUTES  (14 * 60)    /**< Múi giờ UTC+14 */
 #define PC_INFO_MIN_SIZE    23           /**< Khi cả bốn chuỗi trong PC_INFO đều rỗng */
-#define PC_INFO_MAX_SIZE    (PC_INFO_MIN_SIZE + 4 * 64)
+#define PC_INFO_MAX_SIZE    (PC_INFO_MIN_SIZE + 4 * PC_NAME_MAX_LEN)
+#define PC_INFO_NAMES       19           /**< Vị trí chuỗi đầu tiên trong PC_INFO */
 #define PC_STATS_SIZE       29
 
 /**
@@ -115,17 +118,43 @@ static void handle_time(const frame_t *frame)
     clock_set(utc_s, offset_min);
 }
 
+// Đọc chuỗi ở vị trí *offset rồi dời *offset qua chuỗi đó. out_text cần PC_NAME_MAX_LEN + 1 byte
+static bool read_name(const frame_t *frame, size_t *offset, char *out_text)
+{
+    if (*offset >= frame->length) return false;
+
+    const size_t len = frame->payload[*offset];
+    const size_t end = *offset + 1 + len;
+    if (len > PC_NAME_MAX_LEN || end > frame->length) return false;
+
+    memcpy(out_text, &frame->payload[*offset + 1], len);
+    out_text[len] = '\0';
+    *offset = end;
+    return true;
+}
+
 static void handle_pc_info(const frame_t *frame)
 {
     const uint8_t interval_s = frame->payload[1];
-    const uint32_t ram_total_mb = read_u32(&frame->payload[7]);
+    pc_info_t info = {
+        .interval_s = interval_s,
+        .cpu_cores = frame->payload[6],
+        .ram_total_mb = read_u32(&frame->payload[7]),
+    };
 
     const bool is_interval_valid = interval_s == 1 || interval_s == 2 || interval_s == 5;
     if (!is_interval_valid) {
         ESP_LOGW(TAG, "Dropped PC_INFO with interval %u s", interval_s);
         return;
     }
-    pc_stats_set_info(interval_s, ram_total_mb);
+
+    char pc_name[PC_NAME_MAX_LEN + 1];
+    size_t offset = PC_INFO_NAMES;
+    if (!read_name(frame, &offset, pc_name) || !read_name(frame, &offset, info.cpu_name)) {
+        ESP_LOGW(TAG, "Dropped PC_INFO with invalid name");
+        return;
+    }
+    pc_stats_set_info(&info);
 }
 
 static int32_t read_percent(const uint8_t *data)
@@ -137,6 +166,12 @@ static int32_t read_temperature(const uint8_t *data)
 {
     const int16_t celsius = (int16_t)read_u16(data);
     return celsius != INT16_MIN ? celsius : PC_STATS_UNKNOWN;
+}
+
+static int32_t read_mhz(const uint8_t *data)
+{
+    const uint16_t mhz = read_u16(data);
+    return mhz != UINT16_MAX ? mhz : PC_STATS_UNKNOWN;
 }
 
 static int32_t read_amount(const uint8_t *data)
@@ -151,6 +186,7 @@ static void handle_pc_stats(const frame_t *frame)
     const pc_stats_t stats = {
         .cpu_percent = read_percent(&frame->payload[0]),
         .cpu_temp = read_temperature(&frame->payload[1]),
+        .cpu_mhz = read_mhz(&frame->payload[3]),
         .gpu_percent = read_percent(&frame->payload[5]),
         .gpu_temp = read_temperature(&frame->payload[6]),
         .ram_used_mb = read_amount(&frame->payload[10]),
