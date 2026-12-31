@@ -20,6 +20,7 @@ set(SOURCES
     "ui/mirror.c"
     "ui/monitor_cpu.c"
     "ui/monitor_gpu.c"
+    "ui/monitor_memory.c"
     "ui/monitor_network.c"
     "ui/monitor_overview.c"
     "ui/monitor_parts.c"

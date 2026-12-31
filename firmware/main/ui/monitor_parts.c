@@ -16,6 +16,7 @@
 #define CHIP_GAP_Y      2     /**< Khoảng cách dọc giữa hai nhãn, pixel */
 #define CHART_X         8     /**< Mép trái của biểu đồ, pixel */
 #define CHART_Y         96    /**< Mép trên của biểu đồ, pixel */
+#define MB_PER_GB       1024
 #define BYTES_PER_KB    1024
 #define BYTES_PER_MB    (1024 * 1024)
 
@@ -118,4 +119,15 @@ const char *monitor_format_speed(int32_t bytes, char *out_text)
         lv_snprintf(out_text, MONITOR_TEXT_SIZE, "%d", (int)(tenths / 10));   // Từ 100 MB/s bỏ phần lẻ cho vừa ô
     }
     return "MB/s";
+}
+
+void monitor_format_memory(int32_t used_mb, uint32_t total_mb, char *out_text)
+{
+    if (used_mb == PC_STATS_UNKNOWN || total_mb == 0) {
+        lv_strcpy(out_text, "-- GB");
+        return;
+    }
+    const int tenths = ((int64_t)used_mb * 10 + MB_PER_GB / 2) / MB_PER_GB;
+    const int total_gb = ((uint64_t)total_mb + MB_PER_GB / 2) / MB_PER_GB;
+    lv_snprintf(out_text, MONITOR_TEXT_SIZE, "%d,%d / %d GB", tenths / 10, tenths % 10, total_gb);
 }

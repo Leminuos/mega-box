@@ -6,7 +6,7 @@
 #include "lvgl.h"
 
 #define MONITOR_MARGIN      12   /**< Lề trái và phải của phần chữ trong trang chi tiết, pixel */
-#define MONITOR_TEXT_SIZE   16   /**< Số byte cần cho chuỗi của monitor_format_speed() */
+#define MONITOR_TEXT_SIZE   24   /**< Số byte cần cho chuỗi của các hàm monitor_format_ */
 
 /**
  * @brief Phần giống nhau của trang CPU và GPU
@@ -97,3 +97,12 @@ void monitor_show_value(lv_obj_t *label, int32_t value, const char *unit);
  * @return Đơn vị của số
  */
 const char *monitor_format_speed(int32_t bytes, char *out_text);
+
+/**
+ * @brief Đổi dung lượng bộ nhớ thành chữ, ví dụ "5,8 / 16 GB".
+ *
+ * @param[in]  used_mb   Dung lượng đang dùng, MB, hoặc PC_STATS_UNKNOWN
+ * @param[in]  total_mb  Tổng dung lượng, MB. 0: không biết
+ * @param[out] out_text  Nơi nhận chữ, MONITOR_TEXT_SIZE byte. Không có số liệu thì là "-- GB"
+ */
+void monitor_format_memory(int32_t used_mb, uint32_t total_mb, char *out_text);

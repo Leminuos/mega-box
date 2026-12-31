@@ -31,6 +31,7 @@ typedef enum {
     MSG_TIME = 0x40,           /**< Giờ của PC */
     MSG_PC_INFO = 0x42,        /**< Phần ít thay đổi của số liệu PC */
     MSG_PC_STATS = 0x43,       /**< Số liệu PC tại một thời điểm */
+    MSG_PC_DISKS = 0x44,       /**< Các ổ đĩa của PC */
 } msg_type_t;
 
 /**

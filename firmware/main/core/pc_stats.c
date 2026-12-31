@@ -18,6 +18,7 @@ typedef struct {
 } history_t;
 
 static const pc_stats_t s_unknown_stats = {
+    .uptime_s = PC_STATS_UNKNOWN,
     .cpu_percent = PC_STATS_UNKNOWN,
     .cpu_temp = PC_STATS_UNKNOWN,
     .cpu_mhz = PC_STATS_UNKNOWN,
@@ -36,6 +37,9 @@ static const pc_stats_t s_unknown_stats = {
 
 static portMUX_TYPE s_lock = portMUX_INITIALIZER_UNLOCKED;   // Bảo vệ mọi biến bên dưới
 static pc_info_t s_info;
+static TickType_t s_info_tick;
+static pc_disk_t s_disks[PC_DISKS_MAX];
+static size_t s_disk_count;
 static pc_stats_t s_stats;
 static history_t s_histories[PC_METRIC_COUNT];
 static TickType_t s_update_tick;
@@ -64,6 +68,14 @@ static int32_t find_peak(pc_metric_t metric)
     return peak;
 }
 
+static int32_t get_uptime(void)
+{
+    if (s_info.uptime_s == 0) return PC_STATS_UNKNOWN;
+
+    const uint32_t uptime_s = s_info.uptime_s + (xTaskGetTickCount() - s_info_tick) / configTICK_RATE_HZ;
+    return uptime_s <= INT32_MAX ? (int32_t)uptime_s : INT32_MAX;
+}
+
 static void clear_stats(void)
 {
     if (!s_has_stats) return;
@@ -85,6 +97,7 @@ void pc_stats_set_info(const pc_info_t *info)
 {
     taskENTER_CRITICAL(&s_lock);
     s_info = *info;
+    s_info_tick = xTaskGetTickCount();
     s_revision++;
     taskEXIT_CRITICAL(&s_lock);
 }
@@ -104,6 +117,7 @@ void pc_stats_update(const pc_stats_t *stats)
     add_sample(PC_METRIC_GPU, stats->gpu_percent);
     add_sample(PC_METRIC_NET_DOWN, stats->net_down);
     add_sample(PC_METRIC_NET_UP, stats->net_up);
+    s_stats.uptime_s = get_uptime();
     s_stats.net_down_peak = find_peak(PC_METRIC_NET_DOWN);
 
     const bool is_total_known = s_info.ram_total_mb > 0 && s_info.ram_total_mb <= INT32_MAX;
@@ -117,6 +131,25 @@ void pc_stats_update(const pc_stats_t *stats)
     s_has_stats = true;
     s_revision++;
     taskEXIT_CRITICAL(&s_lock);
+}
+
+void pc_stats_set_disks(const pc_disk_t *disks, size_t count)
+{
+    taskENTER_CRITICAL(&s_lock);
+    memcpy(s_disks, disks, count * sizeof(disks[0]));
+    s_disk_count = count;
+    s_revision++;
+    taskEXIT_CRITICAL(&s_lock);
+}
+
+size_t pc_stats_get_disks(pc_disk_t *out_disks)
+{
+    taskENTER_CRITICAL(&s_lock);
+    clear_if_expired();
+    const size_t count = s_has_stats ? s_disk_count : 0;
+    memcpy(out_disks, s_disks, count * sizeof(s_disks[0]));
+    taskEXIT_CRITICAL(&s_lock);
+    return count;
 }
 
 void pc_stats_clear(void)

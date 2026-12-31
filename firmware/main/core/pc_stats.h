@@ -5,6 +5,8 @@
 
 #define PC_STATS_UNKNOWN    INT32_MIN   /**< Không có số liệu */
 #define PC_STATS_HISTORY    60          /**< Số lần đo gần nhất được giữ lại */
+#define PC_DISKS_MAX        3           /**< Số ổ đĩa nhiều nhất */
+#define PC_DISK_NAME_LEN    16          /**< Độ dài tối đa của tên ổ đĩa, byte */
 #define PC_NAME_MAX_LEN     64          /**< Độ dài tối đa của một tên, byte */
 
 /**
@@ -13,6 +15,7 @@
 typedef struct {
     uint8_t interval_s;                   /**< Chu kỳ app gửi số liệu, giây */
     uint8_t cpu_cores;                    /**< Số nhân CPU. 0: không biết */
+    uint32_t uptime_s;                    /**< Thời gian PC đã chạy lúc gửi, giây. 0: không biết */
     uint32_t ram_total_mb;                /**< Dung lượng RAM, MB. 0: không biết */
     uint32_t vram_total_mb;               /**< Dung lượng VRAM, MB. 0: không có */
     uint32_t net_link_mbps;               /**< Tốc độ của card mạng, Mbps. 0: không biết */
@@ -20,6 +23,15 @@ typedef struct {
     char gpu_name[PC_NAME_MAX_LEN + 1];   /**< Tên GPU, rỗng nếu không có */
     char net_name[PC_NAME_MAX_LEN + 1];   /**< Tên card mạng, rỗng nếu không có mạng */
 } pc_info_t;
+
+/**
+ * @brief Một ổ đĩa của PC
+ */
+typedef struct {
+    uint32_t used_mb;                  /**< Dung lượng đã dùng, MB, không lớn hơn total_mb */
+    uint32_t total_mb;                 /**< Tổng dung lượng, MB, luôn lớn hơn 0 */
+    char name[PC_DISK_NAME_LEN + 1];   /**< Tên ổ, ví dụ "C" */
+} pc_disk_t;
 
 /**
  * @brief Số liệu được giữ lại để vẽ biểu đồ
@@ -36,6 +48,7 @@ typedef enum {
  * @brief Số liệu PC, trường không có số liệu thì bằng PC_STATS_UNKNOWN
  */
 typedef struct {
+    int32_t uptime_s;       /**< Thời gian PC đã chạy, giây */
     int32_t cpu_percent;    /**< Tải CPU, 0 đến 100 */
     int32_t cpu_temp;       /**< Nhiệt độ CPU, °C */
     int32_t cpu_mhz;        /**< Xung nhịp CPU, MHz */
@@ -69,12 +82,29 @@ void pc_stats_get_info(pc_info_t *out_info);
 /**
  * @brief Lưu số liệu vừa nhận. Gọi được từ mọi task.
  *
- * @param[in] stats  Số liệu mới, bỏ qua ram_total_mb và net_down_peak
+ * @param[in] stats  Số liệu mới, bỏ qua uptime_s, ram_total_mb và net_down_peak
  */
 void pc_stats_update(const pc_stats_t *stats);
 
 /**
- * @brief Bỏ số liệu đang có, dùng khi mất kết nối. Phần ít thay đổi vẫn được giữ.
+ * @brief Lưu các ổ đĩa. Gọi được từ mọi task.
+ *
+ * @param[in] disks  Các ổ đĩa
+ * @param[in] count  Số ổ, tối đa PC_DISKS_MAX
+ */
+void pc_stats_set_disks(const pc_disk_t *disks, size_t count);
+
+/**
+ * @brief Lấy các ổ đĩa. Gọi được từ mọi task.
+ *
+ * @param[out] out_disks  Nơi nhận, đủ chỗ cho PC_DISKS_MAX ổ
+ *
+ * @return Số ổ, 0 khi chưa nhận được hoặc app đã ngừng gửi số liệu
+ */
+size_t pc_stats_get_disks(pc_disk_t *out_disks);
+
+/**
+ * @brief Bỏ số liệu đang có, dùng khi mất kết nối. Phần ít thay đổi và các ổ đĩa vẫn được giữ.
  */
 void pc_stats_clear(void);
 

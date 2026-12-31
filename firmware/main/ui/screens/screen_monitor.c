@@ -6,6 +6,7 @@
 #include "core/pc_stats.h"
 #include "ui/monitor_cpu.h"
 #include "ui/monitor_gpu.h"
+#include "ui/monitor_memory.h"
 #include "ui/monitor_network.h"
 #include "ui/monitor_overview.h"
 #include "ui/theme.h"
@@ -98,7 +99,7 @@ static void create_pager(lv_obj_t *screen)
     monitor_overview_create(add_page(PAGE_OVERVIEW), on_tile_clicked);
     monitor_cpu_create(add_page(PAGE_CPU));
     monitor_gpu_create(add_page(PAGE_GPU));
-    lv_obj_center(text_create(add_page(PAGE_MEMORY), "Bộ nhớ", THEME_COLOR_MEMORY));
+    monitor_memory_create(add_page(PAGE_MEMORY));
     monitor_network_create(add_page(PAGE_NETWORK));
     lv_obj_add_event_cb(s_pager, on_scrolled, LV_EVENT_SCROLL, NULL);
 }
@@ -109,6 +110,7 @@ static void show_stats(uint32_t revision)
     monitor_overview_refresh();
     monitor_cpu_refresh();
     monitor_gpu_refresh();
+    monitor_memory_refresh();
     monitor_network_refresh();
 }
 

@@ -22,6 +22,8 @@
 #define PC_INFO_MAX_SIZE    (PC_INFO_MIN_SIZE + 4 * PC_NAME_MAX_LEN)
 #define PC_INFO_NAMES       19           /**< Vị trí chuỗi đầu tiên trong PC_INFO */
 #define PC_STATS_SIZE       29
+#define PC_DISK_SIZES       8            /**< Số byte của hai dung lượng đứng trước tên ổ đĩa */
+#define PC_DISKS_MAX_SIZE   (1 + PC_DISKS_MAX * (PC_DISK_SIZES + 1 + PC_DISK_NAME_LEN))
 
 /**
  * @brief Cách nhận một loại message
@@ -118,14 +120,14 @@ static void handle_time(const frame_t *frame)
     clock_set(utc_s, offset_min);
 }
 
-// Đọc chuỗi ở vị trí *offset rồi dời *offset qua chuỗi đó. out_text cần PC_NAME_MAX_LEN + 1 byte
-static bool read_name(const frame_t *frame, size_t *offset, char *out_text)
+// Đọc chuỗi ở vị trí *offset rồi dời *offset qua chuỗi đó. out_text cần max_len + 1 byte
+static bool read_name(const frame_t *frame, size_t *offset, size_t max_len, char *out_text)
 {
     if (*offset >= frame->length) return false;
 
     const size_t len = frame->payload[*offset];
     const size_t end = *offset + 1 + len;
-    if (len > PC_NAME_MAX_LEN || end > frame->length) return false;
+    if (len > max_len || end > frame->length) return false;
 
     memcpy(out_text, &frame->payload[*offset + 1], len);
     out_text[len] = '\0';
@@ -138,6 +140,7 @@ static void handle_pc_info(const frame_t *frame)
     const uint8_t interval_s = frame->payload[1];
     pc_info_t info = {
         .interval_s = interval_s,
+        .uptime_s = read_u32(&frame->payload[2]),
         .cpu_cores = frame->payload[6],
         .ram_total_mb = read_u32(&frame->payload[7]),
         .vram_total_mb = read_u32(&frame->payload[11]),
@@ -154,7 +157,7 @@ static void handle_pc_info(const frame_t *frame)
     size_t offset = PC_INFO_NAMES;
     char *const names[] = {pc_name, info.cpu_name, info.gpu_name, info.net_name};
     for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
-        if (!read_name(frame, &offset, names[i])) {
+        if (!read_name(frame, &offset, PC_NAME_MAX_LEN, names[i])) {
             ESP_LOGW(TAG, "Dropped PC_INFO with invalid name");
             return;
         }
@@ -205,6 +208,37 @@ static void handle_pc_stats(const frame_t *frame)
     pc_stats_update(&stats);
 }
 
+static bool read_disk(const frame_t *frame, size_t *offset, pc_disk_t *out_disk)
+{
+    if (*offset + PC_DISK_SIZES > frame->length) return false;
+
+    out_disk->used_mb = read_u32(&frame->payload[*offset]);
+    out_disk->total_mb = read_u32(&frame->payload[*offset + 4]);
+    *offset += PC_DISK_SIZES;
+    if (out_disk->total_mb == 0 || out_disk->used_mb > out_disk->total_mb) return false;
+
+    return read_name(frame, offset, PC_DISK_NAME_LEN, out_disk->name);
+}
+
+static void handle_pc_disks(const frame_t *frame)
+{
+    const size_t count = frame->payload[0];
+    if (count > PC_DISKS_MAX) {
+        ESP_LOGW(TAG, "Dropped PC_DISKS with %u disks", (unsigned)count);
+        return;
+    }
+
+    pc_disk_t disks[PC_DISKS_MAX];
+    size_t offset = 1;
+    for (size_t i = 0; i < count; i++) {
+        if (!read_disk(frame, &offset, &disks[i])) {
+            ESP_LOGW(TAG, "Dropped PC_DISKS with invalid disk");
+            return;
+        }
+    }
+    pc_stats_set_disks(disks, count);
+}
+
 static void handle_get_state(const frame_t *frame)
 {
     s_commands->on_get_state();
@@ -246,6 +280,7 @@ static const message_t s_messages[] = {
     {MSG_TIME, 6, 6, handle_time},
     {MSG_PC_INFO, PC_INFO_MIN_SIZE, PC_INFO_MAX_SIZE, handle_pc_info},
     {MSG_PC_STATS, PC_STATS_SIZE, PC_STATS_SIZE, handle_pc_stats},
+    {MSG_PC_DISKS, 1, PC_DISKS_MAX_SIZE, handle_pc_disks},
 };
 
 static const message_t *find_message(uint8_t type)
