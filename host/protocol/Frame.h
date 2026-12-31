@@ -14,7 +14,7 @@ inline constexpr quint8 AckRequestFlag = 0x01; /* Yêu cầu bên nhận trả v
 enum class MessageType : quint8 {
     Ping = 0x01,          /* App hỏi box còn kết nối không */
     Pong = 0x02,          /* Box trả lời Ping */
-    Ack = 0x03,           /* Box đã nhận frame có AckRequestFlag */
+    Ack = 0x03,           /* Đã nhận frame có AckRequestFlag */
     Info = 0x10,          /* Thông tin box */
     Settings = 0x11,      /* Cài đặt hiện tại của box */
     Screen = 0x12,        /* Màn đang mở trên box */
@@ -29,6 +29,7 @@ enum class MessageType : quint8 {
     PcInfo = 0x42,        /* Phần ít thay đổi của số liệu PC */
     PcStats = 0x43,       /* Số liệu PC tại một thời điểm */
     PcDisks = 0x44,       /* Các ổ đĩa của PC */
+    MacroPress = 0x70,    /* Người dùng chạm một phím macro trên box */
 };
 
 /**

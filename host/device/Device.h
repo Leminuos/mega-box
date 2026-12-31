@@ -204,6 +204,7 @@ private:
     void sendPing();
     quint16 sendFrame(MessageType type, const QByteArray &payload = {}, quint8 flags = 0);
     void sendRequest(MessageType type, const QByteArray &payload = {});
+    void confirm(const Frame &request);
     void restartBox(MessageType request);
     void stopWaitingRestart();
     void sendSettings();
@@ -218,6 +219,7 @@ private:
     bool handleSettings(const QByteArray &payload);
     bool handleScreen(const QByteArray &payload);
     bool handleScreenImage(const QByteArray &payload);
+    bool handleMacroPress(const Frame &press);
     void handlePortError(QSerialPort::SerialPortError error);
     void handleOpenError();
 

@@ -313,6 +313,16 @@ void Device::sendRequest(MessageType type, const QByteArray &payload)
     m_pendingAcks[sendFrame(type, payload, AckRequestFlag)].start();
 }
 
+void Device::confirm(const Frame &request)
+{
+    if (!(request.flags & AckRequestFlag)) return;
+
+    Frame ack;
+    ack.type = MessageType::Ack;
+    ack.seq = request.seq;
+    m_port.write(ack.encode());
+}
+
 void Device::restartBox(MessageType request)
 {
     if (m_state != State::Connected || isRestarting()) return;
@@ -380,7 +390,7 @@ void Device::handleFrame(const Frame &frame)
 
     const bool isAccepted = m_state == State::Connected
                          && frame.version == ProtocolVersion
-                         && frame.flags == 0
+                         && (frame.flags & ~AckRequestFlag) == 0
                          && handleMessage(frame);
     if (!isAccepted) {
         qCWarning(lcDevice) << "Dropped message type" << quint8(frame.type)
@@ -398,6 +408,7 @@ bool Device::handleMessage(const Frame &frame)
     case MessageType::Settings:    return handleSettings(frame.payload);
     case MessageType::Screen:      return handleScreen(frame.payload);
     case MessageType::ScreenImage: return handleScreenImage(frame.payload);
+    case MessageType::MacroPress:  return handleMacroPress(frame);
     default:                       return false;
     }
 }
@@ -475,6 +486,16 @@ bool Device::handleScreenImage(const QByteArray &payload)
     const ScreenImage::Result result = m_screenImage.update(payload);
     if (result == ScreenImage::Result::Complete) emit screenImageChanged();
     return result != ScreenImage::Result::Invalid;
+}
+
+bool Device::handleMacroPress(const Frame &press)
+{
+    if (press.payload.size() != sizeof(quint16)) return false;
+
+    confirm(press);
+    const quint16 keyId = qFromLittleEndian<quint16>(press.payload.constData());
+    qCInfo(lcDevice) << "Macro key" << keyId << "pressed";
+    return true;
 }
 
 void Device::handlePortError(QSerialPort::SerialPortError error)
