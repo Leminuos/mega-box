@@ -34,12 +34,16 @@ LV_IMAGE_DECLARE(icon_monitor);   /**< 22x22 */
 LV_IMAGE_DECLARE(icon_moon);   /**< 15x15 */
 LV_IMAGE_DECLARE(icon_more);   /**< 22x22 */
 LV_IMAGE_DECLARE(icon_mute);   /**< 15x15 */
+LV_IMAGE_DECLARE(icon_next);   /**< 22x22 */
 LV_IMAGE_DECLARE(icon_note);   /**< 16x16 */
 LV_IMAGE_DECLARE(icon_notifications);   /**< 22x22 */
 LV_IMAGE_DECLARE(icon_pause);   /**< 18x18 */
+LV_IMAGE_DECLARE(icon_pause_large);   /**< 24x24 */
 LV_IMAGE_DECLARE(icon_pc_off);   /**< 14x14 */
 LV_IMAGE_DECLARE(icon_play);   /**< 18x18 */
+LV_IMAGE_DECLARE(icon_play_large);   /**< 24x24 */
 LV_IMAGE_DECLARE(icon_power);   /**< 22x22 */
+LV_IMAGE_DECLARE(icon_previous);   /**< 22x22 */
 LV_IMAGE_DECLARE(icon_raindrops);   /**< 24x36 */
 LV_IMAGE_DECLARE(icon_settings);   /**< 22x22 */
 LV_IMAGE_DECLARE(icon_settings_small);   /**< 15x15 */

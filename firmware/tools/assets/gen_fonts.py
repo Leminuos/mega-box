@@ -19,11 +19,13 @@ VIETNAMESE = (
     "0x1EA0-0x1EF9,0x2026"
 )
 ARROWS = "0x2191,0x2193"
+# Tên bài hát và nghệ sĩ hay dùng: chữ châu Âu, gạch ngang và dấu nháy cong
+LATIN = "0xA1-0xFF,0x2013-0x2014,0x2018-0x2019,0x201C-0x201D,0x2022"
 
 # (tên, file TTF, độ đậm, cỡ chữ pixel, ký tự, ghi chú trong fonts.h)
 FONTS = [
-    ("manrope_12_bold", "Manrope.ttf", 700, 12, f"{ASCII},{VIETNAMESE},{ARROWS}", "Có đủ dấu tiếng Việt và mũi tên lên, xuống"),
-    ("manrope_16_extrabold", "Manrope.ttf", 800, 16, f"{ASCII},{VIETNAMESE}", "Có đủ dấu tiếng Việt, dùng cho tiêu đề"),
+    ("manrope_12_bold", "Manrope.ttf", 700, 12, f"{ASCII},{VIETNAMESE},{LATIN},{ARROWS}", "Có đủ dấu tiếng Việt và mũi tên lên, xuống"),
+    ("manrope_16_extrabold", "Manrope.ttf", 800, 16, f"{ASCII},{VIETNAMESE},{LATIN}", "Có đủ dấu tiếng Việt, dùng cho tiêu đề"),
     ("manrope_26_extrabold", "Manrope.ttf", 800, 26, ASCII, "Chỉ có chữ không dấu"),
     ("manrope_30_extrabold", "Manrope.ttf", 800, 30, "0x2D,0x30-0x39,0xB0", "Chỉ có số, dấu trừ và ký hiệu độ"),
     ("manrope_32_extrabold", "Manrope.ttf", 800, 32, "0x2C-0x2D,0x30-0x39", "Chỉ có số, dấu phẩy và dấu trừ"),
