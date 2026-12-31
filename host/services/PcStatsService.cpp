@@ -12,12 +12,15 @@ using namespace std::chrono_literals;
 
 namespace {
 
-constexpr auto ReadInterval = 1s;
 constexpr auto DisksInterval = 60s;
-constexpr qsizetype MaxDisks = 3;
 constexpr quint64 BytesPerMb = 1024 * 1024;
 
-constexpr quint8 AllMetrics = 0x0F;
+// Các bit của trường metrics trong PC_INFO
+constexpr quint8 CpuMetric = 1 << 0;
+constexpr quint8 GpuMetric = 1 << 1;
+constexpr quint8 MemoryMetric = 1 << 2;
+constexpr quint8 NetworkMetric = 1 << 3;
+
 constexpr int MaxNameBytes = 64;
 
 // Giá trị báo không đọc được, xem PC_STATS trong docs/protocol.md
@@ -42,9 +45,10 @@ quint32 toProtocolSpeed(quint64 bytesPerSecond)
 
 PcStatsService::PcStatsService(Device *device, QObject *parent)
     : QObject(parent),
-      m_device(device)
+      m_device(device),
+      m_settings(PcStatsSettings::load())
 {
-    m_timer.setInterval(ReadInterval);
+    m_timer.setInterval(std::chrono::seconds(m_settings.intervalSeconds));
     connect(&m_timer, &QTimer::timeout, this, &PcStatsService::readStats);
     connect(m_device, &Device::stateChanged, this, &PcStatsService::updateConnection);
 }
@@ -64,13 +68,27 @@ void PcStatsService::setPaused(bool isPaused)
     emit pausedChanged(isPaused);
 }
 
+const PcStatsSettings &PcStatsService::settings() const
+{
+    return m_settings;
+}
+
+void PcStatsService::setSettings(const PcStatsSettings &settings)
+{
+    const bool isIntervalChanged = settings.intervalSeconds != m_settings.intervalSeconds;
+    m_settings = settings;
+    m_settings.save();
+    if (isIntervalChanged) m_timer.setInterval(std::chrono::seconds(settings.intervalSeconds));
+    updateConnection(m_device->state());
+}
+
 void PcStatsService::readStats()
 {
     PcStats stats;
     stats.cpuLoad = readCpuLoad();
-    stats.cpuClock = SystemStats::readCpuClock();
-    stats.memory = SystemStats::readMemoryUsage();
-    stats.gpu = SystemStats::readGpuUsage();
+    if (m_settings.isCpuOn) stats.cpuClock = SystemStats::readCpuClock();
+    if (m_settings.isMemoryOn) stats.memory = SystemStats::readMemoryUsage();
+    if (m_settings.isGpuOn) stats.gpu = SystemStats::readGpuUsage();
     stats.network = readNetworkSpeed();
     updatePing();
     stats.ping = m_ping.latency();
@@ -86,8 +104,23 @@ void PcStatsService::readStats()
     sendStats(stats);
 }
 
+quint8 PcStatsService::enabledMetrics() const
+{
+    quint8 metrics = 0;
+    if (m_settings.isCpuOn) metrics |= CpuMetric;
+    if (m_settings.isGpuOn) metrics |= GpuMetric;
+    if (m_settings.isMemoryOn) metrics |= MemoryMetric;
+    if (m_settings.isNetworkOn) metrics |= NetworkMetric;
+    return metrics;
+}
+
 std::optional<int> PcStatsService::readCpuLoad()
 {
+    if (!m_settings.isCpuOn) {
+        m_lastCpuTimes.reset();
+        return std::nullopt;
+    }
+
     const std::optional<SystemStats::CpuTimes> last = m_lastCpuTimes;
     m_lastCpuTimes = SystemStats::readCpuTimes();
     if (!last || !m_lastCpuTimes) return std::nullopt;
@@ -100,9 +133,14 @@ std::optional<int> PcStatsService::readCpuLoad()
 
 std::optional<NetworkSpeed> PcStatsService::readNetworkSpeed()
 {
+    if (!m_settings.isNetworkOn) {
+        m_lastNetworkAdapter.reset();
+        return std::nullopt;
+    }
+
     const std::optional<SystemStats::NetworkAdapter> last = m_lastNetworkAdapter;
     const qint64 elapsedMs = m_sinceNetworkRead.isValid() ? m_sinceNetworkRead.elapsed() : 0;
-    m_lastNetworkAdapter = SystemStats::readNetworkAdapter();
+    m_lastNetworkAdapter = SystemStats::readNetworkAdapter(m_settings.adapterId);
     m_sinceNetworkRead.start();
     if (!last || !m_lastNetworkAdapter || elapsedMs <= 0) return std::nullopt;
 
@@ -120,7 +158,9 @@ std::optional<NetworkSpeed> PcStatsService::readNetworkSpeed()
 
 void PcStatsService::logReadErrors(const PcStats &stats)
 {
-    const bool hasError = !m_lastCpuTimes || !stats.memory;
+    const bool hasCpuError = m_settings.isCpuOn && !m_lastCpuTimes;
+    const bool hasMemoryError = m_settings.isMemoryOn && !stats.memory;
+    const bool hasError = hasCpuError || hasMemoryError;
     if (hasError == m_hasReadError) return;
 
     m_hasReadError = hasError;
@@ -150,7 +190,8 @@ QByteArray PcStatsService::createInfo(quint32 uptime) const
     const std::optional<SystemStats::MemoryUsage> memory = SystemStats::readMemoryUsage();
     const quint32 ramTotalMb = memory ? quint32(memory->totalBytes / BytesPerMb) : 0;
 
-    const quint32 vramTotalMb = quint32(gpu.vramBytes / BytesPerMb);
+    // Tắt GPU thì báo không có VRAM để box ẩn cả dòng VRAM ở trang Bộ nhớ
+    const quint32 vramTotalMb = m_settings.isGpuOn ? quint32(gpu.vramBytes / BytesPerMb) : 0;
     const SystemStats::NetworkAdapter network =
         m_lastNetworkAdapter.value_or(SystemStats::NetworkAdapter());
     const quint8 cpuCores = quint8(qMin(cpu.cores, 255));
@@ -158,7 +199,7 @@ QByteArray PcStatsService::createInfo(quint32 uptime) const
     QByteArray payload;
     QDataStream stream(&payload, QIODevice::WriteOnly);
     stream.setByteOrder(QDataStream::LittleEndian);
-    stream << AllMetrics << quint8(ReadInterval.count());
+    stream << enabledMetrics() << quint8(m_settings.intervalSeconds);
     stream << uptime << cpuCores;
     stream << ramTotalMb << vramTotalMb << network.linkMbps;
     payload += toProtocolString({});         // Tên PC: box chưa hiện
@@ -176,11 +217,18 @@ void PcStatsService::sendInfo()
 
 void PcStatsService::sendDisks()
 {
-    const QList<SystemStats::DiskUsage> disks = SystemStats::readDisks().mid(0, MaxDisks);
+    QList<SystemStats::DiskUsage> disks = SystemStats::readDisks();
+    QStringList names;
+    for (const SystemStats::DiskUsage &disk : disks)
+        names.append(disk.name);
+    const QStringList selected = m_settings.selectDisks(names);
+    disks.removeIf([&selected](const SystemStats::DiskUsage &disk) {
+        return !selected.contains(disk.name);
+    });
 
     QByteArray payload;
     payload += char(disks.size());
-    for (const SystemStats::DiskUsage &disk : disks) {
+    for (const SystemStats::DiskUsage &disk : std::as_const(disks)) {
         QDataStream stream(&payload, QIODevice::Append);
         stream.setByteOrder(QDataStream::LittleEndian);
         stream << quint32(disk.usedBytes / BytesPerMb) << quint32(disk.totalBytes / BytesPerMb);

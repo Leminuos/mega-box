@@ -29,6 +29,8 @@ qt_add_executable(megabox-studio
     services/LogService.h
     services/PcStatsService.cpp
     services/PcStatsService.h
+    services/PcStatsSettings.cpp
+    services/PcStatsSettings.h
     services/TimeService.cpp
     services/TimeService.h
     ui/FramelessWindow.cpp
@@ -57,6 +59,8 @@ qt_add_executable(megabox-studio
     ui/widgets/CaptionButton.h
     ui/widgets/Card.cpp
     ui/widgets/Card.h
+    ui/widgets/CheckBox.cpp
+    ui/widgets/CheckBox.h
     ui/widgets/ComboBox.cpp
     ui/widgets/ComboBox.h
     ui/widgets/ConfirmDialog.cpp

@@ -28,8 +28,16 @@ ComboBox::ComboBox(const QString &name, const QStringList &items, QWidget *paren
     setAttribute(Qt::WA_Hover);
     setCursor(Qt::PointingHandCursor);
     setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    setUpPalette();
+    setItems(items);
+}
+
+void ComboBox::setItems(const QStringList &items)
+{
+    clear();
     addItems(items);
-    setUpList();
+    for (int i = 0; i < count(); ++i)
+        setItemData(i, QSize(0, ListItemHeight), Qt::SizeHintRole);
 }
 
 QSize ComboBox::sizeHint() const
@@ -43,7 +51,9 @@ void ComboBox::paintEvent(QPaintEvent *)
     const qreal radius = Theme::ButtonRadius - 0.5;
     const int iconLeft = width() - HorizontalPadding - IconSize;
     const QRect iconRect(iconLeft, (height() - IconSize) / 2, IconSize, IconSize);
-    const QRect textRect = rect().adjusted(HorizontalPadding, 0, 0, 0);
+    const int textWidth = iconLeft - IconGap - HorizontalPadding;
+    const QRect textRect(HorizontalPadding, 0, textWidth, height());
+    const QString text = fontMetrics().elidedText(currentText(), Qt::ElideRight, textWidth);
 
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
@@ -53,7 +63,7 @@ void ComboBox::paintEvent(QPaintEvent *)
     painter.drawRoundedRect(frame, radius, radius);
 
     painter.setPen(Theme::Text);
-    painter.drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter, currentText());
+    painter.drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter, text);
     Theme::drawIcon(painter, "chevron_down", iconRect, Theme::Text);
 }
 
@@ -75,15 +85,12 @@ void ComboBox::wheelEvent(QWheelEvent *event)
     event->ignore();
 }
 
-void ComboBox::setUpList()
+void ComboBox::setUpPalette()
 {
     QPalette listPalette = view()->palette();
     listPalette.setColor(QPalette::Highlight, Theme::AccentSoft);
     listPalette.setColor(QPalette::HighlightedText, Theme::AccentText);
     view()->setPalette(listPalette);
-
-    for (int i = 0; i < count(); ++i)
-        setItemData(i, QSize(0, ListItemHeight), Qt::SizeHintRole);
 }
 
 int ComboBox::widestItem() const

@@ -9,6 +9,7 @@
 #include "../device/Device.h"
 #include "../platform/PingMonitor.h"
 #include "../platform/SystemStats.h"
+#include "PcStatsSettings.h"
 
 struct NetworkSpeed {
     quint64 down = 0;   /* Tốc độ tải xuống, byte mỗi giây */
@@ -16,7 +17,7 @@ struct NetworkSpeed {
 };
 
 /**
- * Số liệu PC tại một thời điểm. Trường trống là chưa có hoặc không đọc được.
+ * Số liệu PC tại một thời điểm. Trường trống là chưa có, không đọc được hoặc đang tắt.
  */
 struct PcStats {
     std::optional<int> cpuLoad;                       /* Tải CPU, 0 đến 100 */
@@ -55,6 +56,20 @@ public:
      */
     void setPaused(bool isPaused);
 
+    /**
+     * Lấy lựa chọn đang dùng.
+     *
+     * @return Lựa chọn đã lưu hoặc vừa đổi
+     */
+    const PcStatsSettings &settings() const;
+
+    /**
+     * Đổi lựa chọn, lưu lại và báo ngay cho box khi đang kết nối.
+     *
+     * @param settings  Toàn bộ lựa chọn mới
+     */
+    void setSettings(const PcStatsSettings &settings);
+
 signals:
     /**
      * Báo vừa đọc xong số liệu.
@@ -72,6 +87,7 @@ signals:
 
 private:
     void readStats();
+    quint8 enabledMetrics() const;
     std::optional<int> readCpuLoad();
     std::optional<NetworkSpeed> readNetworkSpeed();
     void logReadErrors(const PcStats &stats);
@@ -83,6 +99,7 @@ private:
     void sendStats(const PcStats &stats);
 
     Device *m_device;
+    PcStatsSettings m_settings;
     QTimer m_timer;
     std::optional<SystemStats::CpuTimes> m_lastCpuTimes;
     std::optional<SystemStats::NetworkAdapter> m_lastNetworkAdapter;

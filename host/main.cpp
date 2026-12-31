@@ -13,6 +13,7 @@ Q_LOGGING_CATEGORY(lcApp, "app")
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
+    QApplication::setOrganizationName("Mega Box");
     QApplication::setApplicationName("Mega Box Studio");
     QApplication::setApplicationVersion(APP_VERSION);
     LogService logService;

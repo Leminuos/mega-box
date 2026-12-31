@@ -20,6 +20,13 @@ public:
      */
     explicit ComboBox(const QString &name, const QStringList &items, QWidget *parent = nullptr);
 
+    /**
+     * Thay toàn bộ danh sách, giá trị đầu được chọn. Không phát signal activated().
+     *
+     * @param items  Các giá trị để chọn
+     */
+    void setItems(const QStringList &items);
+
     QSize sizeHint() const override;
 
 protected:
@@ -29,7 +36,7 @@ protected:
     void wheelEvent(QWheelEvent *event) override;
 
 private:
-    void setUpList();
+    void setUpPalette();
     int widestItem() const;
 
     FocusOutline *m_focusOutline;

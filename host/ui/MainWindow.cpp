@@ -119,6 +119,14 @@ void MainWindow::updateScreenImage()
     m_overviewPage->setScreenImage(m_device->screenImage());
 }
 
+void MainWindow::updateMonitorDevices()
+{
+    QStringList disks;
+    for (const SystemStats::DiskUsage &disk : SystemStats::readDisks())
+        disks.append(disk.name);
+    m_monitorPage->setDevices(disks, SystemStats::readNetworkAdapters());
+}
+
 void MainWindow::addPages()
 {
     connect(m_overviewPage, &OverviewPage::macroEditRequested, this, &MainWindow::openMacroPage);
@@ -137,6 +145,14 @@ void MainWindow::addPages()
     );
     connect(m_pcStats, &PcStatsService::pausedChanged, m_overviewPage, &OverviewPage::setPaused);
     connect(m_pcStats, &PcStatsService::statsChanged, m_monitorPage, &MonitorPage::setStats);
+    connect(m_monitorPage, &MonitorPage::opened, this, &MainWindow::updateMonitorDevices);
+    connect(
+        m_monitorPage,
+        &MonitorPage::settingsEdited,
+        m_pcStats,
+        &PcStatsService::setSettings
+    );
+    m_monitorPage->setSettings(m_pcStats->settings());
     connect(m_overviewPage, &OverviewPage::retryRequested, m_device, &Device::retry);
     connect(
         m_overviewPage,

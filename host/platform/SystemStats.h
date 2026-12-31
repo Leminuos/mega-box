@@ -48,10 +48,10 @@ struct GpuUsage {
 };
 
 /**
- * Card mạng đang ra internet. Số byte chỉ dùng để so hai lần đọc của cùng một card.
+ * Một card mạng. Số byte chỉ dùng để so hai lần đọc của cùng một card.
  */
 struct NetworkAdapter {
-    quint64 id = 0;              /* Mã của card, giữ nguyên khi Windows đang chạy */
+    QString id;                  /* Mã của card, giữ nguyên sau khi khởi động lại Windows */
     QString name;                /* Tên trong Windows, ví dụ "Wi-Fi" */
     quint32 linkMbps = 0;        /* Tốc độ kết nối, Mbps. 0 khi không biết */
     quint64 receivedBytes = 0;
@@ -115,10 +115,18 @@ GpuInfo readGpuInfo();
 std::optional<GpuUsage> readGpuUsage();
 
 /**
- * Đọc card mạng đang ra internet. Có VPN thì vẫn đọc card thật bên dưới.
+ * Đọc một card mạng.
  *
- * @return Card hiện tại, trống khi không có mạng
+ * @param id  Mã của card. Rỗng thì đọc card đang ra internet, có VPN vẫn lấy card thật bên dưới
+ * @return Card cần đọc, trống khi card đó không có mạng
  */
-std::optional<NetworkAdapter> readNetworkAdapter();
+std::optional<NetworkAdapter> readNetworkAdapter(const QString &id);
+
+/**
+ * Liệt kê các card mạng thật, không gồm VPN và máy ảo.
+ *
+ * @return Các card theo tên, card chưa có mạng thì linkMbps là 0
+ */
+QList<NetworkAdapter> readNetworkAdapters();
 
 } // namespace SystemStats

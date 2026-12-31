@@ -5,6 +5,9 @@
 #include <iphlpapi.h>
 #include <netioapi.h>
 
+#include <QUuid>
+
+#include <algorithm>
 #include <limits>
 
 static quint64 toTicks(const FILETIME &time)
@@ -66,6 +69,27 @@ static std::optional<MIB_IF_ROW2> findInternetAdapter()
     return best;
 }
 
+static std::optional<MIB_IF_ROW2> findAdapter(const QString &id)
+{
+    const GUID guid = QUuid::fromString(id);
+    MIB_IF_ROW2 adapter{};
+    if (ConvertInterfaceGuidToLuid(&guid, &adapter.InterfaceLuid) != NO_ERROR) return std::nullopt;
+    if (GetIfEntry2(&adapter) != NO_ERROR) return std::nullopt;
+    if (adapter.OperStatus != IfOperStatusUp) return std::nullopt;
+    return adapter;
+}
+
+static SystemStats::NetworkAdapter toNetworkAdapter(const MIB_IF_ROW2 &row)
+{
+    SystemStats::NetworkAdapter adapter;
+    adapter.id = QUuid(row.InterfaceGuid).toString();
+    adapter.name = QString::fromWCharArray(row.Alias);
+    adapter.linkMbps = row.OperStatus == IfOperStatusUp ? toMbps(row.ReceiveLinkSpeed) : 0;
+    adapter.receivedBytes = row.InOctets;
+    adapter.sentBytes = row.OutOctets;
+    return adapter;
+}
+
 std::optional<SystemStats::CpuTimes> SystemStats::readCpuTimes()
 {
     FILETIME idle;
@@ -110,16 +134,29 @@ quint32 SystemStats::readUptime()
     return quint32(GetTickCount64() / 1000);
 }
 
-std::optional<SystemStats::NetworkAdapter> SystemStats::readNetworkAdapter()
+std::optional<SystemStats::NetworkAdapter> SystemStats::readNetworkAdapter(const QString &id)
 {
-    const std::optional<MIB_IF_ROW2> adapter = findInternetAdapter();
-    if (!adapter) return std::nullopt;
+    const std::optional<MIB_IF_ROW2> row = id.isEmpty() ? findInternetAdapter() : findAdapter(id);
+    if (!row) return std::nullopt;
+    return toNetworkAdapter(*row);
+}
 
-    NetworkAdapter result;
-    result.id = adapter->InterfaceLuid.Value;
-    result.name = QString::fromWCharArray(adapter->Alias);
-    result.linkMbps = toMbps(adapter->ReceiveLinkSpeed);
-    result.receivedBytes = adapter->InOctets;
-    result.sentBytes = adapter->OutOctets;
-    return result;
+QList<SystemStats::NetworkAdapter> SystemStats::readNetworkAdapters()
+{
+    PMIB_IF_TABLE2 table = nullptr;
+    if (GetIfTable2(&table) != NO_ERROR) return {};
+
+    QList<NetworkAdapter> adapters;
+    for (ULONG i = 0; i < table->NumEntries; ++i) {
+        const MIB_IF_ROW2 &row = table->Table[i];
+        // Windows chèn thêm các lớp lọc của phần mềm, mỗi lớp là một dòng giống card thật
+        const auto &flags = row.InterfaceAndOperStatusFlags;
+        if (flags.HardwareInterface && !flags.FilterInterface)
+            adapters.append(toNetworkAdapter(row));
+    }
+    FreeMibTable(table);
+    std::sort(adapters.begin(), adapters.end(), [](const auto &a, const auto &b) {
+        return a.name.localeAwareCompare(b.name) < 0;
+    });
+    return adapters;
 }

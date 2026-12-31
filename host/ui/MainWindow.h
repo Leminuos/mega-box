@@ -45,6 +45,7 @@ private:
     void updateRestarting();
     void updateScreen();
     void updateScreenImage();
+    void updateMonitorDevices();
     void addPages();
     void addPage(const QString &icon, Page *page);
     void openMacroPage();
