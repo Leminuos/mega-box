@@ -5,6 +5,7 @@
 
 #include "esp_log.h"
 
+#include "core/macro_icons.h"
 #include "core/macro_keys.h"
 #include "protocol/link.h"
 #include "ui/fonts/fonts.h"
@@ -30,7 +31,7 @@
 
 static const char *TAG = "macro";
 
-// Vị trí trong bảng là icon_id, xem SET_MACRO_PAGE trong docs/protocol.md
+// Biểu tượng có sẵn, vị trí trong bảng là icon_id, xem SET_MACRO_PAGE trong docs/protocol.md
 static const lv_image_dsc_t *const s_icons[] = {
     NULL,
     &icon_macro_app,
@@ -45,13 +46,42 @@ static const lv_image_dsc_t *const s_icons[] = {
 
 #define ICON_COUNT    (sizeof(s_icons) / sizeof(s_icons[0]))
 
-static uint32_t s_shown_revision;
+static uint32_t s_shown_keys;    // Số đếm của bộ phím đang hiện
+static uint32_t s_shown_icons;   // Số đếm của các biểu tượng đang hiện
+
+// Biểu tượng app gửi, mỗi ô một hình
+static uint8_t s_sent_pixels[MACRO_SLOT_COUNT][MACRO_ICON_BYTES];
+static lv_image_dsc_t s_sent_icons[MACRO_SLOT_COUNT];
 
 static void on_key_clicked(lv_event_t *e)
 {
     const uint16_t key_id = (uintptr_t)lv_event_get_user_data(e);
     ESP_LOGI(TAG, "Key %u pressed", key_id);
     remote_press_macro(key_id);
+}
+
+static const lv_image_dsc_t *get_sent_icon(size_t slot, uint32_t icon_id)
+{
+    if (!macro_icons_read(icon_id, s_sent_pixels[slot])) return NULL;
+
+    s_sent_icons[slot] = (lv_image_dsc_t){
+        .header = {
+            .magic = LV_IMAGE_HEADER_MAGIC,
+            .cf = LV_COLOR_FORMAT_A8,
+            .w = MACRO_ICON_SIZE,
+            .h = MACRO_ICON_SIZE,
+            .stride = MACRO_ICON_SIZE,
+        },
+        .data_size = MACRO_ICON_BYTES,
+        .data = s_sent_pixels[slot],
+    };
+    return &s_sent_icons[slot];
+}
+
+static const lv_image_dsc_t *get_icon(size_t slot, uint32_t icon_id)
+{
+    if (icon_id >= MACRO_ICON_FIRST_SENT) return get_sent_icon(slot, icon_id);
+    return icon_id < ICON_COUNT ? s_icons[icon_id] : NULL;
 }
 
 static void create_name(lv_obj_t *key, const char *name, bool has_icon)
@@ -76,7 +106,7 @@ static void create_macro_key(lv_obj_t *screen, size_t slot, const macro_key_t *m
     lv_obj_set_style_opa(key, LV_OPA_50, LV_STATE_DISABLED);
     lv_obj_add_event_cb(key, on_key_clicked, LV_EVENT_CLICKED, (void *)(uintptr_t)macro->id);
 
-    const lv_image_dsc_t *icon = macro->icon_id < ICON_COUNT ? s_icons[macro->icon_id] : NULL;
+    const lv_image_dsc_t *icon = get_icon(slot, macro->icon_id);
     if (icon != NULL) {
         lv_obj_t *plate = box_create(key, PLATE_SIZE, PLATE_SIZE, PLATE_RADIUS, THEME_COLOR_ACCENT_SOFT);
         lv_obj_align(plate, LV_ALIGN_TOP_MID, 0, PLATE_Y);
@@ -96,7 +126,8 @@ static void create_empty_text(lv_obj_t *screen)
 
 static void show_keys(lv_obj_t *screen)
 {
-    s_shown_revision = macro_keys_get_revision();
+    s_shown_keys = macro_keys_get_revision();
+    s_shown_icons = macro_icons_get_revision();
     macro_key_t keys[MACRO_SLOT_COUNT];
     macro_keys_get(keys);
 
@@ -127,7 +158,7 @@ static void update_enabled(lv_obj_t *screen)
 static void on_refresh(lv_timer_t *timer)
 {
     lv_obj_t *screen = lv_timer_get_user_data(timer);
-    if (macro_keys_get_revision() != s_shown_revision) {
+    if (macro_keys_get_revision() != s_shown_keys || macro_icons_get_revision() != s_shown_icons) {
         show_keys(screen);
     }
     update_enabled(screen);

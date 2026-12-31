@@ -15,6 +15,7 @@
 
 #include "boards/board.h"
 #include "core/battery.h"
+#include "core/macro_icons.h"
 #include "core/macro_keys.h"
 #include "core/settings.h"
 #include "core/sound.h"
@@ -42,7 +43,8 @@
 #define EVENT_NOT_CONFIRMED  BIT11
 #define EVENT_MACRO_FAILED   BIT12
 #define EVENT_SAVE_MACROS    BIT13
-#define EVENT_ALL            (BIT14 - 1)
+#define EVENT_CHECK_ICONS    BIT14
+#define EVENT_ALL            (BIT15 - 1)
 
 #define TASK_STACK           4096
 #define TASK_PRIORITY        2     /**< Thấp hơn task LVGL để không làm chậm thao tác chạm */
@@ -50,6 +52,9 @@
 
 #define TOAST_TEXT_SIZE      96
 #define MACRO_QUEUE_LENGTH   8     /**< Số lần chạm phím macro chờ gửi nhiều nhất */
+
+#define OBJECT_MACRO_ICON    1     /**< Loại khối trong OBJECT_REQUEST */
+#define OBJECT_REQUEST_SIZE  5
 
 #define BATTERY_UNKNOWN      255
 #define INFO_FIXED_SIZE      6
@@ -250,12 +255,39 @@ static void send_pressed_macros(void)
     }
 }
 
+static void remove_unused_icons(void)
+{
+    macro_key_t keys[MACRO_SLOT_COUNT];
+    uint32_t icon_ids[MACRO_SLOT_COUNT];
+    macro_keys_get(keys);
+    for (size_t i = 0; i < MACRO_SLOT_COUNT; i++) {
+        icon_ids[i] = keys[i].icon_id;
+    }
+    ESP_ERROR_CHECK_WITHOUT_ABORT(macro_icons_remove_unused(icon_ids, MACRO_SLOT_COUNT));
+}
+
+static void request_missing_icons(void)
+{
+    macro_key_t keys[MACRO_SLOT_COUNT];
+    macro_keys_get(keys);
+    for (size_t i = 0; i < MACRO_SLOT_COUNT; i++) {
+        const uint32_t icon_id = keys[i].icon_id;
+        const bool is_sent_icon = keys[i].is_used && icon_id >= MACRO_ICON_FIRST_SENT;
+        if (!is_sent_icon || macro_icons_has(icon_id)) continue;
+
+        uint8_t payload[OBJECT_REQUEST_SIZE] = {OBJECT_MACRO_ICON};
+        write_u32(&payload[1], icon_id);
+        link_send(MSG_OBJECT_REQUEST, payload, sizeof(payload));
+    }
+}
+
 static void restart(bool erase_settings)
 {
     lvgl_port_lock(0);   // Giữ luôn tới khi khởi động lại để giao diện không vẽ hay lưu cài đặt nữa
     board_display_off();
     if (erase_settings) {
         settings_erase();
+        macro_icons_erase();
     }
     usb_cdc_restart();
 }
@@ -273,6 +305,10 @@ static void handle_events(EventBits_t events)
     }
     if (events & EVENT_SAVE_MACROS) {
         ESP_ERROR_CHECK_WITHOUT_ABORT(macro_keys_save());
+        remove_unused_icons();
+    }
+    if (events & EVENT_CHECK_ICONS) {
+        request_missing_icons();
     }
     if (events & EVENT_SEND_SETTINGS) {
         send_settings();
@@ -350,9 +386,9 @@ static void on_set_preview(bool is_on)
     xEventGroupSetBits(s_events, is_on ? EVENT_PREVIEW_ON : EVENT_PREVIEW_OFF);
 }
 
-static void on_save_macro_keys(void)
+static void on_macro_keys_changed(bool needs_save)
 {
-    xEventGroupSetBits(s_events, EVENT_SAVE_MACROS);
+    xEventGroupSetBits(s_events, needs_save ? EVENT_SAVE_MACROS | EVENT_CHECK_ICONS : EVENT_CHECK_ICONS);
 }
 
 static void on_macro_result(uint16_t key_id, bool is_done)
@@ -392,7 +428,7 @@ void remote_init(void)
         .on_reboot = on_reboot,
         .on_factory_reset = on_factory_reset,
         .on_set_preview = on_set_preview,
-        .on_save_macro_keys = on_save_macro_keys,
+        .on_macro_keys_changed = on_macro_keys_changed,
         .on_macro_result = on_macro_result,
         .on_request_done = on_request_done,
     };

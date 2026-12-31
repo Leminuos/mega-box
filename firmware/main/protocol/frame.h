@@ -35,6 +35,11 @@ typedef enum {
     MSG_PC_DISKS = 0x44,       /**< Các ổ đĩa của PC */
     MSG_MACRO_RESULT = 0x4A,   /**< Kết quả chạy một phím macro */
     MSG_MACRO_PRESS = 0x70,    /**< Người dùng chạm một phím macro */
+    MSG_TRANSFER_BEGIN = 0x90,    /**< App bắt đầu gửi một khối dữ liệu lớn */
+    MSG_TRANSFER_DATA = 0x91,     /**< Một phần của khối */
+    MSG_TRANSFER_STATUS = 0x92,   /**< Box báo tiến độ nhận */
+    MSG_TRANSFER_CANCEL = 0x93,   /**< App hủy khối đang gửi */
+    MSG_OBJECT_REQUEST = 0x94,    /**< Box cần một khối mà mình chưa có */
 } msg_type_t;
 
 /**

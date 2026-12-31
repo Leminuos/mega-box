@@ -7,6 +7,7 @@
 
 #include "boards/board.h"
 #include "core/battery.h"
+#include "core/macro_icons.h"
 #include "core/macro_keys.h"
 #include "core/settings.h"
 #include "core/sound.h"
@@ -76,6 +77,7 @@ void app_main(void)
     sys_info_log();
     ESP_ERROR_CHECK_WITHOUT_ABORT(settings_init());   // Lỗi thì vẫn chạy được với cài đặt mặc định
     ESP_ERROR_CHECK_WITHOUT_ABORT(macro_keys_init());
+    ESP_ERROR_CHECK_WITHOUT_ABORT(macro_icons_init());
     link_init();
     remote_init();
     ESP_ERROR_CHECK(usb_cdc_init(&s_usb_callbacks));

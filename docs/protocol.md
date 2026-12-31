@@ -722,7 +722,8 @@ Một trang nút macro. App gửi lần lượt đủ mọi trang của hồ sơ
 - Box không có icon ứng với `icon_id` thì chỉ hiện tên nút.
 - Box hiện chỉ nhận bộ nút có một trang, `page_count` khác 1 thì bỏ qua.
 - Box chỉ đổi lưới khi đã nhận đủ `page_count` trang có cùng `layout_id`. Trước đó vẫn hiện bộ cũ.
-- Box thiếu icon nào có `icon_id` từ 256 thì gửi [`OBJECT_REQUEST`](#object_request-0x94) cho icon đó.
+- Box thiếu icon nào có `icon_id` từ 256 thì gửi [`OBJECT_REQUEST`](#object_request-0x94) cho icon đó. Trong lúc chờ, nút chỉ hiện tên.
+- Lưu bộ nút xong, box xóa các icon đã nhận mà không còn nút nào dùng.
 - App chỉ đặt `save` cho hồ sơ mặc định. Hồ sơ tự đổi theo app đang mở thì không lưu, để tránh ghi flash liên tục.
 - Hành động của nút (mở app, phím tắt, chữ, lệnh) chỉ nằm trong app, không gửi sang box.
 
@@ -1149,7 +1150,7 @@ Bắt đầu gửi một khối dữ liệu.
 | Vị trí | Trường | Kiểu | Nội dung |
 |---|---|---|---|
 | 0 | `kind` | `u8` | 1: icon macro. 2: ảnh bìa. 3: firmware |
-| 1 | `object_id` | `u32` | CRC-32 của toàn bộ dữ liệu |
+| 1 | `object_id` | `u32` | Mã của khối, xem [mục 8.2](#82-mã-của-khối) |
 | 5 | `size` | `u32` | Tổng số byte |
 
 Ví dụ icon 576 byte có mã `1A2B3C4D`, `seq` 40:
@@ -1223,7 +1224,7 @@ Box cần một icon hoặc ảnh bìa mà mình chưa có. App xếp hàng và 
 | 0 | `kind` | `u8` | 1: icon macro. 2: ảnh bìa |
 | 1 | `object_id` | `u32` | Mã của khối |
 
-App không có khối đó thì bỏ qua. Box chỉ hỏi một lần cho mỗi mã trong một lần kết nối.
+App không có khối đó thì bỏ qua. Box chỉ hỏi khi vừa nhận bộ nút hoặc bài mới, không tự hỏi lại.
 
 Ví dụ xin icon trên, `seq` 44:
 
@@ -1247,7 +1248,7 @@ Pixel xếp từ trái sang phải, từ trên xuống dưới, không có heade
 
 ### 8.2. Mã của khối
 
-`object_id` là CRC-32 của toàn bộ dữ liệu, cùng loại với hàm `crc32` của zlib: đa thức `0x04C11DB7`, giá trị đầu và XOR cuối `0xFFFFFFFF`, đảo bit vào và ra. Kết quả với chuỗi `123456789` là `0xCBF43926`. Dữ liệu có CRC-32 bằng 0 thì dùng mã 1, vì 0 nghĩa là không có.
+`object_id` là CRC-32 của toàn bộ dữ liệu, cùng loại với hàm `crc32` của zlib: đa thức `0x04C11DB7`, giá trị đầu và XOR cuối `0xFFFFFFFF`, đảo bit vào và ra. Kết quả với chuỗi `123456789` là `0xCBF43926`. CRC-32 nhỏ hơn 256 thì cộng thêm 256, vì 0 nghĩa là không có và 1 đến 255 là icon có sẵn trên box.
 
 Mã phụ thuộc nội dung nên nội dung đổi thì mã đổi theo. Nhờ đó box biết mình đã có khối đó hay chưa, và app chỉ gửi những gì box thiếu.
 

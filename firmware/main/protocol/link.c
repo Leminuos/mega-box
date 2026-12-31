@@ -14,6 +14,7 @@
 #include "protocol/bytes.h"
 #include "protocol/cobs.h"
 #include "protocol/frame.h"
+#include "protocol/transfer.h"
 
 #define LINK_TIMEOUT_MS     3000   /**< Không có frame hợp lệ trong thời gian này là mất kết nối */
 #define ACK_TIMEOUT_MS      1000   /**< Không có MSG_ACK trong thời gian này là app chưa nhận được */
@@ -97,6 +98,7 @@ static void set_connected(bool is_connected)
     s_is_connected = is_connected;
     if (!is_connected) {
         pc_stats_clear();
+        transfer_reset();
         finish_request(get_request().seq, false);
     }
     ESP_LOGI(TAG, "PC %s", is_connected ? "connected" : "disconnected");
@@ -336,7 +338,7 @@ static void handle_set_macro_page(const frame_t *frame)
 {
     const uint8_t page = frame->payload[2];
     const uint8_t page_count = frame->payload[3];
-    const bool is_saved = frame->payload[4] != 0;
+    const bool needs_save = frame->payload[4] != 0;
     const uint8_t key_count = frame->payload[5];
 
     if (page != 0 || page_count != 1) {
@@ -353,9 +355,7 @@ static void handle_set_macro_page(const frame_t *frame)
         }
     }
     macro_keys_set(keys);
-    if (is_saved) {
-        s_commands->on_save_macro_keys();
-    }
+    s_commands->on_macro_keys_changed(needs_save);
 }
 
 static void handle_macro_result(const frame_t *frame)
@@ -384,6 +384,9 @@ static const message_t s_messages[] = {
     {MSG_PC_STATS, PC_STATS_SIZE, PC_STATS_SIZE, handle_pc_stats},
     {MSG_PC_DISKS, 1, PC_DISKS_MAX_SIZE, handle_pc_disks},
     {MSG_MACRO_RESULT, MACRO_RESULT_SIZE, MACRO_RESULT_SIZE, handle_macro_result},
+    {MSG_TRANSFER_BEGIN, TRANSFER_BEGIN_SIZE, TRANSFER_BEGIN_SIZE, transfer_handle_begin},
+    {MSG_TRANSFER_DATA, TRANSFER_DATA_MIN_SIZE, FRAME_MAX_PAYLOAD, transfer_handle_data},
+    {MSG_TRANSFER_CANCEL, TRANSFER_CANCEL_SIZE, TRANSFER_CANCEL_SIZE, transfer_handle_cancel},
 };
 
 static const message_t *find_message(uint8_t type)
@@ -546,6 +549,7 @@ void link_check_timeout(void)
     if (!s_is_connected) return;
 
     check_request_timeout();
+    transfer_check_timeout();
     if (xTaskGetTickCount() - s_last_frame_tick < pdMS_TO_TICKS(LINK_TIMEOUT_MS)) return;
 
     ESP_LOGW(TAG, "No message from app in %d ms", LINK_TIMEOUT_MS);

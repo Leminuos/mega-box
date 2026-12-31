@@ -23,7 +23,7 @@ typedef struct {
     void (*on_reboot)(void);                         /**< App yêu cầu khởi động lại */
     void (*on_factory_reset)(void);                  /**< App yêu cầu xóa mọi cài đặt rồi khởi động lại */
     void (*on_set_preview)(bool is_on);              /**< App bật hoặc tắt xem trước màn hình */
-    void (*on_save_macro_keys)(void);                /**< App yêu cầu lưu bộ phím macro vừa gửi */
+    void (*on_macro_keys_changed)(bool needs_save);  /**< App vừa đổi bộ phím macro, có thể yêu cầu lưu */
     void (*on_macro_result)(uint16_t key_id, bool is_done);   /**< App đã chạy phím macro xong, hoặc không chạy được */
     void (*on_request_done)(bool is_confirmed);      /**< App đã nhận yêu cầu gần nhất, hoặc không trả lời */
 } link_commands_t;

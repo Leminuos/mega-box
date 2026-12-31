@@ -215,6 +215,7 @@ Các bước cụ thể nằm trong [custom.md](custom.md).
 | App xem trước bằng hình box gửi sang | Luôn đúng với màn thật, màn mới không phải vẽ lại trong app | Tốn đường truyền và thêm khoảng 7 ms mỗi lần box vẽ cả màn, nên chỉ gửi khi trang Tổng quan đang hiện |
 | Theme Paper, font Manrope | Box và app cùng một phong cách | - |
 | Box có sẵn icon macro thông dụng, app chỉ gửi mã | Không phải gửi và lưu ảnh cho phần lớn phím | Thêm icon có sẵn thì phải cập nhật firmware |
+| Icon khác do app đổi sẵn thành 24 × 24 một màu, box chỉ xin icon còn thiếu | Box không phải giải mã ảnh, mỗi icon chỉ gửi một lần | Ảnh nhiều màu chỉ còn hình dáng |
 | Icon nhận từ app nằm ở phân vùng `icons` 128 KB, tách khỏi cài đặt | Phân vùng cài đặt chỉ có 24 KB, không đủ khi có nhiều trang nút | Đặt lại box phải xóa cả hai phân vùng |
 | Hai phân vùng app 4 MB (`firmware/partitions.csv`) | Đủ chỗ cho firmware lớn dần và để sẵn chỗ cập nhật từ app | Đổi vị trí phân vùng sau này phải nạp lại qua cáp |
 | App ping 1.1.1.1 mỗi giây để đo độ trễ và mất gói | Đo đúng đường ra internet, không phụ thuộc router | Gửi gói ra ngoài đều đặn, nên chỉ ping khi box đang kết nối và không tạm dừng gửi |
