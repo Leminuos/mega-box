@@ -25,6 +25,7 @@
 #define THEME_COLOR_GPU         lv_color_hex(0x4D7C0F)   /**< Số liệu GPU */
 #define THEME_COLOR_MEMORY      lv_color_hex(0x6D4FC2)   /**< Số liệu bộ nhớ */
 #define THEME_COLOR_NETWORK     lv_color_hex(0xC2410C)   /**< Số liệu mạng */
+#define THEME_COLOR_UPLOAD      lv_color_hex(0x2463A6)   /**< Tốc độ tải lên */
 #define THEME_COLOR_TRACK       lv_color_hex(0xE4DED1)   /**< Nền thanh tiến độ */
 #define THEME_COLOR_HANDLE      lv_color_hex(0xD9D0BF)   /**< Vạch gợi ý vuốt */
 #define THEME_COLOR_KEY_EDGE    lv_color_hex(0xDDD3C1)   /**< Cạnh dưới của nút nổi */

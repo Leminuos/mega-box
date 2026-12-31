@@ -16,7 +16,7 @@
 #define LINE_WIDTH      2     /**< Độ dày của đường, pixel */
 #define FILL_OPA        (LV_OPA_COVER * 14 / 100)
 #define LABEL_BOTTOM    3     /**< Khoảng cách từ chữ tới đáy thẻ, pixel */
-#define MAX_VALUE       100
+#define DEFAULT_MAX     100
 
 // Tô vùng dưới một đoạn của đường: hình chữ nhật dưới điểm thấp hơn, tam giác lấp phần chéo phía trên
 static void fill_segment(lv_layer_t *layer, lv_color_t color, lv_point_t from, lv_point_t to, int32_t bottom)
@@ -54,10 +54,8 @@ static lv_point_t get_point(lv_obj_t *chart, lv_chart_series_t *series, uint32_t
     return point;
 }
 
-static void draw_fill(lv_event_t *e)
+static void fill_line(lv_obj_t *chart, lv_chart_series_t *series, lv_layer_t *layer)
 {
-    lv_obj_t *chart = lv_event_get_target_obj(e);
-    lv_chart_series_t *series = lv_chart_get_series_next(chart, NULL);
     const lv_color_t color = lv_chart_get_series_color(chart, series);
     const int32_t *values = lv_chart_get_series_y_array(chart, series);
 
@@ -69,11 +67,21 @@ static void draw_fill(lv_event_t *e)
 
         const lv_point_t from = get_point(chart, series, i - 1);
         const lv_point_t to = get_point(chart, series, i);
-        fill_segment(lv_event_get_layer(e), color, from, to, area.y2);
+        fill_segment(layer, color, from, to, area.y2);
     }
 }
 
-static lv_obj_t *create_chart(lv_obj_t *card, lv_color_t color)
+static void draw_fill(lv_event_t *e)
+{
+    lv_obj_t *chart = lv_event_get_target_obj(e);
+    lv_chart_series_t *series = lv_chart_get_series_next(chart, NULL);
+    while (series != NULL) {
+        fill_line(chart, series, lv_event_get_layer(e));
+        series = lv_chart_get_series_next(chart, series);
+    }
+}
+
+static lv_obj_t *create_chart(lv_obj_t *card)
 {
     lv_obj_t *chart = lv_chart_create(card);
     lv_obj_remove_style_all(chart);
@@ -86,13 +94,12 @@ static lv_obj_t *create_chart(lv_obj_t *card, lv_color_t color)
     lv_chart_set_type(chart, LV_CHART_TYPE_LINE);
     lv_chart_set_div_line_count(chart, 0, 0);
     lv_chart_set_point_count(chart, PC_STATS_HISTORY);
-    lv_chart_set_axis_range(chart, LV_CHART_AXIS_PRIMARY_Y, 0, MAX_VALUE);
-    lv_chart_add_series(chart, color, LV_CHART_AXIS_PRIMARY_Y);
+    lv_chart_set_axis_range(chart, LV_CHART_AXIS_PRIMARY_Y, 0, DEFAULT_MAX);
     lv_obj_add_event_cb(chart, draw_fill, LV_EVENT_DRAW_MAIN_BEGIN, NULL);
     return chart;
 }
 
-lv_obj_t *history_chart_create(lv_obj_t *parent, lv_color_t color)
+lv_obj_t *history_chart_create(lv_obj_t *parent)
 {
     lv_obj_t *card = box_create(parent, CARD_WIDTH, CARD_HEIGHT, CARD_RADIUS, THEME_COLOR_SURFACE);
     lv_obj_set_style_border_width(card, 1, 0);
@@ -107,14 +114,24 @@ lv_obj_t *history_chart_create(lv_obj_t *parent, lv_color_t color)
     lv_obj_t *end = text_create(card, "bây giờ", THEME_COLOR_TEXT_FAINT);
     lv_obj_align(end, LV_ALIGN_BOTTOM_RIGHT, -CARD_PADDING, -LABEL_BOTTOM);
 
-    lv_obj_set_user_data(card, create_chart(card, color));
+    lv_obj_set_user_data(card, create_chart(card));
     return card;
 }
 
-void history_chart_set(lv_obj_t *card, const int32_t *values)
+lv_chart_series_t *history_chart_add_line(lv_obj_t *card, lv_color_t color)
+{
+    return lv_chart_add_series(lv_obj_get_user_data(card), color, LV_CHART_AXIS_PRIMARY_Y);
+}
+
+void history_chart_set_max(lv_obj_t *card, int32_t max)
+{
+    lv_chart_set_axis_range(lv_obj_get_user_data(card), LV_CHART_AXIS_PRIMARY_Y, 0, max);
+}
+
+void history_chart_set(lv_obj_t *card, lv_chart_series_t *line, const int32_t *values)
 {
     lv_obj_t *chart = lv_obj_get_user_data(card);
-    int32_t *points = lv_chart_get_series_y_array(chart, lv_chart_get_series_next(chart, NULL));
+    int32_t *points = lv_chart_get_series_y_array(chart, line);
     for (size_t i = 0; i < PC_STATS_HISTORY; i++) {
         points[i] = values[i] == PC_STATS_UNKNOWN ? LV_CHART_POINT_NONE : values[i];
     }

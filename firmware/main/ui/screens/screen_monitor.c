@@ -5,6 +5,8 @@
 
 #include "core/pc_stats.h"
 #include "ui/monitor_cpu.h"
+#include "ui/monitor_gpu.h"
+#include "ui/monitor_network.h"
 #include "ui/monitor_overview.h"
 #include "ui/theme.h"
 #include "ui/widgets.h"
@@ -87,11 +89,6 @@ static lv_obj_t *add_page(page_t page)
     return obj;
 }
 
-static void add_empty_page(page_t page, const char *name, lv_color_t color)
-{
-    lv_obj_center(text_create(add_page(page), name, color));
-}
-
 static void create_pager(lv_obj_t *screen)
 {
     s_pager = lv_tileview_create(screen);
@@ -100,9 +97,9 @@ static void create_pager(lv_obj_t *screen)
 
     monitor_overview_create(add_page(PAGE_OVERVIEW), on_tile_clicked);
     monitor_cpu_create(add_page(PAGE_CPU));
-    add_empty_page(PAGE_GPU, "GPU", THEME_COLOR_GPU);
-    add_empty_page(PAGE_MEMORY, "Bộ nhớ", THEME_COLOR_MEMORY);
-    add_empty_page(PAGE_NETWORK, "Mạng", THEME_COLOR_NETWORK);
+    monitor_gpu_create(add_page(PAGE_GPU));
+    lv_obj_center(text_create(add_page(PAGE_MEMORY), "Bộ nhớ", THEME_COLOR_MEMORY));
+    monitor_network_create(add_page(PAGE_NETWORK));
     lv_obj_add_event_cb(s_pager, on_scrolled, LV_EVENT_SCROLL, NULL);
 }
 
@@ -111,6 +108,8 @@ static void show_stats(uint32_t revision)
     s_shown_revision = revision;
     monitor_overview_refresh();
     monitor_cpu_refresh();
+    monitor_gpu_refresh();
+    monitor_network_refresh();
 }
 
 static void refresh(lv_timer_t *timer)

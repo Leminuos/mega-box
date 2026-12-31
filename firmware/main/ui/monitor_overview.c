@@ -5,6 +5,7 @@
 #include "core/pc_stats.h"
 #include "ui/fonts/fonts.h"
 #include "ui/key.h"
+#include "ui/monitor_parts.h"
 #include "ui/theme.h"
 #include "ui/widgets.h"
 
@@ -22,10 +23,8 @@
 #define BAR_RADIUS      3    /**< Bán kính góc thanh mức, pixel */
 #define BAR_BOTTOM      10   /**< Khoảng cách từ thanh mức tới đáy ô, pixel */
 #define MB_PER_GB       1024
-#define BYTES_PER_KB    1024
 #define BYTES_PER_MB    (1024 * 1024)
 #define MIN_NET_SCALE   BYTES_PER_MB  /**< Tốc độ làm đầy thanh NET ít nhất phải bằng mức này, byte mỗi giây */
-#define TEXT_SIZE       16
 
 /**
  * @brief Các phần của một ô thay đổi theo số liệu
@@ -94,15 +93,6 @@ static void show_percent(const tile_t *tile, int32_t percent)
     lv_obj_set_width(tile->bar, BAR_WIDTH * percent / 100);
 }
 
-static void show_temperature(const tile_t *tile, int32_t celsius)
-{
-    if (celsius == PC_STATS_UNKNOWN) {
-        lv_label_set_text(tile->note, "--°C");
-        return;
-    }
-    lv_label_set_text_fmt(tile->note, "%d°C", (int)celsius);
-}
-
 static int32_t round_to_gb(int32_t mb)
 {
     return (mb + MB_PER_GB / 2) / MB_PER_GB;
@@ -119,35 +109,14 @@ static void show_ram(int32_t used_mb, int32_t total_mb)
     lv_label_set_text_fmt(s_ram.note, "%d / %d GB", (int)round_to_gb(used_mb), (int)round_to_gb(total_mb));
 }
 
-// Ghi số vào out_text (TEXT_SIZE byte) và trả về đơn vị
-static const char *format_speed(int32_t bytes, char *out_text)
-{
-    if (bytes == PC_STATS_UNKNOWN) {
-        lv_strcpy(out_text, "--");
-        return "KB/s";
-    }
-    if (bytes < 1000 * BYTES_PER_KB) {
-        lv_snprintf(out_text, TEXT_SIZE, "%d", (int)(bytes / BYTES_PER_KB));
-        return "KB/s";
-    }
-
-    const int32_t tenths = ((int64_t)bytes * 10 + BYTES_PER_MB / 2) / BYTES_PER_MB;
-    if (tenths < 1000) {
-        lv_snprintf(out_text, TEXT_SIZE, "%d,%d", (int)(tenths / 10), (int)(tenths % 10));
-    } else {
-        lv_snprintf(out_text, TEXT_SIZE, "%d", (int)(tenths / 10));   // Từ 100 MB/s bỏ phần lẻ cho vừa ô
-    }
-    return "MB/s";
-}
-
 static void show_network(int32_t down, int32_t up, int32_t peak)
 {
-    char text[TEXT_SIZE];
-    const char *unit = format_speed(down, text);
+    char text[MONITOR_TEXT_SIZE];
+    const char *unit = monitor_format_speed(down, text);
     lv_label_set_text(s_net.number.value, text);
     lv_label_set_text(s_net.number.unit, unit);
 
-    unit = format_speed(up, text);
+    unit = monitor_format_speed(up, text);
     lv_label_set_text_fmt(s_net.note, "↑%s %s", text, unit);
 
     const int32_t scale = LV_MAX(peak, MIN_NET_SCALE);
@@ -170,9 +139,9 @@ void monitor_overview_refresh(void)
     pc_stats_get(&stats);
 
     show_percent(&s_cpu, stats.cpu_percent);
-    show_temperature(&s_cpu, stats.cpu_temp);
+    monitor_show_value(s_cpu.note, stats.cpu_temp, "°C");
     show_percent(&s_gpu, stats.gpu_percent);
-    show_temperature(&s_gpu, stats.gpu_temp);
+    monitor_show_value(s_gpu.note, stats.gpu_temp, "°C");
     show_ram(stats.ram_used_mb, stats.ram_total_mb);
     show_network(stats.net_down, stats.net_up, stats.net_down_peak);
 }

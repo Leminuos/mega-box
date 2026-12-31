@@ -23,11 +23,15 @@ static const pc_stats_t s_unknown_stats = {
     .cpu_mhz = PC_STATS_UNKNOWN,
     .gpu_percent = PC_STATS_UNKNOWN,
     .gpu_temp = PC_STATS_UNKNOWN,
+    .gpu_power_w = PC_STATS_UNKNOWN,
+    .vram_used_mb = PC_STATS_UNKNOWN,
     .ram_used_mb = PC_STATS_UNKNOWN,
     .ram_total_mb = PC_STATS_UNKNOWN,
     .net_down = PC_STATS_UNKNOWN,
     .net_up = PC_STATS_UNKNOWN,
     .net_down_peak = PC_STATS_UNKNOWN,
+    .ping_ms = PC_STATS_UNKNOWN,
+    .loss_percent = PC_STATS_UNKNOWN,
 };
 
 static portMUX_TYPE s_lock = portMUX_INITIALIZER_UNLOCKED;   // Bảo vệ mọi biến bên dưới
@@ -97,7 +101,9 @@ void pc_stats_update(const pc_stats_t *stats)
     taskENTER_CRITICAL(&s_lock);
     s_stats = *stats;
     add_sample(PC_METRIC_CPU, stats->cpu_percent);
+    add_sample(PC_METRIC_GPU, stats->gpu_percent);
     add_sample(PC_METRIC_NET_DOWN, stats->net_down);
+    add_sample(PC_METRIC_NET_UP, stats->net_up);
     s_stats.net_down_peak = find_peak(PC_METRIC_NET_DOWN);
 
     const bool is_total_known = s_info.ram_total_mb > 0 && s_info.ram_total_mb <= INT32_MAX;

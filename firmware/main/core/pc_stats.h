@@ -14,7 +14,11 @@ typedef struct {
     uint8_t interval_s;                   /**< Chu kỳ app gửi số liệu, giây */
     uint8_t cpu_cores;                    /**< Số nhân CPU. 0: không biết */
     uint32_t ram_total_mb;                /**< Dung lượng RAM, MB. 0: không biết */
+    uint32_t vram_total_mb;               /**< Dung lượng VRAM, MB. 0: không có */
+    uint32_t net_link_mbps;               /**< Tốc độ của card mạng, Mbps. 0: không biết */
     char cpu_name[PC_NAME_MAX_LEN + 1];   /**< Tên CPU, rỗng nếu không biết */
+    char gpu_name[PC_NAME_MAX_LEN + 1];   /**< Tên GPU, rỗng nếu không có */
+    char net_name[PC_NAME_MAX_LEN + 1];   /**< Tên card mạng, rỗng nếu không có mạng */
 } pc_info_t;
 
 /**
@@ -22,7 +26,9 @@ typedef struct {
  */
 typedef enum {
     PC_METRIC_CPU,        /**< Tải CPU, phần trăm */
+    PC_METRIC_GPU,        /**< Tải GPU, phần trăm */
     PC_METRIC_NET_DOWN,   /**< Tốc độ tải xuống, byte mỗi giây */
+    PC_METRIC_NET_UP,     /**< Tốc độ tải lên, byte mỗi giây */
     PC_METRIC_COUNT,      /**< Số loại số liệu */
 } pc_metric_t;
 
@@ -35,11 +41,15 @@ typedef struct {
     int32_t cpu_mhz;        /**< Xung nhịp CPU, MHz */
     int32_t gpu_percent;    /**< Tải GPU, 0 đến 100 */
     int32_t gpu_temp;       /**< Nhiệt độ GPU, °C */
+    int32_t gpu_power_w;    /**< Công suất GPU, W */
+    int32_t vram_used_mb;   /**< VRAM đang dùng, MB */
     int32_t ram_used_mb;    /**< RAM đang dùng, MB */
     int32_t ram_total_mb;   /**< Dung lượng RAM, MB. Luôn lớn hơn 0 khi có ram_used_mb */
     int32_t net_down;       /**< Tốc độ tải xuống, byte mỗi giây */
     int32_t net_up;         /**< Tốc độ tải lên, byte mỗi giây */
     int32_t net_down_peak;  /**< Tốc độ tải xuống cao nhất trong 60 số liệu gần nhất, byte mỗi giây */
+    int32_t ping_ms;        /**< Độ trễ mạng, ms */
+    int32_t loss_percent;   /**< Tỉ lệ mất gói, 0 đến 100 */
 } pc_stats_t;
 
 /**

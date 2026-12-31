@@ -140,6 +140,8 @@ static void handle_pc_info(const frame_t *frame)
         .interval_s = interval_s,
         .cpu_cores = frame->payload[6],
         .ram_total_mb = read_u32(&frame->payload[7]),
+        .vram_total_mb = read_u32(&frame->payload[11]),
+        .net_link_mbps = read_u32(&frame->payload[15]),
     };
 
     const bool is_interval_valid = interval_s == 1 || interval_s == 2 || interval_s == 5;
@@ -150,9 +152,12 @@ static void handle_pc_info(const frame_t *frame)
 
     char pc_name[PC_NAME_MAX_LEN + 1];
     size_t offset = PC_INFO_NAMES;
-    if (!read_name(frame, &offset, pc_name) || !read_name(frame, &offset, info.cpu_name)) {
-        ESP_LOGW(TAG, "Dropped PC_INFO with invalid name");
-        return;
+    char *const names[] = {pc_name, info.cpu_name, info.gpu_name, info.net_name};
+    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
+        if (!read_name(frame, &offset, names[i])) {
+            ESP_LOGW(TAG, "Dropped PC_INFO with invalid name");
+            return;
+        }
     }
     pc_stats_set_info(&info);
 }
@@ -168,10 +173,10 @@ static int32_t read_temperature(const uint8_t *data)
     return celsius != INT16_MIN ? celsius : PC_STATS_UNKNOWN;
 }
 
-static int32_t read_mhz(const uint8_t *data)
+static int32_t read_u16_value(const uint8_t *data)
 {
-    const uint16_t mhz = read_u16(data);
-    return mhz != UINT16_MAX ? mhz : PC_STATS_UNKNOWN;
+    const uint16_t value = read_u16(data);
+    return value != UINT16_MAX ? value : PC_STATS_UNKNOWN;
 }
 
 static int32_t read_amount(const uint8_t *data)
@@ -186,12 +191,16 @@ static void handle_pc_stats(const frame_t *frame)
     const pc_stats_t stats = {
         .cpu_percent = read_percent(&frame->payload[0]),
         .cpu_temp = read_temperature(&frame->payload[1]),
-        .cpu_mhz = read_mhz(&frame->payload[3]),
+        .cpu_mhz = read_u16_value(&frame->payload[3]),
         .gpu_percent = read_percent(&frame->payload[5]),
         .gpu_temp = read_temperature(&frame->payload[6]),
+        .gpu_power_w = read_u16_value(&frame->payload[8]),
+        .vram_used_mb = read_amount(&frame->payload[14]),
         .ram_used_mb = read_amount(&frame->payload[10]),
         .net_down = read_amount(&frame->payload[18]),
         .net_up = read_amount(&frame->payload[22]),
+        .ping_ms = read_u16_value(&frame->payload[26]),
+        .loss_percent = read_percent(&frame->payload[28]),
     };
     pc_stats_update(&stats);
 }
