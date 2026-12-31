@@ -7,6 +7,7 @@
 #include "esp_rom_sys.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "hal/usb_serial_jtag_ll.h"
 #include "soc/rtc_cntl_reg.h"
 #include "tinyusb.h"
 #include "tinyusb_cdc_acm.h"
@@ -20,7 +21,7 @@
 #define WRITE_STALL_MS      200
 #define DOWNLOAD_BAUD       1200    /**< PC mở rồi đóng cổng ở tốc độ này (bps) để yêu cầu vào chế độ nạp */
 #define PORT_CLOSE_MS       50      /**< Chờ PC đóng cổng hoặc nhận nốt dữ liệu trước khi ngắt USB */
-#define USB_DETACH_MS       200     /**< Chờ PC nhận ra USB đã ngắt trước khi reset */
+#define USB_DETACH_MS       200     /**< Chờ PC nhận ra USB đã ngắt */
 
 static const char *TAG = "usb";
 
@@ -62,6 +63,26 @@ static void detach(void)
     vTaskDelay(pdMS_TO_TICKS(PORT_CLOSE_MS));
     tud_disconnect();
     vTaskDelay(pdMS_TO_TICKS(USB_DETACH_MS));
+}
+
+/**
+ * @brief Chuyển chân USB từ cổng USB-Serial/JTAG có sẵn của chip sang TinyUSB.
+ *
+ * Phải ngắt USB trước khi chuyển, nếu không PC có thể vẫn giữ cổng cũ và không thấy cổng của box.
+ */
+static esp_err_t start_tinyusb(void)
+{
+    const uint32_t jtag_conf = USB_SERIAL_JTAG.conf0.val;
+    const usb_serial_jtag_pull_override_vals_t detached = {.dp_pd = true, .dm_pd = true};
+    usb_serial_jtag_ll_phy_enable_pull_override(&detached);
+    vTaskDelay(pdMS_TO_TICKS(USB_DETACH_MS));
+
+    const tinyusb_config_t usb_cfg = TINYUSB_DEFAULT_CONFIG(on_device_event);
+    const esp_err_t err = tinyusb_driver_install(&usb_cfg);
+
+    // Trả lại như cũ để cổng này dùng được khi vào chế độ nạp
+    USB_SERIAL_JTAG.conf0.val = jtag_conf;
+    return err;
 }
 
 /** @brief Khởi động lại vào chế độ nạp, thay cho giữ BOOT và nhấn RESET. */
@@ -138,12 +159,11 @@ esp_err_t usb_cdc_init(const usb_cdc_callbacks_t *callbacks)
     ESP_RETURN_ON_FALSE(is_complete, ESP_ERR_INVALID_ARG, TAG, "Missing callback");
     s_callbacks = *callbacks;
 
-    // Tạo task trước khi bật USB, vì on_rx_ready cần s_rx_task ngay khi có dữ liệu.
+    ESP_RETURN_ON_ERROR(start_tinyusb(), TAG, "Cannot start TinyUSB");
+
+    // Tạo task trước khi mở CDC, vì on_rx_ready cần s_rx_task ngay khi có dữ liệu.
     BaseType_t created = xTaskCreate(rx_task, "usb_rx", RX_TASK_STACK, NULL, RX_TASK_PRIORITY, &s_rx_task);
     ESP_RETURN_ON_FALSE(created == pdPASS, ESP_ERR_NO_MEM, TAG, "Cannot create RX task");
-
-    const tinyusb_config_t usb_cfg = TINYUSB_DEFAULT_CONFIG(on_device_event);
-    ESP_RETURN_ON_ERROR(tinyusb_driver_install(&usb_cfg), TAG, "Cannot start TinyUSB");
 
     // CDC chỉ khởi tạo được sau khi đã cài driver TinyUSB.
     const tinyusb_config_cdcacm_t cdc_cfg = {

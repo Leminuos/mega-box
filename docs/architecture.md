@@ -208,6 +208,7 @@ Các bước cụ thể nằm trong [custom.md](custom.md).
 | App xử lý, box hiển thị | Dữ liệu và quyền điều khiển nằm ở PC, firmware đơn giản | Phần lớn chức năng cần app đang chạy |
 | USB CDC | Hệ điều hành nào cũng nhận là cổng nối tiếp, không cần driver riêng, dùng chung cáp nguồn | Là luồng byte, phải tự tách khung |
 | Log ra UART riêng | Không lẫn log vào dữ liệu gửi cho app | Cần module USB-UART để xem log |
+| Ngắt USB 200 ms trước khi bật TinyUSB | Chip tự mở cổng USB có sẵn khi vừa có điện. Không ngắt thì có cổng USB trên PC vẫn giữ cổng cũ, app không thấy box | Khởi động chậm thêm 200 ms |
 | Vào chế độ nạp bằng cách mở rồi đóng cổng ở 1200 bps | Nạp firmware không phải nhấn BOOT và RESET | Tốc độ 1200 bps cần dành riêng cho việc này |
 | Tạo màn khi mở, xóa khi rời | Tiết kiệm bộ nhớ | Phải dựng lại màn mỗi lần mở |
 | Vẽ trọn khung hình trong PSRAM rồi mới gửi ra màn hình | Tránh thấy phần đang vẽ dở | Tốn thêm PSRAM |
