@@ -1227,7 +1227,7 @@ Box cần một icon hoặc ảnh bìa mà mình chưa có. App xếp hàng và 
 | 0 | `kind` | `u8` | 1: icon macro. 2: ảnh bìa |
 | 1 | `object_id` | `u32` | Mã của khối |
 
-App không có khối đó thì bỏ qua. Box chỉ hỏi khi vừa nhận bộ nút hoặc bài mới, không tự hỏi lại.
+App không có khối đó thì bỏ qua. Box hỏi mỗi khi nhận bộ nút hoặc `MEDIA` mà vẫn thiếu khối đó. Khối đang gửi hoặc đang chờ gửi thì app bỏ qua lần hỏi lại.
 
 Ví dụ xin icon trên, `seq` 44:
 

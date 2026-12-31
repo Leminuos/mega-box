@@ -25,6 +25,7 @@ typedef struct {
     void (*on_set_preview)(bool is_on);              /**< App bật hoặc tắt xem trước màn hình */
     void (*on_macro_keys_changed)(bool needs_save);  /**< App vừa đổi bộ phím macro, có thể yêu cầu lưu */
     void (*on_macro_result)(uint16_t key_id, bool is_done);   /**< App đã chạy phím macro xong, hoặc không chạy được */
+    void (*on_media_changed)(void);                  /**< App vừa gửi bài đang phát */
     void (*on_request_done)(bool is_confirmed);      /**< App đã nhận yêu cầu gần nhất, hoặc không trả lời */
 } link_commands_t;
 

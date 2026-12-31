@@ -35,5 +35,6 @@ void remote_press_macro(uint16_t key_id);
  * @brief Gửi lệnh điều khiển nhạc cho app. Gửi được thì không báo gì, bài đang phát sẽ tự cập nhật.
  *
  * @param[in] command  Lệnh cần gửi
+ * @param[in] value    Giá trị đi kèm, bằng 0 nếu lệnh không dùng
  */
-void remote_control_media(media_command_t command);
+void remote_control_media(media_command_t command, uint32_t value);

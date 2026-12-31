@@ -17,6 +17,7 @@
 #include "core/battery.h"
 #include "core/macro_icons.h"
 #include "core/macro_keys.h"
+#include "core/media_cover.h"
 #include "core/settings.h"
 #include "core/sound.h"
 #include "core/sys_info.h"
@@ -45,7 +46,8 @@
 #define EVENT_SAVE_MACROS    BIT13
 #define EVENT_CHECK_ICONS    BIT14
 #define EVENT_SEND_MEDIA     BIT15
-#define EVENT_ALL            (BIT16 - 1)
+#define EVENT_CHECK_COVER    BIT16
+#define EVENT_ALL            (BIT17 - 1)
 
 #define TASK_STACK           4096
 #define TASK_PRIORITY        2     /**< Thấp hơn task LVGL để không làm chậm thao tác chạm */
@@ -57,7 +59,8 @@
 #define MEDIA_QUEUE_LENGTH   8     /**< Số lệnh điều khiển nhạc chờ gửi nhiều nhất */
 #define MEDIA_COMMAND_SIZE   5
 
-#define OBJECT_MACRO_ICON    1     /**< Loại khối trong OBJECT_REQUEST */
+#define OBJECT_MACRO_ICON    1     /**< Loại khối trong OBJECT_REQUEST: biểu tượng macro */
+#define OBJECT_COVER         2     /**< Loại khối trong OBJECT_REQUEST: ảnh bìa */
 #define OBJECT_REQUEST_SIZE  5
 
 #define BATTERY_UNKNOWN      255
@@ -70,6 +73,11 @@
 #define SWITCH_TOUCH_SOUND   BIT2
 #define SWITCH_MUTED         BIT3
 #define SWITCH_SILENT        BIT4
+
+typedef struct {
+    uint8_t command;
+    uint32_t value;
+} media_request_t;
 
 static const char *TAG = "remote";
 
@@ -280,13 +288,30 @@ static void send_pressed_macros(void)
 
 static void send_media_commands(void)
 {
-    uint8_t command;
-    while (xQueueReceive(s_media_commands, &command, 0) == pdTRUE) {
-        const uint8_t payload[MEDIA_COMMAND_SIZE] = {command};
+    media_request_t request;
+    while (xQueueReceive(s_media_commands, &request, 0) == pdTRUE) {
+        uint8_t payload[MEDIA_COMMAND_SIZE] = {request.command};
+        write_u32(&payload[1], request.value);
         s_sent_request = MSG_MEDIA_COMMAND;
         if (!link_send_request(MSG_MEDIA_COMMAND, payload, sizeof(payload))) {
             show_media_error();
         }
+    }
+}
+
+static void request_object(uint8_t kind, uint32_t id)
+{
+    uint8_t payload[OBJECT_REQUEST_SIZE] = {kind};
+    write_u32(&payload[1], id);
+    link_send(MSG_OBJECT_REQUEST, payload, sizeof(payload));
+}
+
+static void request_missing_cover(void)
+{
+    media_t media;
+    media_get(&media);
+    if (media.cover_id != 0 && !media_cover_has(media.cover_id)) {
+        request_object(OBJECT_COVER, media.cover_id);
     }
 }
 
@@ -298,9 +323,7 @@ static void request_missing_icons(void)
         const bool has_sent_icon = key.is_used && key.icon_id >= MACRO_ICON_FIRST_SENT;
         if (!has_sent_icon || macro_icons_has(key.icon_id)) continue;
 
-        uint8_t payload[OBJECT_REQUEST_SIZE] = {OBJECT_MACRO_ICON};
-        write_u32(&payload[1], key.icon_id);
-        link_send(MSG_OBJECT_REQUEST, payload, sizeof(payload));
+        request_object(OBJECT_MACRO_ICON, key.icon_id);
     }
 }
 
@@ -331,6 +354,9 @@ static void handle_events(EventBits_t events)
     }
     if (events & EVENT_CHECK_ICONS) {
         request_missing_icons();
+    }
+    if (events & EVENT_CHECK_COVER) {
+        request_missing_cover();
     }
     if (events & EVENT_SEND_SETTINGS) {
         send_settings();
@@ -416,6 +442,11 @@ static void on_macro_keys_changed(bool needs_save)
     xEventGroupSetBits(s_events, needs_save ? EVENT_SAVE_MACROS | EVENT_CHECK_ICONS : EVENT_CHECK_ICONS);
 }
 
+static void on_media_changed(void)
+{
+    xEventGroupSetBits(s_events, EVENT_CHECK_COVER);
+}
+
 static void on_macro_result(uint16_t key_id, bool is_done)
 {
     if (!is_done) {
@@ -447,7 +478,7 @@ void remote_init(void)
     static StaticQueue_t macro_queue;
     static uint8_t macro_storage[MACRO_QUEUE_LENGTH * sizeof(uint16_t)];
     static StaticQueue_t media_queue;
-    static uint8_t media_storage[MEDIA_QUEUE_LENGTH];
+    static uint8_t media_storage[MEDIA_QUEUE_LENGTH * sizeof(media_request_t)];
     static const link_commands_t commands = {
         .on_get_state = on_get_state,
         .on_set_settings = on_set_settings,
@@ -457,13 +488,14 @@ void remote_init(void)
         .on_set_preview = on_set_preview,
         .on_macro_keys_changed = on_macro_keys_changed,
         .on_macro_result = on_macro_result,
+        .on_media_changed = on_media_changed,
         .on_request_done = on_request_done,
     };
 
     s_events = xEventGroupCreateStatic(&events);
     s_requested_settings = xQueueCreateStatic(1, SETTINGS_PAYLOAD_SIZE, settings_storage, &settings_queue);
     s_pressed_macros = xQueueCreateStatic(MACRO_QUEUE_LENGTH, sizeof(uint16_t), macro_storage, &macro_queue);
-    s_media_commands = xQueueCreateStatic(MEDIA_QUEUE_LENGTH, sizeof(uint8_t), media_storage, &media_queue);
+    s_media_commands = xQueueCreateStatic(MEDIA_QUEUE_LENGTH, sizeof(media_request_t), media_storage, &media_queue);
     link_set_commands(&commands);
 }
 
@@ -489,11 +521,11 @@ void remote_press_macro(uint16_t key_id)
     xEventGroupSetBits(s_events, EVENT_SEND_MACRO);
 }
 
-void remote_control_media(media_command_t command)
+void remote_control_media(media_command_t command, uint32_t value)
 {
-    const uint8_t code = command;
-    if (xQueueSend(s_media_commands, &code, 0) != pdTRUE) {
-        ESP_LOGW(TAG, "Dropped media command %u, too many waiting", code);
+    const media_request_t request = {command, value};
+    if (xQueueSend(s_media_commands, &request, 0) != pdTRUE) {
+        ESP_LOGW(TAG, "Dropped media command %u, too many waiting", request.command);
         return;
     }
     xEventGroupSetBits(s_events, EVENT_SEND_MEDIA);

@@ -35,8 +35,12 @@
 #define MEDIA_TEXTS         15           /**< Vị trí chuỗi đầu tiên trong MEDIA */
 #define MEDIA_MIN_SIZE      (MEDIA_TEXTS + 3)   /**< Khi cả ba chuỗi trong MEDIA đều rỗng */
 #define MEDIA_MAX_SIZE      (MEDIA_MIN_SIZE + 3 * MEDIA_TEXT_MAX_LEN)
+#define MEDIA_SHUFFLED      BIT(0)
 #define MEDIA_CAN_PREVIOUS  BIT(1)
 #define MEDIA_CAN_NEXT      BIT(2)
+#define MEDIA_CAN_SEEK      BIT(3)
+#define MEDIA_CAN_SHUFFLE   BIT(4)
+#define MEDIA_CAN_REPEAT    BIT(5)
 #define PC_DISK_SIZES       8            /**< Số byte của hai dung lượng đứng trước tên ổ đĩa */
 #define PC_DISKS_MAX_SIZE   (1 + PC_DISKS_MAX * (PC_DISK_SIZES + 1 + PC_DISK_NAME_LEN))
 
@@ -308,10 +312,19 @@ static void handle_media(const frame_t *frame)
         .state = frame->payload[0],
         .can_previous = switches & MEDIA_CAN_PREVIOUS,
         .can_next = switches & MEDIA_CAN_NEXT,
+        .can_seek = switches & MEDIA_CAN_SEEK,
+        .can_shuffle = switches & MEDIA_CAN_SHUFFLE,
+        .can_repeat = switches & MEDIA_CAN_REPEAT,
+        .is_shuffled = switches & MEDIA_SHUFFLED,
+        .repeat = frame->payload[2],
+        .position_s = read_u32(&frame->payload[3]),
+        .duration_s = read_u32(&frame->payload[7]),
+        .cover_id = read_u32(&frame->payload[11]),
     };
     size_t offset = MEDIA_TEXTS;
 
     const bool is_valid = media.state < MEDIA_STATE_COUNT &&
+                          media.repeat < MEDIA_REPEAT_COUNT &&
                           read_name(frame, &offset, MEDIA_TEXT_MAX_LEN, media.title) &&
                           read_name(frame, &offset, MEDIA_TEXT_MAX_LEN, media.artist) &&
                           read_name(frame, &offset, MEDIA_TEXT_MAX_LEN, media.album);
@@ -320,6 +333,7 @@ static void handle_media(const frame_t *frame)
         return;
     }
     media_set(&media);
+    s_commands->on_media_changed();
 }
 
 static void handle_get_state(const frame_t *frame)
