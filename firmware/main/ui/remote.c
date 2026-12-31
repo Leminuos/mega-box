@@ -15,6 +15,7 @@
 
 #include "boards/board.h"
 #include "core/battery.h"
+#include "core/macro_keys.h"
 #include "core/settings.h"
 #include "core/sound.h"
 #include "core/sys_info.h"
@@ -25,7 +26,6 @@
 #include "ui/mirror.h"
 #include "ui/quick_panel.h"
 #include "ui/screens.h"
-#include "ui/screens/screen_list.h"
 #include "ui/toast.h"
 
 #define EVENT_SEND_INFO      BIT0
@@ -41,13 +41,14 @@
 #define EVENT_CONFIRMED      BIT10
 #define EVENT_NOT_CONFIRMED  BIT11
 #define EVENT_MACRO_FAILED   BIT12
-#define EVENT_ALL            (BIT13 - 1)
+#define EVENT_SAVE_MACROS    BIT13
+#define EVENT_ALL            (BIT14 - 1)
 
 #define TASK_STACK           4096
 #define TASK_PRIORITY        2     /**< Thấp hơn task LVGL để không làm chậm thao tác chạm */
 #define MIRROR_PERIOD_MS     100   /**< Khoảng nghỉ giữa hai lần gửi hình */
 
-#define TOAST_TEXT_SIZE      64
+#define TOAST_TEXT_SIZE      96
 #define MACRO_QUEUE_LENGTH   8     /**< Số lần chạm phím macro chờ gửi nhiều nhất */
 
 #define BATTERY_UNKNOWN      255
@@ -203,10 +204,26 @@ static void show_requested_screen(void *arg)
     xEventGroupSetBits(s_events, EVENT_SEND_SCREEN);
 }
 
+static void find_macro_name(uint16_t key_id, char *out_name)
+{
+    macro_key_t keys[MACRO_SLOT_COUNT];
+    macro_keys_get(keys);
+
+    strcpy(out_name, "Phím macro");
+    for (size_t i = 0; i < MACRO_SLOT_COUNT; i++) {
+        const bool has_name = keys[i].is_used && keys[i].name[0] != '\0';
+        if (keys[i].id == key_id && has_name) {
+            strcpy(out_name, keys[i].name);
+        }
+    }
+}
+
 static void show_macro_toast(const char *status, uint16_t key_id, bool is_error)
 {
+    char name[MACRO_NAME_MAX_LEN + 1];
     char text[TOAST_TEXT_SIZE];
-    snprintf(text, sizeof(text), "%s: %s", status, screen_macro_get_key_name(key_id));
+    find_macro_name(key_id, name);
+    snprintf(text, sizeof(text), "%s: %s", status, name);
 
     lvgl_port_lock(0);
     toast_show(text, is_error);
@@ -253,6 +270,9 @@ static void handle_events(EventBits_t events)
     }
     if (events & EVENT_SET_SETTINGS) {
         call_in_lvgl_task(apply_requested_settings);
+    }
+    if (events & EVENT_SAVE_MACROS) {
+        ESP_ERROR_CHECK_WITHOUT_ABORT(macro_keys_save());
     }
     if (events & EVENT_SEND_SETTINGS) {
         send_settings();
@@ -330,6 +350,11 @@ static void on_set_preview(bool is_on)
     xEventGroupSetBits(s_events, is_on ? EVENT_PREVIEW_ON : EVENT_PREVIEW_OFF);
 }
 
+static void on_save_macro_keys(void)
+{
+    xEventGroupSetBits(s_events, EVENT_SAVE_MACROS);
+}
+
 static void on_macro_result(uint16_t key_id, bool is_done)
 {
     if (!is_done) {
@@ -367,6 +392,7 @@ void remote_init(void)
         .on_reboot = on_reboot,
         .on_factory_reset = on_factory_reset,
         .on_set_preview = on_set_preview,
+        .on_save_macro_keys = on_save_macro_keys,
         .on_macro_result = on_macro_result,
         .on_request_done = on_request_done,
     };

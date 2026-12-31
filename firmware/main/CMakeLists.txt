@@ -3,6 +3,7 @@ set(SOURCES
     "boards/es3c28p/board.c"
     "core/battery.c"
     "core/clock.c"
+    "core/macro_keys.c"
     "core/pc_stats.c"
     "core/settings.c"
     "core/sound.c"

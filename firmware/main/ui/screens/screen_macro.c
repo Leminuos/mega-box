@@ -1,10 +1,13 @@
 #include "ui/screens/screen_list.h"
 
 #include <stddef.h>
+#include <stdint.h>
 
 #include "esp_log.h"
 
+#include "core/macro_keys.h"
 #include "protocol/link.h"
+#include "ui/fonts/fonts.h"
 #include "ui/icons/icons.h"
 #include "ui/key.h"
 #include "ui/remote.h"
@@ -21,68 +24,98 @@
 #define PLATE_RADIUS        12   /**< Bán kính góc nền biểu tượng, pixel */
 #define PLATE_Y             16   /**< Mép trên của nền biểu tượng, pixel */
 #define NAME_Y              62   /**< Mép trên của tên phím, pixel */
-#define REFRESH_MS          200  /**< Chu kỳ xem còn kết nối với app không */
+#define NAME_WIDTH          88   /**< Chiều ngang tối đa của tên phím, pixel */
+#define EMPTY_LINE_OFFSET   10   /**< Khoảng cách từ giữa màn tới mỗi dòng chữ khi chưa có phím, pixel */
+#define REFRESH_MS          200  /**< Chu kỳ xem bộ phím và kết nối có đổi không */
 
 static const char *TAG = "macro";
 
-/**
- * @brief Một phím macro
- */
-typedef struct {
-    uint16_t id;                  /**< Mã phím báo cho app */
-    const char *name;             /**< Tên hiện dưới biểu tượng */
-    const lv_image_dsc_t *icon;   /**< Biểu tượng của phím */
-} macro_key_t;
-
-// Dữ liệu giả tới khi app gửi bộ phím sang
-static const macro_key_t s_keys[] = {
-    {1, "Chữ ký", &icon_macro_text},
-    {2, "Chụp hình", &icon_macro_screenshot},
-    {3, "Khóa PC", &icon_macro_lock},
-    {4, "Terminal", &icon_macro_terminal},
-    {5, "Ghi hình", &icon_macro_record},
-    {6, "Ngủ PC", &icon_macro_sleep},
+// Vị trí trong bảng là icon_id, xem SET_MACRO_PAGE trong docs/protocol.md
+static const lv_image_dsc_t *const s_icons[] = {
+    NULL,
+    &icon_macro_app,
+    &icon_macro_shortcut,
+    &icon_macro_text,
+    &icon_macro_terminal,
+    &icon_macro_screenshot,
+    &icon_macro_lock,
+    &icon_macro_record,
+    &icon_macro_sleep,
 };
 
-#define KEY_COUNT    (sizeof(s_keys) / sizeof(s_keys[0]))
+#define ICON_COUNT    (sizeof(s_icons) / sizeof(s_icons[0]))
 
-const char *screen_macro_get_key_name(uint16_t key_id)
-{
-    for (size_t i = 0; i < KEY_COUNT; i++) {
-        if (s_keys[i].id == key_id) return s_keys[i].name;
-    }
-    return "Phím macro";
-}
+static uint32_t s_shown_revision;
 
 static void on_key_clicked(lv_event_t *e)
 {
-    const macro_key_t *key = lv_event_get_user_data(e);
-    ESP_LOGI(TAG, "Key %u pressed: %s", key->id, key->name);
-    remote_press_macro(key->id);
+    const uint16_t key_id = (uintptr_t)lv_event_get_user_data(e);
+    ESP_LOGI(TAG, "Key %u pressed", key_id);
+    remote_press_macro(key_id);
 }
 
-static void create_macro_key(lv_obj_t *screen, size_t index)
+static void create_name(lv_obj_t *key, const char *name, bool has_icon)
 {
-    const macro_key_t *macro = &s_keys[index];
-
-    lv_obj_t *key = key_create(screen, false, MACRO_KEY_WIDTH, MACRO_KEY_HEIGHT);
-    lv_obj_set_pos(key, GRID_X + index % GRID_COLUMNS * (MACRO_KEY_WIDTH + MACRO_KEY_GAP),
-                   GRID_Y + index / GRID_COLUMNS * (MACRO_KEY_HEIGHT + MACRO_KEY_GAP));
-    lv_obj_set_style_opa(key, LV_OPA_50, LV_STATE_DISABLED);
-    lv_obj_add_event_cb(key, on_key_clicked, LV_EVENT_CLICKED, (void *)macro);
-
-    lv_obj_t *plate = box_create(key, PLATE_SIZE, PLATE_SIZE, PLATE_RADIUS, THEME_COLOR_ACCENT_SOFT);
-    lv_obj_align(plate, LV_ALIGN_TOP_MID, 0, PLATE_Y);
-    lv_obj_center(icon_create(plate, macro->icon, THEME_COLOR_ACCENT));
-
-    lv_obj_align(text_create(key, macro->name, THEME_COLOR_TEXT), LV_ALIGN_TOP_MID, 0, NAME_Y);
+    lv_obj_t *label = text_create(key, name, THEME_COLOR_TEXT);
+    lv_obj_set_size(label, NAME_WIDTH, manrope_12_bold.line_height);
+    lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
+    lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_DOTS);
+    if (has_icon) {
+        lv_obj_align(label, LV_ALIGN_TOP_MID, 0, NAME_Y);
+    } else {
+        lv_obj_center(label);
+    }
 }
 
-static void refresh_keys(lv_obj_t *screen)
+static void create_macro_key(lv_obj_t *screen, size_t slot, const macro_key_t *macro)
+{
+    const int32_t x = GRID_X + slot % GRID_COLUMNS * (MACRO_KEY_WIDTH + MACRO_KEY_GAP);
+    const int32_t y = GRID_Y + slot / GRID_COLUMNS * (MACRO_KEY_HEIGHT + MACRO_KEY_GAP);
+    lv_obj_t *key = key_create(screen, false, MACRO_KEY_WIDTH, MACRO_KEY_HEIGHT);
+    lv_obj_set_pos(key, x, y);
+    lv_obj_set_style_opa(key, LV_OPA_50, LV_STATE_DISABLED);
+    lv_obj_add_event_cb(key, on_key_clicked, LV_EVENT_CLICKED, (void *)(uintptr_t)macro->id);
+
+    const lv_image_dsc_t *icon = macro->icon_id < ICON_COUNT ? s_icons[macro->icon_id] : NULL;
+    if (icon != NULL) {
+        lv_obj_t *plate = box_create(key, PLATE_SIZE, PLATE_SIZE, PLATE_RADIUS, THEME_COLOR_ACCENT_SOFT);
+        lv_obj_align(plate, LV_ALIGN_TOP_MID, 0, PLATE_Y);
+        lv_obj_center(icon_create(plate, icon, THEME_COLOR_ACCENT));
+    }
+    create_name(key, macro->name, icon != NULL);
+}
+
+static void create_empty_text(lv_obj_t *screen)
+{
+    lv_obj_t *title = text_create(screen, "Chưa có phím macro", THEME_COLOR_TEXT);
+    lv_obj_align(title, LV_ALIGN_CENTER, 0, -EMPTY_LINE_OFFSET);
+
+    lv_obj_t *hint = text_create(screen, "Thêm phím trong app Mega Box Studio", THEME_COLOR_TEXT_DIM);
+    lv_obj_align(hint, LV_ALIGN_CENTER, 0, EMPTY_LINE_OFFSET);
+}
+
+static void show_keys(lv_obj_t *screen)
+{
+    s_shown_revision = macro_keys_get_revision();
+    macro_key_t keys[MACRO_SLOT_COUNT];
+    macro_keys_get(keys);
+
+    lv_obj_clean(screen);
+    for (size_t slot = 0; slot < MACRO_SLOT_COUNT; slot++) {
+        if (keys[slot].is_used) {
+            create_macro_key(screen, slot, &keys[slot]);
+        }
+    }
+    if (lv_obj_get_child_count(screen) == 0) {
+        create_empty_text(screen);
+    }
+}
+
+static void update_enabled(lv_obj_t *screen)
 {
     const bool is_connected = link_is_connected();
 
-    for (size_t i = 0; i < KEY_COUNT; i++) {
+    for (uint32_t i = 0; i < lv_obj_get_child_count(screen); i++) {
         lv_obj_t *key = lv_obj_get_child(screen, i);
         if (lv_obj_has_state(key, LV_STATE_DISABLED) == !is_connected) continue;
 
@@ -93,7 +126,11 @@ static void refresh_keys(lv_obj_t *screen)
 
 static void on_refresh(lv_timer_t *timer)
 {
-    refresh_keys(lv_timer_get_user_data(timer));
+    lv_obj_t *screen = lv_timer_get_user_data(timer);
+    if (macro_keys_get_revision() != s_shown_revision) {
+        show_keys(screen);
+    }
+    update_enabled(screen);
 }
 
 static void on_screen_deleted(lv_event_t *e)
@@ -104,11 +141,9 @@ static void on_screen_deleted(lv_event_t *e)
 lv_obj_t *screen_macro_create(void)
 {
     lv_obj_t *screen = screen_create_base();
+    show_keys(screen);
+    update_enabled(screen);
 
-    for (size_t i = 0; i < KEY_COUNT; i++) {
-        create_macro_key(screen, i);
-    }
-    refresh_keys(screen);
     lv_timer_t *timer = lv_timer_create(on_refresh, REFRESH_MS, screen);
     lv_obj_add_event_cb(screen, on_screen_deleted, LV_EVENT_DELETE, timer);
     return screen;

@@ -709,11 +709,20 @@ Một trang nút macro. App gửi lần lượt đủ mọi trang của hồ sơ
 |---|---|---|
 | `slot` | `u8` | Ô trên lưới 3 × 2, 0 đến 5, từ trái sang phải rồi xuống dòng. Ô không có nút thì bỏ qua |
 | `key_id` | `u16` | Mã nút do app đặt, dùng trong `MACRO_PRESS` |
-| `icon_id` | `u32` | Mã icon, xem [mục 8](#8-truyền-dữ-liệu-lớn). 0: không có icon |
+| `icon_id` | `u32` | 0: không có icon. 1 đến 255: icon có sẵn trên box, xem bảng dưới. Từ 256: mã icon gửi từ app, xem [mục 8](#8-truyền-dữ-liệu-lớn) |
 | `name` | `str` | Tên trên nút, tối đa 12 ký tự (48 byte) |
 
+| `icon_id` | Icon có sẵn | `icon_id` | Icon có sẵn |
+|---|---|---|---|
+| 1 | Mở app | 5 | Chụp màn hình |
+| 2 | Phím tắt | 6 | Khóa |
+| 3 | Gõ chữ | 7 | Ghi hình |
+| 4 | Chạy lệnh | 8 | Ngủ |
+
+- Box không có icon ứng với `icon_id` thì chỉ hiện tên nút.
+- Box hiện chỉ nhận bộ nút có một trang, `page_count` khác 1 thì bỏ qua.
 - Box chỉ đổi lưới khi đã nhận đủ `page_count` trang có cùng `layout_id`. Trước đó vẫn hiện bộ cũ.
-- Box thiếu icon nào thì gửi [`OBJECT_REQUEST`](#object_request-0x94) cho icon đó.
+- Box thiếu icon nào có `icon_id` từ 256 thì gửi [`OBJECT_REQUEST`](#object_request-0x94) cho icon đó.
 - App chỉ đặt `save` cho hồ sơ mặc định. Hồ sơ tự đổi theo app đang mở thì không lưu, để tránh ghi flash liên tục.
 - Hành động của nút (mở app, phím tắt, chữ, lệnh) chỉ nằm trong app, không gửi sang box.
 

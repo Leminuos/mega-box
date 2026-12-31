@@ -7,6 +7,7 @@
 
 #include "boards/board.h"
 #include "core/battery.h"
+#include "core/macro_keys.h"
 #include "core/settings.h"
 #include "core/sound.h"
 #include "core/sys_info.h"
@@ -74,6 +75,7 @@ void app_main(void)
     ESP_LOGI(TAG, "Mega Box firmware started");
     sys_info_log();
     ESP_ERROR_CHECK_WITHOUT_ABORT(settings_init());   // Lỗi thì vẫn chạy được với cài đặt mặc định
+    ESP_ERROR_CHECK_WITHOUT_ABORT(macro_keys_init());
     link_init();
     remote_init();
     ESP_ERROR_CHECK(usb_cdc_init(&s_usb_callbacks));

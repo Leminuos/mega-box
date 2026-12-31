@@ -27,6 +27,7 @@ typedef enum {
     MSG_SHOW_SCREEN = 0x22,    /**< App yêu cầu mở một màn */
     MSG_REBOOT = 0x23,         /**< App yêu cầu khởi động lại */
     MSG_FACTORY_RESET = 0x24,  /**< App yêu cầu xóa mọi cài đặt rồi khởi động lại */
+    MSG_SET_MACRO_PAGE = 0x28, /**< App đổi bộ phím macro */
     MSG_SET_PREVIEW = 0x2C,    /**< App bật hoặc tắt việc gửi hình */
     MSG_TIME = 0x40,           /**< Giờ của PC */
     MSG_PC_INFO = 0x42,        /**< Phần ít thay đổi của số liệu PC */

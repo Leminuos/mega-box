@@ -8,6 +8,7 @@
 #include "freertos/task.h"
 
 #include "core/clock.h"
+#include "core/macro_keys.h"
 #include "core/pc_stats.h"
 #include "core/usb_cdc.h"
 #include "protocol/bytes.h"
@@ -24,6 +25,10 @@
 #define PC_INFO_NAMES       19           /**< Vị trí chuỗi đầu tiên trong PC_INFO */
 #define PC_STATS_SIZE       29
 #define MACRO_RESULT_SIZE   3
+#define MACRO_PAGE_KEYS     6            /**< Vị trí phím đầu tiên trong SET_MACRO_PAGE */
+#define MACRO_KEY_FIXED     7            /**< Số byte đứng trước tên của mỗi phím */
+#define MACRO_KEY_MAX_SIZE  (MACRO_KEY_FIXED + 1 + MACRO_NAME_MAX_LEN)
+#define MACRO_PAGE_MAX_SIZE (MACRO_PAGE_KEYS + MACRO_SLOT_COUNT * MACRO_KEY_MAX_SIZE)
 #define PC_DISK_SIZES       8            /**< Số byte của hai dung lượng đứng trước tên ổ đĩa */
 #define PC_DISKS_MAX_SIZE   (1 + PC_DISKS_MAX * (PC_DISK_SIZES + 1 + PC_DISK_NAME_LEN))
 
@@ -311,6 +316,48 @@ static void handle_set_preview(const frame_t *frame)
     s_commands->on_set_preview(frame->payload[0] != 0);
 }
 
+static bool read_macro_key(const frame_t *frame, size_t *offset, macro_key_t *keys)
+{
+    if (*offset + MACRO_KEY_FIXED > frame->length) return false;
+
+    const uint8_t *data = &frame->payload[*offset];
+    const uint8_t slot = data[0];
+    if (slot >= MACRO_SLOT_COUNT || keys[slot].is_used) return false;
+
+    macro_key_t *key = &keys[slot];
+    key->is_used = true;
+    key->id = read_u16(&data[1]);
+    key->icon_id = read_u32(&data[3]);
+    *offset += MACRO_KEY_FIXED;
+    return read_name(frame, offset, MACRO_NAME_MAX_LEN, key->name);
+}
+
+static void handle_set_macro_page(const frame_t *frame)
+{
+    const uint8_t page = frame->payload[2];
+    const uint8_t page_count = frame->payload[3];
+    const bool is_saved = frame->payload[4] != 0;
+    const uint8_t key_count = frame->payload[5];
+
+    if (page != 0 || page_count != 1) {
+        ESP_LOGW(TAG, "Dropped macro page %u of %u, only one page is supported", page, page_count);
+        return;
+    }
+
+    macro_key_t keys[MACRO_SLOT_COUNT] = {0};
+    size_t offset = MACRO_PAGE_KEYS;
+    for (size_t i = 0; i < key_count; i++) {
+        if (!read_macro_key(frame, &offset, keys)) {
+            ESP_LOGW(TAG, "Dropped macro page with invalid key");
+            return;
+        }
+    }
+    macro_keys_set(keys);
+    if (is_saved) {
+        s_commands->on_save_macro_keys();
+    }
+}
+
 static void handle_macro_result(const frame_t *frame)
 {
     const uint16_t key_id = read_u16(&frame->payload[0]);
@@ -330,6 +377,7 @@ static const message_t s_messages[] = {
     {MSG_SHOW_SCREEN, 1, 1, handle_show_screen},
     {MSG_REBOOT, 0, 0, handle_reboot},
     {MSG_FACTORY_RESET, 0, 0, handle_factory_reset},
+    {MSG_SET_MACRO_PAGE, MACRO_PAGE_KEYS, MACRO_PAGE_MAX_SIZE, handle_set_macro_page},
     {MSG_SET_PREVIEW, 1, 1, handle_set_preview},
     {MSG_TIME, 6, 6, handle_time},
     {MSG_PC_INFO, PC_INFO_MIN_SIZE, PC_INFO_MAX_SIZE, handle_pc_info},
