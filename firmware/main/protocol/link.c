@@ -139,6 +139,7 @@ static void handle_pc_info(const frame_t *frame)
 {
     const uint8_t interval_s = frame->payload[1];
     pc_info_t info = {
+        .parts = frame->payload[0] & PC_PARTS_ALL,
         .interval_s = interval_s,
         .uptime_s = read_u32(&frame->payload[2]),
         .cpu_cores = frame->payload[6],

@@ -5,7 +5,7 @@
 #include "lvgl.h"
 
 /**
- * @brief Tạo thẻ biểu đồ đường 60 giây, chưa có đường nào. Thang đo ban đầu là 0 đến 100.
+ * @brief Tạo thẻ biểu đồ đường của 60 số đo gần nhất, chưa có đường nào. Thang đo ban đầu là 0 đến 100.
  *
  * @param[in] parent  Đối tượng chứa thẻ
  *
@@ -22,6 +22,14 @@ lv_obj_t *history_chart_create(lv_obj_t *parent);
  * @return Đường vừa thêm, dùng cho history_chart_set()
  */
 lv_chart_series_t *history_chart_add_line(lv_obj_t *card, lv_color_t color);
+
+/**
+ * @brief Đổi khoảng thời gian ghi dưới biểu đồ.
+ *
+ * @param[in] card        Thẻ từ history_chart_create()
+ * @param[in] interval_s  Khoảng cách giữa hai số đo, giây. 0: không biết, coi như 1
+ */
+void history_chart_set_interval(lv_obj_t *card, uint8_t interval_s);
 
 /**
  * @brief Đổi thang đo.

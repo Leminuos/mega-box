@@ -10,17 +10,14 @@ static monitor_load_t s_load;
 static lv_obj_t *s_temp;
 static lv_obj_t *s_clock;
 
-static void show_name(void)
+static void show_name(const pc_info_t *info)
 {
-    pc_info_t info;
-    pc_stats_get_info(&info);
-
-    if (info.cpu_name[0] == '\0') {
+    if (info->cpu_name[0] == '\0') {
         lv_label_set_text(s_load.name, "--");
-    } else if (info.cpu_cores == 0) {
-        lv_label_set_text(s_load.name, info.cpu_name);
+    } else if (info->cpu_cores == 0) {
+        lv_label_set_text(s_load.name, info->cpu_name);
     } else {
-        lv_label_set_text_fmt(s_load.name, "%s · %d nhân", info.cpu_name, info.cpu_cores);
+        lv_label_set_text_fmt(s_load.name, "%s · %d nhân", info->cpu_name, info->cpu_cores);
     }
 }
 
@@ -63,13 +60,15 @@ void monitor_cpu_create(lv_obj_t *page)
 
 void monitor_cpu_refresh(void)
 {
+    pc_info_t info;
+    pc_stats_get_info(&info);
     pc_stats_t stats;
     pc_stats_get(&stats);
     int32_t history[PC_STATS_HISTORY];
     pc_stats_get_history(PC_METRIC_CPU, history);
 
-    show_name();
-    monitor_load_show(&s_load, stats.cpu_percent, history);
+    show_name(&info);
+    monitor_load_show(&s_load, stats.cpu_percent, info.interval_s, history);
     show_summary(history);
     monitor_show_value(s_temp, stats.cpu_temp, "°C");
     show_clock(stats.cpu_mhz);

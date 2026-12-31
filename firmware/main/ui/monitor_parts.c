@@ -38,9 +38,10 @@ monitor_load_t monitor_load_create(lv_obj_t *page, const char *title, lv_color_t
     return load;
 }
 
-void monitor_load_show(const monitor_load_t *load, int32_t percent, const int32_t *history)
+void monitor_load_show(const monitor_load_t *load, int32_t percent, uint8_t interval_s, const int32_t *history)
 {
     monitor_show_value(load->percent, percent, "");
+    history_chart_set_interval(load->chart, interval_s);
     history_chart_set(load->chart, load->line, history);
 }
 

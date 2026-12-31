@@ -36,7 +36,7 @@ static const pc_stats_t s_unknown_stats = {
 };
 
 static portMUX_TYPE s_lock = portMUX_INITIALIZER_UNLOCKED;   // Bảo vệ mọi biến bên dưới
-static pc_info_t s_info;
+static pc_info_t s_info = {.parts = PC_PARTS_ALL};
 static TickType_t s_info_tick;
 static pc_disk_t s_disks[PC_DISKS_MAX];
 static size_t s_disk_count;
@@ -96,6 +96,9 @@ static void clear_if_expired(void)
 void pc_stats_set_info(const pc_info_t *info)
 {
     taskENTER_CRITICAL(&s_lock);
+    if (info->interval_s != s_info.interval_s) {
+        memset(s_histories, 0, sizeof(s_histories));
+    }
     s_info = *info;
     s_info_tick = xTaskGetTickCount();
     s_revision++;

@@ -10,10 +10,24 @@
 #define PC_NAME_MAX_LEN     64          /**< Độ dài tối đa của một tên, byte */
 
 /**
+ * @brief Các thông số bật tắt được trong app, thứ tự theo bit của trường metrics trong PC_INFO
+ */
+typedef enum {
+    PC_PART_CPU,       /**< CPU */
+    PC_PART_GPU,       /**< GPU */
+    PC_PART_MEMORY,    /**< Bộ nhớ */
+    PC_PART_NETWORK,   /**< Mạng */
+    PC_PART_COUNT,     /**< Số thông số */
+} pc_part_t;
+
+#define PC_PARTS_ALL        ((1 << PC_PART_COUNT) - 1)   /**< Bật mọi thông số */
+
+/**
  * @brief Phần ít thay đổi của số liệu PC
  */
 typedef struct {
-    uint8_t interval_s;                   /**< Chu kỳ app gửi số liệu, giây */
+    uint8_t parts;                        /**< Thông số đang bật, bit thứ n là pc_part_t thứ n */
+    uint8_t interval_s;                   /**< Chu kỳ app gửi số liệu, giây. 0: chưa nhận được */
     uint8_t cpu_cores;                    /**< Số nhân CPU. 0: không biết */
     uint32_t uptime_s;                    /**< Thời gian PC đã chạy lúc gửi, giây. 0: không biết */
     uint32_t ram_total_mb;                /**< Dung lượng RAM, MB. 0: không biết */
@@ -68,6 +82,8 @@ typedef struct {
 /**
  * @brief Lưu phần ít thay đổi. Chưa gọi hàm này thì chưa có số liệu nào.
  *
+ * Đổi chu kỳ thì các số đo cũ bị bỏ, vì chúng cách nhau khác số mới.
+ *
  * @param[in] info  Thông tin mới
  */
 void pc_stats_set_info(const pc_info_t *info);
@@ -75,7 +91,7 @@ void pc_stats_set_info(const pc_info_t *info);
 /**
  * @brief Lấy phần ít thay đổi. Gọi được từ mọi task.
  *
- * @param[out] out_info  Bản nhận gần nhất, mọi trường là 0 hoặc rỗng khi chưa nhận được
+ * @param[out] out_info  Bản nhận gần nhất, khi chưa nhận được thì mọi thông số đều bật, trường khác là 0 hoặc rỗng
  */
 void pc_stats_get_info(pc_info_t *out_info);
 

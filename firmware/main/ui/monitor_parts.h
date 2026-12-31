@@ -32,13 +32,14 @@ typedef struct {
 monitor_load_t monitor_load_create(lv_obj_t *page, const char *title, lv_color_t color);
 
 /**
- * @brief Hiện tải hiện tại và biểu đồ 60 giây.
+ * @brief Hiện tải hiện tại và biểu đồ.
  *
- * @param[in] load     Khung từ monitor_load_create()
- * @param[in] percent  Tải hiện tại hoặc PC_STATS_UNKNOWN
- * @param[in] history  PC_STATS_HISTORY số, lấy từ pc_stats_get_history()
+ * @param[in] load        Khung từ monitor_load_create()
+ * @param[in] percent     Tải hiện tại hoặc PC_STATS_UNKNOWN
+ * @param[in] interval_s  Khoảng cách giữa hai số đo, giây
+ * @param[in] history     PC_STATS_HISTORY số, lấy từ pc_stats_get_history()
  */
-void monitor_load_show(const monitor_load_t *load, int32_t percent, const int32_t *history);
+void monitor_load_show(const monitor_load_t *load, int32_t percent, uint8_t interval_s, const int32_t *history);
 
 /**
  * @brief Tạo dòng đầu trang: tên thông số bên trái, tên phần cứng bên phải.

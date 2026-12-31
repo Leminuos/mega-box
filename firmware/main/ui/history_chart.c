@@ -16,6 +16,8 @@
 #define LINE_WIDTH      2     /**< Độ dày của đường, pixel */
 #define FILL_OPA        (LV_OPA_COVER * 14 / 100)
 #define LABEL_BOTTOM    3     /**< Khoảng cách từ chữ tới đáy thẻ, pixel */
+#define SPAN_LABEL_CHILD    1   /**< Nhãn khoảng thời gian là đối tượng con thứ hai của thẻ */
+#define SECONDS_PER_MINUTE  60
 #define DEFAULT_MAX     100
 
 // Tô vùng dưới một đoạn của đường: hình chữ nhật dưới điểm thấp hơn, tam giác lấp phần chéo phía trên
@@ -121,6 +123,17 @@ lv_obj_t *history_chart_create(lv_obj_t *parent)
 lv_chart_series_t *history_chart_add_line(lv_obj_t *card, lv_color_t color)
 {
     return lv_chart_add_series(lv_obj_get_user_data(card), color, LV_CHART_AXIS_PRIMARY_Y);
+}
+
+void history_chart_set_interval(lv_obj_t *card, uint8_t interval_s)
+{
+    lv_obj_t *label = lv_obj_get_child(card, SPAN_LABEL_CHILD);
+    const int seconds = PC_STATS_HISTORY * LV_MAX(interval_s, 1);
+    if (seconds <= SECONDS_PER_MINUTE) {
+        lv_label_set_text_fmt(label, "%d giây", seconds);
+    } else {
+        lv_label_set_text_fmt(label, "%d phút", seconds / SECONDS_PER_MINUTE);
+    }
 }
 
 void history_chart_set_max(lv_obj_t *card, int32_t max)

@@ -27,7 +27,7 @@ void monitor_gpu_refresh(void)
     pc_stats_get_history(PC_METRIC_GPU, history);
 
     lv_label_set_text(s_load.name, info.gpu_name[0] != '\0' ? info.gpu_name : "--");
-    monitor_load_show(&s_load, stats.gpu_percent, history);
+    monitor_load_show(&s_load, stats.gpu_percent, info.interval_s, history);
 
     char vram[MONITOR_TEXT_SIZE];
     monitor_format_memory(stats.vram_used_mb, info.vram_total_mb, vram);

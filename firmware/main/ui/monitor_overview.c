@@ -35,44 +35,35 @@ typedef struct {
     lv_obj_t *bar;     /**< Phần đã đầy của thanh mức */
 } tile_t;
 
-static tile_t s_cpu;
-static tile_t s_gpu;
-static tile_t s_ram;
-static tile_t s_net;
+static tile_t s_tiles[PC_PART_COUNT];
+static uint8_t s_parts;
 static monitor_tile_cb_t s_on_tile_clicked;
 
 static void on_tile_clicked(lv_event_t *e)
 {
-    s_on_tile_clicked((uint32_t)(uintptr_t)lv_event_get_user_data(e));
+    s_on_tile_clicked((pc_part_t)(uintptr_t)lv_event_get_user_data(e));
 }
 
-static tile_t create_tile(
-    lv_obj_t *page,
-    int32_t index,
-    const char *name,
-    const char *note,
-    const char *unit,
-    lv_color_t color
-)
+static tile_t create_tile(lv_obj_t *page, int32_t index, pc_part_t part, const char *name, lv_color_t color)
 {
     const int32_t x = GRID_X + index % GRID_COLUMNS * (TILE_WIDTH + TILE_GAP);
     const int32_t y = GRID_Y + index / GRID_COLUMNS * (TILE_HEIGHT + TILE_GAP);
 
     lv_obj_t *card = key_create(page, false, TILE_WIDTH, TILE_HEIGHT);
     lv_obj_set_pos(card, x, y);
-    lv_obj_add_event_cb(card, on_tile_clicked, LV_EVENT_CLICKED, (void *)(uintptr_t)index);
+    lv_obj_add_event_cb(card, on_tile_clicked, LV_EVENT_CLICKED, (void *)(uintptr_t)part);
 
     lv_obj_t *name_label = text_create(card, name, color);
     lv_obj_set_style_text_letter_space(name_label, 1, 0);
     lv_obj_set_pos(name_label, TILE_PADDING, HEADER_Y);
 
-    lv_obj_t *note_label = text_create(card, note, THEME_COLOR_TEXT_DIM);
+    lv_obj_t *note_label = text_create(card, "", THEME_COLOR_TEXT_DIM);
     lv_obj_align(note_label, LV_ALIGN_TOP_RIGHT, -TILE_PADDING, HEADER_Y);
 
     lv_obj_t *track = box_create(card, BAR_WIDTH, BAR_HEIGHT, BAR_RADIUS, THEME_COLOR_TRACK);
     lv_obj_align(track, LV_ALIGN_BOTTOM_LEFT, TILE_PADDING, -BAR_BOTTOM);
 
-    const number_t number = number_create(card, &manrope_32_extrabold, &manrope_12_bold, unit);
+    const number_t number = number_create(card, &manrope_32_extrabold, &manrope_12_bold, "%");
     lv_obj_align(number.row, LV_ALIGN_LEFT_MID, TILE_PADDING, VALUE_OFFSET_Y);
 
     return (tile_t){
@@ -98,39 +89,74 @@ static int32_t round_to_gb(int32_t mb)
     return (mb + MB_PER_GB / 2) / MB_PER_GB;
 }
 
-static void show_ram(int32_t used_mb, int32_t total_mb)
+static void show_cpu(const tile_t *tile, const pc_stats_t *stats)
 {
+    show_percent(tile, stats->cpu_percent);
+    monitor_show_value(tile->note, stats->cpu_temp, "°C");
+}
+
+static void show_gpu(const tile_t *tile, const pc_stats_t *stats)
+{
+    show_percent(tile, stats->gpu_percent);
+    monitor_show_value(tile->note, stats->gpu_temp, "°C");
+}
+
+static void show_memory(const tile_t *tile, const pc_stats_t *stats)
+{
+    const int32_t used_mb = stats->ram_used_mb;
+    const int32_t total_mb = stats->ram_total_mb;
     if (used_mb == PC_STATS_UNKNOWN) {
-        show_percent(&s_ram, PC_STATS_UNKNOWN);
-        lv_label_set_text(s_ram.note, "-- GB");
+        show_percent(tile, PC_STATS_UNKNOWN);
+        lv_label_set_text(tile->note, "-- GB");
         return;
     }
-    show_percent(&s_ram, (int64_t)used_mb * 100 / total_mb);
-    lv_label_set_text_fmt(s_ram.note, "%d / %d GB", (int)round_to_gb(used_mb), (int)round_to_gb(total_mb));
+    show_percent(tile, (int64_t)used_mb * 100 / total_mb);
+    lv_label_set_text_fmt(tile->note, "%d / %d GB", (int)round_to_gb(used_mb), (int)round_to_gb(total_mb));
 }
 
-static void show_network(int32_t down, int32_t up, int32_t peak)
+static void show_network(const tile_t *tile, const pc_stats_t *stats)
 {
     char text[MONITOR_TEXT_SIZE];
-    const char *unit = monitor_format_speed(down, text);
-    lv_label_set_text(s_net.number.value, text);
-    lv_label_set_text(s_net.number.unit, unit);
+    const char *unit = monitor_format_speed(stats->net_down, text);
+    lv_label_set_text(tile->number.value, text);
+    lv_label_set_text(tile->number.unit, unit);
 
-    unit = monitor_format_speed(up, text);
-    lv_label_set_text_fmt(s_net.note, "↑%s %s", text, unit);
+    unit = monitor_format_speed(stats->net_up, text);
+    lv_label_set_text_fmt(tile->note, "↑%s %s", text, unit);
 
-    const int32_t scale = LV_MAX(peak, MIN_NET_SCALE);
-    const int32_t filled = LV_MAX(down, 0);
-    lv_obj_set_width(s_net.bar, (int64_t)BAR_WIDTH * filled / scale);
+    const int32_t scale = LV_MAX(stats->net_down_peak, MIN_NET_SCALE);
+    const int32_t filled = LV_MAX(stats->net_down, 0);
+    lv_obj_set_width(tile->bar, (int64_t)BAR_WIDTH * filled / scale);
 }
 
-void monitor_overview_create(lv_obj_t *page, monitor_tile_cb_t on_clicked)
+static void (*const s_show[PC_PART_COUNT])(const tile_t *tile, const pc_stats_t *stats) = {
+    [PC_PART_CPU] = show_cpu,
+    [PC_PART_GPU] = show_gpu,
+    [PC_PART_MEMORY] = show_memory,
+    [PC_PART_NETWORK] = show_network,
+};
+
+void monitor_overview_create(lv_obj_t *page, uint8_t parts, monitor_tile_cb_t on_clicked)
 {
+    const char *const names[PC_PART_COUNT] = {"CPU", "GPU", "RAM", "NET"};
+    const lv_color_t colors[PC_PART_COUNT] = {
+        THEME_COLOR_CPU,
+        THEME_COLOR_GPU,
+        THEME_COLOR_MEMORY,
+        THEME_COLOR_NETWORK,
+    };
+
     s_on_tile_clicked = on_clicked;
-    s_cpu = create_tile(page, 0, "CPU", "--°C", "%", THEME_COLOR_CPU);
-    s_gpu = create_tile(page, 1, "GPU", "--°C", "%", THEME_COLOR_GPU);
-    s_ram = create_tile(page, 2, "RAM", "-- GB", "%", THEME_COLOR_MEMORY);
-    s_net = create_tile(page, 3, "NET", "↑-- KB/s", "KB/s", THEME_COLOR_NETWORK);
+    s_parts = parts;
+    int32_t index = 0;
+    for (pc_part_t part = 0; part < PC_PART_COUNT; part++) {
+        if ((parts & (1 << part)) == 0) continue;
+        s_tiles[part] = create_tile(page, index, part, names[part], colors[part]);
+        index++;
+    }
+    if (index == 0) {
+        lv_obj_center(text_create(page, "Mọi thông số đang tắt trong app", THEME_COLOR_TEXT_DIM));
+    }
 }
 
 void monitor_overview_refresh(void)
@@ -138,10 +164,8 @@ void monitor_overview_refresh(void)
     pc_stats_t stats;
     pc_stats_get(&stats);
 
-    show_percent(&s_cpu, stats.cpu_percent);
-    monitor_show_value(s_cpu.note, stats.cpu_temp, "°C");
-    show_percent(&s_gpu, stats.gpu_percent);
-    monitor_show_value(s_gpu.note, stats.gpu_temp, "°C");
-    show_ram(stats.ram_used_mb, stats.ram_total_mb);
-    show_network(stats.net_down, stats.net_up, stats.net_down_peak);
+    for (pc_part_t part = 0; part < PC_PART_COUNT; part++) {
+        if ((s_parts & (1 << part)) == 0) continue;
+        s_show[part](&s_tiles[part], &stats);
+    }
 }

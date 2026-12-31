@@ -44,23 +44,20 @@ static direction_t create_direction(lv_obj_t *page, int32_t x, const char *capti
     };
 }
 
-static void show_name(void)
+static void show_name(const pc_info_t *info)
 {
-    pc_info_t info;
-    pc_stats_get_info(&info);
-
-    const uint32_t mbps = info.net_link_mbps;
+    const uint32_t mbps = info->net_link_mbps;
     const int tenths = mbps / 100;
-    if (info.net_name[0] == '\0') {
+    if (info->net_name[0] == '\0') {
         lv_label_set_text(s_name, "--");
     } else if (mbps == 0) {
-        lv_label_set_text(s_name, info.net_name);
+        lv_label_set_text(s_name, info->net_name);
     } else if (mbps < 1000) {
-        lv_label_set_text_fmt(s_name, "%s · %d Mbps", info.net_name, (int)mbps);
+        lv_label_set_text_fmt(s_name, "%s · %d Mbps", info->net_name, (int)mbps);
     } else if (tenths % 10 == 0) {
-        lv_label_set_text_fmt(s_name, "%s · %d Gbps", info.net_name, tenths / 10);
+        lv_label_set_text_fmt(s_name, "%s · %d Gbps", info->net_name, tenths / 10);
     } else {
-        lv_label_set_text_fmt(s_name, "%s · %d,%d Gbps", info.net_name, tenths / 10, tenths % 10);
+        lv_label_set_text_fmt(s_name, "%s · %d,%d Gbps", info->net_name, tenths / 10, tenths % 10);
     }
 }
 
@@ -112,13 +109,16 @@ void monitor_network_create(lv_obj_t *page)
 
 void monitor_network_refresh(void)
 {
+    pc_info_t info;
+    pc_stats_get_info(&info);
     pc_stats_t stats;
     pc_stats_get(&stats);
 
-    show_name();
+    show_name(&info);
     show_speed(&s_down, stats.net_down);
     show_speed(&s_up, stats.net_up);
     monitor_show_value(s_ping, stats.ping_ms, " ms");
     monitor_show_value(s_loss, stats.loss_percent, "% mất gói");
+    history_chart_set_interval(s_chart, info.interval_s);
     show_chart();
 }
