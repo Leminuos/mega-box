@@ -3,8 +3,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "core/media.h"
 #include "ui/icons/icons.h"
 #include "ui/key.h"
+#include "ui/remote.h"
 #include "ui/screens.h"
 #include "ui/theme.h"
 #include "ui/weather_card.h"
@@ -18,7 +20,8 @@
 #define BOTTOM_CARD_GAP      8    /**< Khoảng cách giữa hai thẻ, pixel */
 #define BOTTOM_CARD_PADDING  10   /**< Khoảng cách từ mép thẻ tới nội dung bên trong, pixel */
 #define TEXT_LINE_HEIGHT     19   /**< Chiều cao một dòng chữ manrope_12_bold, pixel */
-#define SONG_PROGRESS_WIDTH  76   /**< Chiều dài thanh tiến độ bài hát, pixel */
+#define SONG_STATE_Y         56   /**< Mép trên của dòng trạng thái phát nhạc, pixel */
+#define REFRESH_MS           100  /**< Chu kỳ xem bài đang phát có đổi không */
 
 // Dữ liệu giả tới khi app gửi thời tiết thật
 static const weather_t s_weathers[] = {
@@ -30,7 +33,12 @@ static const weather_t s_weathers[] = {
 };
 
 static size_t s_weather_index;
-static bool s_playing = true;
+static lv_obj_t *s_song_title;
+static lv_obj_t *s_song_artist;
+static lv_obj_t *s_song_state;
+static lv_obj_t *s_play_key;
+static lv_obj_t *s_play_icon;
+static uint32_t s_shown_media;   // Số đếm của bài đang hiện
 
 // Chữ dài hơn width thì cắt bớt và thêm dấu ba chấm
 static lv_obj_t *create_short_text(lv_obj_t *parent, const char *text, lv_color_t color, int32_t width)
@@ -56,18 +64,19 @@ static lv_obj_t *create_card(lv_obj_t *screen, int32_t x, screen_id_t target)
 
 static void on_play_clicked(lv_event_t *e)
 {
-    s_playing = !s_playing;
-    lv_image_set_src(lv_event_get_user_data(e), s_playing ? &icon_pause : &icon_play);
+    media_t media;
+    media_get(&media);
+    remote_control_media(media.state == MEDIA_PLAYING ? MEDIA_COMMAND_PAUSE : MEDIA_COMMAND_PLAY);
 }
 
 static void create_play_key(lv_obj_t *card)
 {
-    lv_obj_t *key = key_create(card, true, 40, 40);
-    lv_obj_set_pos(key, BOTTOM_CARD_WIDTH - 48, BOTTOM_CARD_HEIGHT - 47);
+    s_play_key = key_create(card, true, 40, 40);
+    lv_obj_set_pos(s_play_key, BOTTOM_CARD_WIDTH - 48, BOTTOM_CARD_HEIGHT - 47);
+    lv_obj_add_event_cb(s_play_key, on_play_clicked, LV_EVENT_CLICKED, NULL);
 
-    lv_obj_t *icon = icon_create(key, s_playing ? &icon_pause : &icon_play, lv_color_white());
-    lv_obj_center(icon);
-    lv_obj_add_event_cb(key, on_play_clicked, LV_EVENT_CLICKED, icon);
+    s_play_icon = icon_create(s_play_key, &icon_play, lv_color_white());
+    lv_obj_center(s_play_icon);
 }
 
 static void create_media_card(lv_obj_t *screen)
@@ -80,15 +89,54 @@ static void create_media_card(lv_obj_t *screen)
 
     const int32_t text_x = BOTTOM_CARD_PADDING + 26 + 8;
     const int32_t text_width = BOTTOM_CARD_WIDTH - BOTTOM_CARD_PADDING - text_x;
-    lv_obj_set_pos(create_short_text(card, "Midnight Drive", THEME_COLOR_TEXT, text_width), text_x, 2);
-    lv_obj_set_pos(create_short_text(card, "Lena Hart", THEME_COLOR_TEXT_DIM, text_width), text_x, 16);
+    s_song_title = create_short_text(card, "", THEME_COLOR_TEXT, text_width);
+    lv_obj_set_pos(s_song_title, text_x, 2);
+    s_song_artist = create_short_text(card, "", THEME_COLOR_TEXT_DIM, text_width);
+    lv_obj_set_pos(s_song_artist, text_x, 16);
 
-    lv_obj_t *track = box_create(card, SONG_PROGRESS_WIDTH, 4, 2, THEME_COLOR_TRACK);
-    lv_obj_set_pos(track, BOTTOM_CARD_PADDING, 53);
-    box_create(track, SONG_PROGRESS_WIDTH * 38 / 100, 4, 2, THEME_COLOR_ACCENT);
-    lv_obj_set_pos(text_create(card, "1:24 / 3:40", THEME_COLOR_TEXT_DIM), BOTTOM_CARD_PADDING, 58);
+    s_song_state = text_create(card, "", THEME_COLOR_TEXT_DIM);
+    lv_obj_set_pos(s_song_state, BOTTOM_CARD_PADDING, SONG_STATE_Y);
 
     create_play_key(card);
+}
+
+static void show_no_media(void)
+{
+    lv_label_set_text(s_song_title, "Không có bài");
+    lv_label_set_text(s_song_artist, "Mở nhạc trên PC");
+    lv_label_set_text(s_song_state, "");
+    lv_image_set_src(s_play_icon, &icon_play);
+}
+
+static void show_media(void)
+{
+    s_shown_media = media_get_revision();
+    media_t media;
+    media_get(&media);
+
+    key_set_enabled(s_play_key, media.state != MEDIA_NONE);
+    if (media.state == MEDIA_NONE) {
+        show_no_media();
+        return;
+    }
+
+    const bool is_playing = media.state == MEDIA_PLAYING;
+    lv_label_set_text(s_song_title, media.title[0] != '\0' ? media.title : "Không rõ tên bài");
+    lv_label_set_text(s_song_artist, media.artist);
+    lv_label_set_text(s_song_state, is_playing ? "Đang phát" : "Tạm dừng");
+    lv_image_set_src(s_play_icon, is_playing ? &icon_pause : &icon_play);
+}
+
+static void on_refresh(lv_timer_t *timer)
+{
+    if (media_get_revision() != s_shown_media) {
+        show_media();
+    }
+}
+
+static void on_screen_deleted(lv_event_t *e)
+{
+    lv_timer_delete(lv_event_get_user_data(e));
 }
 
 static void create_notification(lv_obj_t *card, int32_t y, lv_color_t color, const char *app, const char *message)
@@ -137,6 +185,10 @@ lv_obj_t *screen_home_create(void)
     lv_obj_add_event_cb(weather, on_weather_clicked, LV_EVENT_CLICKED, NULL);
 
     create_media_card(screen);
+    show_media();
     create_notification_card(screen);
+
+    lv_timer_t *timer = lv_timer_create(on_refresh, REFRESH_MS, NULL);
+    lv_obj_add_event_cb(screen, on_screen_deleted, LV_EVENT_DELETE, timer);
     return screen;
 }

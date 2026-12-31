@@ -5,6 +5,7 @@ set(SOURCES
     "core/clock.c"
     "core/macro_icons.c"
     "core/macro_keys.c"
+    "core/media.c"
     "core/pc_stats.c"
     "core/settings.c"
     "core/sound.c"

@@ -144,7 +144,6 @@ static void create_macro_key(lv_obj_t *page, int32_t grid_x, size_t slot, const 
     const int32_t y = GRID_Y + slot / GRID_COLUMNS * (MACRO_KEY_HEIGHT + MACRO_KEY_GAP);
     lv_obj_t *key = key_create(page, false, MACRO_KEY_WIDTH, MACRO_KEY_HEIGHT);
     lv_obj_set_pos(key, x, y);
-    lv_obj_set_style_opa(key, LV_OPA_50, LV_STATE_DISABLED);
     lv_obj_add_event_cb(key, on_key_clicked, LV_EVENT_CLICKED, (void *)(uintptr_t)macro->id);
 
     const bool has_icon = create_icon(key, macro->icon_id);
@@ -265,11 +264,7 @@ static void show_keys(lv_obj_t *screen)
 static void update_page_enabled(lv_obj_t *page, bool is_connected)
 {
     for (uint32_t i = 0; i < lv_obj_get_child_count(page); i++) {
-        lv_obj_t *key = lv_obj_get_child(page, i);
-        if (lv_obj_has_state(key, LV_STATE_DISABLED) == !is_connected) continue;
-
-        lv_obj_set_state(key, LV_STATE_DISABLED, !is_connected);
-        lv_obj_remove_state(key, LV_STATE_PRESSED);   // Phím bị khóa khi đang nhấn thì không nhận được lúc thả
+        key_set_enabled(lv_obj_get_child(page, i), is_connected);
     }
 }
 

@@ -44,7 +44,8 @@
 #define EVENT_MACRO_FAILED   BIT12
 #define EVENT_SAVE_MACROS    BIT13
 #define EVENT_CHECK_ICONS    BIT14
-#define EVENT_ALL            (BIT15 - 1)
+#define EVENT_SEND_MEDIA     BIT15
+#define EVENT_ALL            (BIT16 - 1)
 
 #define TASK_STACK           4096
 #define TASK_PRIORITY        2     /**< Thấp hơn task LVGL để không làm chậm thao tác chạm */
@@ -52,6 +53,9 @@
 
 #define TOAST_TEXT_SIZE      96
 #define MACRO_QUEUE_LENGTH   8     /**< Số lần chạm phím macro chờ gửi nhiều nhất */
+
+#define MEDIA_QUEUE_LENGTH   8     /**< Số lệnh điều khiển nhạc chờ gửi nhiều nhất */
+#define MEDIA_COMMAND_SIZE   5
 
 #define OBJECT_MACRO_ICON    1     /**< Loại khối trong OBJECT_REQUEST */
 #define OBJECT_REQUEST_SIZE  5
@@ -94,6 +98,8 @@ static EventGroupHandle_t s_events;
 static volatile uint8_t s_requested_code;
 static QueueHandle_t s_requested_settings;   // Chỉ giữ SET_SETTINGS mới nhất
 static QueueHandle_t s_pressed_macros;       // Mã các phím chưa gửi cho app
+static QueueHandle_t s_media_commands;       // Các lệnh điều khiển nhạc chưa gửi cho app
+static msg_type_t s_sent_request;            // Loại yêu cầu gửi gần nhất, chỉ task remote dùng
 static uint16_t s_sent_macro;                // Phím gửi gần nhất, chỉ task remote dùng
 static volatile uint16_t s_failed_macro;     // Phím mà app báo không chạy được
 
@@ -235,6 +241,22 @@ static void show_macro_toast(const char *status, uint16_t key_id, bool is_error)
     lvgl_port_unlock();
 }
 
+static void show_media_error(void)
+{
+    lvgl_port_lock(0);
+    toast_show("Chưa gửi được lệnh nhạc", true);
+    lvgl_port_unlock();
+}
+
+static void show_request_result(bool is_confirmed)
+{
+    if (s_sent_request == MSG_MACRO_PRESS) {
+        show_macro_toast(is_confirmed ? "Đã gửi" : "Chưa gửi được", s_sent_macro, !is_confirmed);
+    } else if (!is_confirmed) {
+        show_media_error();
+    }
+}
+
 static void call_in_lvgl_task(lv_async_cb_t callback)
 {
     lvgl_port_lock(0);
@@ -248,9 +270,22 @@ static void send_pressed_macros(void)
     while (xQueueReceive(s_pressed_macros, &key_id, 0) == pdTRUE) {
         uint8_t payload[sizeof(key_id)];
         write_u16(payload, key_id);
+        s_sent_request = MSG_MACRO_PRESS;
         s_sent_macro = key_id;
         if (!link_send_request(MSG_MACRO_PRESS, payload, sizeof(payload))) {
             show_macro_toast("Chưa gửi được", key_id, true);
+        }
+    }
+}
+
+static void send_media_commands(void)
+{
+    uint8_t command;
+    while (xQueueReceive(s_media_commands, &command, 0) == pdTRUE) {
+        const uint8_t payload[MEDIA_COMMAND_SIZE] = {command};
+        s_sent_request = MSG_MEDIA_COMMAND;
+        if (!link_send_request(MSG_MEDIA_COMMAND, payload, sizeof(payload))) {
+            show_media_error();
         }
     }
 }
@@ -307,16 +342,19 @@ static void handle_events(EventBits_t events)
         call_in_lvgl_task(show_requested_screen);   // Dựng màn trong task LVGL, stack của task này nhỏ
     }
     if (events & EVENT_CONFIRMED) {
-        show_macro_toast("Đã gửi", s_sent_macro, false);
+        show_request_result(true);
     }
     if (events & EVENT_NOT_CONFIRMED) {
-        show_macro_toast("Chưa gửi được", s_sent_macro, true);
+        show_request_result(false);
     }
     if (events & EVENT_MACRO_FAILED) {
         show_macro_toast("PC không chạy được", s_failed_macro, true);
     }
     if (events & EVENT_SEND_MACRO) {
         send_pressed_macros();
+    }
+    if (events & EVENT_SEND_MEDIA) {
+        send_media_commands();
     }
     if (events & EVENT_PREVIEW_OFF) {
         mirror_stop();
@@ -408,6 +446,8 @@ void remote_init(void)
     static uint8_t settings_storage[SETTINGS_PAYLOAD_SIZE];
     static StaticQueue_t macro_queue;
     static uint8_t macro_storage[MACRO_QUEUE_LENGTH * sizeof(uint16_t)];
+    static StaticQueue_t media_queue;
+    static uint8_t media_storage[MEDIA_QUEUE_LENGTH];
     static const link_commands_t commands = {
         .on_get_state = on_get_state,
         .on_set_settings = on_set_settings,
@@ -423,6 +463,7 @@ void remote_init(void)
     s_events = xEventGroupCreateStatic(&events);
     s_requested_settings = xQueueCreateStatic(1, SETTINGS_PAYLOAD_SIZE, settings_storage, &settings_queue);
     s_pressed_macros = xQueueCreateStatic(MACRO_QUEUE_LENGTH, sizeof(uint16_t), macro_storage, &macro_queue);
+    s_media_commands = xQueueCreateStatic(MEDIA_QUEUE_LENGTH, sizeof(uint8_t), media_storage, &media_queue);
     link_set_commands(&commands);
 }
 
@@ -446,4 +487,14 @@ void remote_press_macro(uint16_t key_id)
         return;
     }
     xEventGroupSetBits(s_events, EVENT_SEND_MACRO);
+}
+
+void remote_control_media(media_command_t command)
+{
+    const uint8_t code = command;
+    if (xQueueSend(s_media_commands, &code, 0) != pdTRUE) {
+        ESP_LOGW(TAG, "Dropped media command %u, too many waiting", code);
+        return;
+    }
+    xEventGroupSetBits(s_events, EVENT_SEND_MEDIA);
 }

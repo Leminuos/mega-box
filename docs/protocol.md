@@ -902,9 +902,9 @@ Bài đang phát. Gửi sau khi kết nối, khi có trường đổi, khi tua v
 | 3 | `position_s` | `u32` | Vị trí đang phát, giây. Khi đang phát box tự đếm tiếp |
 | 7 | `duration_s` | `u32` | Độ dài bài, giây. 0: không biết |
 | 11 | `cover_id` | `u32` | Mã ảnh bìa, xem [mục 8](#8-truyền-dữ-liệu-lớn). 0: không có |
-| 15 | `title` | `str` | Tên bài |
-| - | `artist` | `str` | Nghệ sĩ |
-| - | `album` | `str` | Album |
+| 15 | `title` | `str` | Tên bài, tối đa 96 byte. Rỗng: không biết |
+| - | `artist` | `str` | Nghệ sĩ, tối đa 96 byte. Rỗng: không biết |
+| - | `album` | `str` | Album, tối đa 96 byte. Rỗng: không biết |
 
 | Bit của `switches` | Tên | Ý nghĩa khi bằng 1 |
 |---|---|---|

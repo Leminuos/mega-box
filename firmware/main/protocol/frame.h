@@ -33,8 +33,10 @@ typedef enum {
     MSG_PC_INFO = 0x42,        /**< Phần ít thay đổi của số liệu PC */
     MSG_PC_STATS = 0x43,       /**< Số liệu PC tại một thời điểm */
     MSG_PC_DISKS = 0x44,       /**< Các ổ đĩa của PC */
+    MSG_MEDIA = 0x45,          /**< Bài đang phát trên PC */
     MSG_MACRO_RESULT = 0x4A,   /**< Kết quả chạy một phím macro */
     MSG_MACRO_PRESS = 0x70,    /**< Người dùng chạm một phím macro */
+    MSG_MEDIA_COMMAND = 0x71,  /**< Người dùng điều khiển nhạc */
     MSG_TRANSFER_BEGIN = 0x90,    /**< App bắt đầu gửi một khối dữ liệu lớn */
     MSG_TRANSFER_DATA = 0x91,     /**< Một phần của khối */
     MSG_TRANSFER_STATUS = 0x92,   /**< Box báo tiến độ nhận */

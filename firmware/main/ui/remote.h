@@ -2,6 +2,8 @@
 
 #include <stdint.h>
 
+#include "core/media.h"
+
 /**
  * @brief Đăng ký nhận lệnh từ app: hỏi trạng thái, đổi cài đặt, đổi màn, khởi động lại, xem
  *        trước màn hình.
@@ -28,3 +30,10 @@ void remote_info_changed(void);
  * @param[in] key_id  Mã phím
  */
 void remote_press_macro(uint16_t key_id);
+
+/**
+ * @brief Gửi lệnh điều khiển nhạc cho app. Gửi được thì không báo gì, bài đang phát sẽ tự cập nhật.
+ *
+ * @param[in] command  Lệnh cần gửi
+ */
+void remote_control_media(media_command_t command);

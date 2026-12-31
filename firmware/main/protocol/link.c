@@ -10,6 +10,7 @@
 
 #include "core/clock.h"
 #include "core/macro_keys.h"
+#include "core/media.h"
 #include "core/pc_stats.h"
 #include "core/usb_cdc.h"
 #include "protocol/bytes.h"
@@ -31,6 +32,11 @@
 #define MACRO_KEY_FIXED     7            /**< Số byte đứng trước tên của mỗi phím */
 #define MACRO_KEY_MAX_SIZE  (MACRO_KEY_FIXED + 1 + MACRO_NAME_MAX_LEN)
 #define MACRO_PAGE_MAX_SIZE (MACRO_PAGE_KEYS + MACRO_SLOT_COUNT * MACRO_KEY_MAX_SIZE)
+#define MEDIA_TEXTS         15           /**< Vị trí chuỗi đầu tiên trong MEDIA */
+#define MEDIA_MIN_SIZE      (MEDIA_TEXTS + 3)   /**< Khi cả ba chuỗi trong MEDIA đều rỗng */
+#define MEDIA_MAX_SIZE      (MEDIA_MIN_SIZE + 3 * MEDIA_TEXT_MAX_LEN)
+#define MEDIA_CAN_PREVIOUS  BIT(1)
+#define MEDIA_CAN_NEXT      BIT(2)
 #define PC_DISK_SIZES       8            /**< Số byte của hai dung lượng đứng trước tên ổ đĩa */
 #define PC_DISKS_MAX_SIZE   (1 + PC_DISKS_MAX * (PC_DISK_SIZES + 1 + PC_DISK_NAME_LEN))
 
@@ -103,6 +109,7 @@ static void set_connected(bool is_connected)
     s_is_connected = is_connected;
     if (!is_connected) {
         pc_stats_clear();
+        media_clear();
         transfer_reset();
         s_macro_layout.page_count = 0;
         finish_request(get_request().seq, false);
@@ -294,6 +301,27 @@ static void handle_pc_disks(const frame_t *frame)
     pc_stats_set_disks(disks, count);
 }
 
+static void handle_media(const frame_t *frame)
+{
+    const uint8_t switches = frame->payload[1];
+    media_t media = {
+        .state = frame->payload[0],
+        .can_previous = switches & MEDIA_CAN_PREVIOUS,
+        .can_next = switches & MEDIA_CAN_NEXT,
+    };
+    size_t offset = MEDIA_TEXTS;
+
+    const bool is_valid = media.state < MEDIA_STATE_COUNT &&
+                          read_name(frame, &offset, MEDIA_TEXT_MAX_LEN, media.title) &&
+                          read_name(frame, &offset, MEDIA_TEXT_MAX_LEN, media.artist) &&
+                          read_name(frame, &offset, MEDIA_TEXT_MAX_LEN, media.album);
+    if (!is_valid) {
+        ESP_LOGW(TAG, "Dropped invalid MEDIA");
+        return;
+    }
+    media_set(&media);
+}
+
 static void handle_get_state(const frame_t *frame)
 {
     s_commands->on_get_state();
@@ -413,6 +441,7 @@ static const message_t s_messages[] = {
     {MSG_PC_INFO, PC_INFO_MIN_SIZE, PC_INFO_MAX_SIZE, handle_pc_info},
     {MSG_PC_STATS, PC_STATS_SIZE, PC_STATS_SIZE, handle_pc_stats},
     {MSG_PC_DISKS, 1, PC_DISKS_MAX_SIZE, handle_pc_disks},
+    {MSG_MEDIA, MEDIA_MIN_SIZE, MEDIA_MAX_SIZE, handle_media},
     {MSG_MACRO_RESULT, MACRO_RESULT_SIZE, MACRO_RESULT_SIZE, handle_macro_result},
     {MSG_TRANSFER_BEGIN, TRANSFER_BEGIN_SIZE, TRANSFER_BEGIN_SIZE, transfer_handle_begin},
     {MSG_TRANSFER_DATA, TRANSFER_DATA_MIN_SIZE, FRAME_MAX_PAYLOAD, transfer_handle_data},
