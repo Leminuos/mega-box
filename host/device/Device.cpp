@@ -29,6 +29,7 @@ constexpr int UnknownBattery = 255;
 constexpr int InfoFixedSize = 6;
 constexpr int SettingsSize = 7;
 constexpr int MaxPercent = 100;
+constexpr int MediaCommandSize = 5;
 constexpr int ObjectRequestSize = 5;
 constexpr int TransferStatusSize = 10;
 
@@ -411,6 +412,7 @@ bool Device::handleMessage(const Frame &frame)
     case MessageType::Screen:         return handleScreen(frame.payload);
     case MessageType::ScreenImage:    return handleScreenImage(frame.payload);
     case MessageType::MacroPress:     return handleMacroPress(frame);
+    case MessageType::MediaCommand:   return handleMediaCommand(frame);
     case MessageType::ObjectRequest:  return handleObjectRequest(frame.payload);
     case MessageType::TransferStatus: return handleTransferStatus(frame.payload);
     default:                          return false;
@@ -498,6 +500,15 @@ bool Device::handleMacroPress(const Frame &press)
 
     confirm(press);
     emit macroPressed(qFromLittleEndian<quint16>(press.payload.constData()));
+    return true;
+}
+
+bool Device::handleMediaCommand(const Frame &command)
+{
+    if (command.payload.size() != MediaCommandSize) return false;
+
+    confirm(command);
+    emit mediaCommandReceived(quint8(command.payload.at(0)));
     return true;
 }
 

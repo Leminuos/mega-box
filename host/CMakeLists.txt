@@ -16,6 +16,8 @@ qt_add_executable(megabox-studio
     device/Device.cpp
     device/Device.h
     device/TransferStatus.h
+    platform/MediaMonitor.h
+    platform/MediaMonitorWindows.cpp
     platform/PingMonitor.cpp
     platform/PingMonitor.h
     platform/RunningApps.h
@@ -28,6 +30,8 @@ qt_add_executable(megabox-studio
     platform/SystemStatsWindows.cpp
     protocol/Frame.cpp
     protocol/Frame.h
+    protocol/ProtocolString.cpp
+    protocol/ProtocolString.h
     protocol/ScreenImage.cpp
     protocol/ScreenImage.h
     services/LogService.cpp
@@ -41,6 +45,8 @@ qt_add_executable(megabox-studio
     services/MacroProfiles.h
     services/MacroService.cpp
     services/MacroService.h
+    services/MediaService.cpp
+    services/MediaService.h
     services/PcStatsService.cpp
     services/PcStatsService.h
     services/PcStatsSettings.cpp
@@ -213,6 +219,7 @@ target_link_libraries(megabox-studio PRIVATE
     dwmapi
     iphlpapi
     pdh
+    runtimeobject
     wtsapi32
 )
 

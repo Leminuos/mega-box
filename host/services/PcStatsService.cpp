@@ -6,6 +6,8 @@
 #include <chrono>
 #include <limits>
 
+#include "../protocol/ProtocolString.h"
+
 Q_LOGGING_CATEGORY(lcStats, "stats")
 
 using namespace std::chrono_literals;
@@ -28,13 +30,6 @@ constexpr quint8 UnknownU8 = std::numeric_limits<quint8>::max();
 constexpr quint16 UnknownU16 = std::numeric_limits<quint16>::max();
 constexpr quint32 UnknownU32 = std::numeric_limits<quint32>::max();
 constexpr qint16 UnknownI16 = std::numeric_limits<qint16>::min();
-
-QByteArray toProtocolString(QString text)
-{
-    while (text.toUtf8().size() > MaxNameBytes) text.chop(1);
-    QByteArray bytes = text.toUtf8();
-    return bytes.prepend(char(bytes.size()));
-}
 
 quint32 toProtocolSpeed(quint64 bytesPerSecond)
 {
@@ -202,10 +197,10 @@ QByteArray PcStatsService::createInfo(quint32 uptime) const
     stream << enabledMetrics() << quint8(m_settings.intervalSeconds);
     stream << uptime << cpuCores;
     stream << ramTotalMb << vramTotalMb << network.linkMbps;
-    payload += toProtocolString({});         // Tên PC: box chưa hiện
-    payload += toProtocolString(cpu.name);
-    payload += toProtocolString(gpu.name);
-    payload += toProtocolString(network.name);
+    payload += toProtocolString({}, MaxNameBytes);         // Tên PC: box chưa hiện
+    payload += toProtocolString(cpu.name, MaxNameBytes);
+    payload += toProtocolString(gpu.name, MaxNameBytes);
+    payload += toProtocolString(network.name, MaxNameBytes);
     return payload;
 }
 
@@ -232,7 +227,7 @@ void PcStatsService::sendDisks()
         QDataStream stream(&payload, QIODevice::Append);
         stream.setByteOrder(QDataStream::LittleEndian);
         stream << quint32(disk.usedBytes / BytesPerMb) << quint32(disk.totalBytes / BytesPerMb);
-        payload += toProtocolString(disk.name);
+        payload += toProtocolString(disk.name, MaxNameBytes);
     }
     m_sinceDisksSent.start();
     m_device->send(MessageType::PcDisks, payload);

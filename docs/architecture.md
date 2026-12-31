@@ -220,5 +220,7 @@ Các bước cụ thể nằm trong [custom.md](custom.md).
 | Icon nhận từ app nằm ở phân vùng `icons` 128 KB, tách khỏi cài đặt | Phân vùng cài đặt chỉ có 24 KB, không đủ khi có nhiều trang nút | Đặt lại box phải xóa cả hai phân vùng |
 | Hồ sơ macro nằm trên PC, box chỉ lưu hồ sơ Mặc định | Hồ sơ đổi theo app đang mở, lưu mỗi lần đổi sẽ ghi flash liên tục | Chưa có app thì box chỉ có bộ nút Mặc định |
 | Khi đã kết nối, app xem cửa sổ đang mở 4 lần mỗi giây, thấy cùng một app hai lần liền mới đổi hồ sơ | Đơn giản, box không nhảy khi lướt qua nhiều cửa sổ | Đổi hồ sơ chậm tối đa khoảng 0,5 giây |
+| App hỏi Windows bài đang phát 4 lần mỗi giây, trên luồng riêng | Đơn giản hơn nhận sự kiện của Windows. Trình phát bị treo không làm đứng app | Box cập nhật chậm tối đa khoảng 0,25 giây |
+| App tự khai báo các interface điều khiển nhạc của Windows | MinGW không có header này, C++/WinRT trong Windows SDK thì không dịch được bằng MinGW | Dùng thêm hàm mới thì phải tự khai báo |
 | Hai phân vùng app 4 MB (`firmware/partitions.csv`) | Đủ chỗ cho firmware lớn dần và để sẵn chỗ cập nhật từ app | Đổi vị trí phân vùng sau này phải nạp lại qua cáp |
 | App ping 1.1.1.1 mỗi giây để đo độ trễ và mất gói | Đo đúng đường ra internet, không phụ thuộc router | Gửi gói ra ngoài đều đặn, nên chỉ ping khi box đang kết nối và không tạm dừng gửi |

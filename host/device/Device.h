@@ -214,6 +214,13 @@ signals:
     void macroPressed(quint16 keyId);
 
     /**
+     * Báo người dùng vừa điều khiển nhạc trên box.
+     *
+     * @param command  Mã lệnh, xem MEDIA_COMMAND trong docs/protocol.md
+     */
+    void mediaCommandReceived(quint8 command);
+
+    /**
      * Báo box cần một khối dữ liệu mà mình chưa có.
      *
      * @param kind      Loại khối, xem docs/protocol.md
@@ -250,6 +257,7 @@ private:
     bool handleScreen(const QByteArray &payload);
     bool handleScreenImage(const QByteArray &payload);
     bool handleMacroPress(const Frame &press);
+    bool handleMediaCommand(const Frame &command);
     bool handleObjectRequest(const QByteArray &payload);
     bool handleTransferStatus(const QByteArray &payload);
     void handlePortError(QSerialPort::SerialPortError error);
