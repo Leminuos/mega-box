@@ -220,6 +220,7 @@ target_link_libraries(megabox-studio PRIVATE
     iphlpapi
     pdh
     runtimeobject
+    shcore
     wtsapi32
 )
 

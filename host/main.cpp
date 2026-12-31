@@ -26,7 +26,7 @@ int main(int argc, char *argv[])
     TimeService timeService(&device);
     TransferService transferService(&device);
     MacroService macroService(&device, &transferService);
-    MediaService mediaService(&device);
+    MediaService mediaService(&device, &transferService);
     PcStatsService pcStatsService(&device);
     MainWindow window(&device, &pcStatsService, &macroService);
     QObject::connect(&logService, &LogService::lineLogged, &window, &MainWindow::appendLog);

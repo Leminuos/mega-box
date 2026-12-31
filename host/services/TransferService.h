@@ -20,6 +20,7 @@ public:
      */
     enum class Kind : quint8 {
         MacroIcon = 1,   /* Icon macro */
+        Cover = 2,       /* Ảnh bìa của bài đang phát */
     };
 
     /**

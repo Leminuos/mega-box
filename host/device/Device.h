@@ -217,8 +217,9 @@ signals:
      * Báo người dùng vừa điều khiển nhạc trên box.
      *
      * @param command  Mã lệnh, xem MEDIA_COMMAND trong docs/protocol.md
+     * @param value    Giá trị đi kèm lệnh
      */
-    void mediaCommandReceived(quint8 command);
+    void mediaCommandReceived(quint8 command, quint32 value);
 
     /**
      * Báo box cần một khối dữ liệu mà mình chưa có.

@@ -508,7 +508,8 @@ bool Device::handleMediaCommand(const Frame &command)
     if (command.payload.size() != MediaCommandSize) return false;
 
     confirm(command);
-    emit mediaCommandReceived(quint8(command.payload.at(0)));
+    const quint32 value = qFromLittleEndian<quint32>(command.payload.constData() + 1);
+    emit mediaCommandReceived(quint8(command.payload.at(0)), value);
     return true;
 }
 
