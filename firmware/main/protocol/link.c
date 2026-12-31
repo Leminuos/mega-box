@@ -23,6 +23,7 @@
 #define PC_INFO_MAX_SIZE    (PC_INFO_MIN_SIZE + 4 * PC_NAME_MAX_LEN)
 #define PC_INFO_NAMES       19           /**< Vị trí chuỗi đầu tiên trong PC_INFO */
 #define PC_STATS_SIZE       29
+#define MACRO_RESULT_SIZE   3
 #define PC_DISK_SIZES       8            /**< Số byte của hai dung lượng đứng trước tên ổ đĩa */
 #define PC_DISKS_MAX_SIZE   (1 + PC_DISKS_MAX * (PC_DISK_SIZES + 1 + PC_DISK_NAME_LEN))
 
@@ -310,6 +311,17 @@ static void handle_set_preview(const frame_t *frame)
     s_commands->on_set_preview(frame->payload[0] != 0);
 }
 
+static void handle_macro_result(const frame_t *frame)
+{
+    const uint16_t key_id = read_u16(&frame->payload[0]);
+    const uint8_t result = frame->payload[2];
+
+    if (result != 0) {
+        ESP_LOGW(TAG, "App could not run macro key %u, result %u", key_id, result);
+    }
+    s_commands->on_macro_result(key_id, result == 0);
+}
+
 static const message_t s_messages[] = {
     {MSG_PING, 0, 0, handle_ping},
     {MSG_ACK, 0, 0, handle_ack},
@@ -323,6 +335,7 @@ static const message_t s_messages[] = {
     {MSG_PC_INFO, PC_INFO_MIN_SIZE, PC_INFO_MAX_SIZE, handle_pc_info},
     {MSG_PC_STATS, PC_STATS_SIZE, PC_STATS_SIZE, handle_pc_stats},
     {MSG_PC_DISKS, 1, PC_DISKS_MAX_SIZE, handle_pc_disks},
+    {MSG_MACRO_RESULT, MACRO_RESULT_SIZE, MACRO_RESULT_SIZE, handle_macro_result},
 };
 
 static const message_t *find_message(uint8_t type)

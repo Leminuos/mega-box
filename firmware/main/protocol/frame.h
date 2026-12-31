@@ -32,6 +32,7 @@ typedef enum {
     MSG_PC_INFO = 0x42,        /**< Phần ít thay đổi của số liệu PC */
     MSG_PC_STATS = 0x43,       /**< Số liệu PC tại một thời điểm */
     MSG_PC_DISKS = 0x44,       /**< Các ổ đĩa của PC */
+    MSG_MACRO_RESULT = 0x4A,   /**< Kết quả chạy một phím macro */
     MSG_MACRO_PRESS = 0x70,    /**< Người dùng chạm một phím macro */
 } msg_type_t;
 

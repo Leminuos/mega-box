@@ -1,12 +1,14 @@
 #pragma once
 
+#include <stdint.h>
+
 #include "lvgl.h"
 
 /**
  * @file
  * @brief Hàm tạo của từng màn, mỗi màn nằm trong một file screen_*.c.
  *
- * Chỉ ui/screens.c gọi các hàm này, nơi khác mở màn bằng screens_show().
+ * Chỉ ui/screens.c gọi các hàm tạo màn, nơi khác mở màn bằng screens_show().
  */
 
 /**
@@ -45,6 +47,15 @@ lv_obj_t *screen_monitor_create(void);
  * @return Màn vừa tạo, chưa được mở
  */
 lv_obj_t *screen_macro_create(void);
+
+/**
+ * @brief Lấy tên phím macro. Gọi được từ mọi task.
+ *
+ * @param[in] key_id  Mã phím
+ *
+ * @return Tên phím, hoặc "Phím macro" nếu không có phím này
+ */
+const char *screen_macro_get_key_name(uint16_t key_id);
 
 /**
  * @brief Tạo màn Media.

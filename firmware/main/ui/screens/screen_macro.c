@@ -1,7 +1,6 @@
 #include "ui/screens/screen_list.h"
 
 #include <stddef.h>
-#include <stdint.h>
 
 #include "esp_log.h"
 
@@ -37,7 +36,7 @@ typedef struct {
 
 // Dữ liệu giả tới khi app gửi bộ phím sang
 static const macro_key_t s_keys[] = {
-    {1, "Tắt mic", &icon_macro_mic_off},
+    {1, "Chữ ký", &icon_macro_text},
     {2, "Chụp hình", &icon_macro_screenshot},
     {3, "Khóa PC", &icon_macro_lock},
     {4, "Terminal", &icon_macro_terminal},
@@ -46,6 +45,14 @@ static const macro_key_t s_keys[] = {
 };
 
 #define KEY_COUNT    (sizeof(s_keys) / sizeof(s_keys[0]))
+
+const char *screen_macro_get_key_name(uint16_t key_id)
+{
+    for (size_t i = 0; i < KEY_COUNT; i++) {
+        if (s_keys[i].id == key_id) return s_keys[i].name;
+    }
+    return "Phím macro";
+}
 
 static void on_key_clicked(lv_event_t *e)
 {

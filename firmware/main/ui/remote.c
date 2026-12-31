@@ -1,5 +1,6 @@
 #include "ui/remote.h"
 
+#include <stdio.h>
 #include <string.h>
 
 #include "esp_app_desc.h"
@@ -24,6 +25,7 @@
 #include "ui/mirror.h"
 #include "ui/quick_panel.h"
 #include "ui/screens.h"
+#include "ui/screens/screen_list.h"
 #include "ui/toast.h"
 
 #define EVENT_SEND_INFO      BIT0
@@ -38,12 +40,14 @@
 #define EVENT_SEND_MACRO     BIT9
 #define EVENT_CONFIRMED      BIT10
 #define EVENT_NOT_CONFIRMED  BIT11
-#define EVENT_ALL            (BIT12 - 1)
+#define EVENT_MACRO_FAILED   BIT12
+#define EVENT_ALL            (BIT13 - 1)
 
 #define TASK_STACK           4096
 #define TASK_PRIORITY        2     /**< Thấp hơn task LVGL để không làm chậm thao tác chạm */
 #define MIRROR_PERIOD_MS     100   /**< Khoảng nghỉ giữa hai lần gửi hình */
 
+#define TOAST_TEXT_SIZE      64
 #define MACRO_QUEUE_LENGTH   8     /**< Số lần chạm phím macro chờ gửi nhiều nhất */
 
 #define BATTERY_UNKNOWN      255
@@ -84,6 +88,8 @@ static EventGroupHandle_t s_events;
 static volatile uint8_t s_requested_code;
 static QueueHandle_t s_requested_settings;   // Chỉ giữ SET_SETTINGS mới nhất
 static QueueHandle_t s_pressed_macros;       // Mã các phím chưa gửi cho app
+static uint16_t s_sent_macro;                // Phím gửi gần nhất, chỉ task remote dùng
+static volatile uint16_t s_failed_macro;     // Phím mà app báo không chạy được
 
 static uint8_t get_screen_code(screen_id_t screen)
 {
@@ -197,14 +203,14 @@ static void show_requested_screen(void *arg)
     xEventGroupSetBits(s_events, EVENT_SEND_SCREEN);
 }
 
-static void show_confirmed(void *arg)
+static void show_macro_toast(const char *status, uint16_t key_id, bool is_error)
 {
-    toast_show("Đã gửi", false);
-}
+    char text[TOAST_TEXT_SIZE];
+    snprintf(text, sizeof(text), "%s: %s", status, screen_macro_get_key_name(key_id));
 
-static void show_not_confirmed(void *arg)
-{
-    toast_show("Chưa gửi được", true);
+    lvgl_port_lock(0);
+    toast_show(text, is_error);
+    lvgl_port_unlock();
 }
 
 static void call_in_lvgl_task(lv_async_cb_t callback)
@@ -220,8 +226,9 @@ static void send_pressed_macros(void)
     while (xQueueReceive(s_pressed_macros, &key_id, 0) == pdTRUE) {
         uint8_t payload[sizeof(key_id)];
         write_u16(payload, key_id);
+        s_sent_macro = key_id;
         if (!link_send_request(MSG_MACRO_PRESS, payload, sizeof(payload))) {
-            call_in_lvgl_task(show_not_confirmed);
+            show_macro_toast("Chưa gửi được", key_id, true);
         }
     }
 }
@@ -257,10 +264,13 @@ static void handle_events(EventBits_t events)
         call_in_lvgl_task(show_requested_screen);   // Dựng màn trong task LVGL, stack của task này nhỏ
     }
     if (events & EVENT_CONFIRMED) {
-        call_in_lvgl_task(show_confirmed);
+        show_macro_toast("Đã gửi", s_sent_macro, false);
     }
     if (events & EVENT_NOT_CONFIRMED) {
-        call_in_lvgl_task(show_not_confirmed);
+        show_macro_toast("Chưa gửi được", s_sent_macro, true);
+    }
+    if (events & EVENT_MACRO_FAILED) {
+        show_macro_toast("PC không chạy được", s_failed_macro, true);
     }
     if (events & EVENT_SEND_MACRO) {
         send_pressed_macros();
@@ -320,6 +330,14 @@ static void on_set_preview(bool is_on)
     xEventGroupSetBits(s_events, is_on ? EVENT_PREVIEW_ON : EVENT_PREVIEW_OFF);
 }
 
+static void on_macro_result(uint16_t key_id, bool is_done)
+{
+    if (!is_done) {
+        s_failed_macro = key_id;
+        xEventGroupSetBits(s_events, EVENT_MACRO_FAILED);
+    }
+}
+
 static void on_request_done(bool is_confirmed)
 {
     xEventGroupSetBits(s_events, is_confirmed ? EVENT_CONFIRMED : EVENT_NOT_CONFIRMED);
@@ -349,6 +367,7 @@ void remote_init(void)
         .on_reboot = on_reboot,
         .on_factory_reset = on_factory_reset,
         .on_set_preview = on_set_preview,
+        .on_macro_result = on_macro_result,
         .on_request_done = on_request_done,
     };
 
