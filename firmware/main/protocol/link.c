@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "esp_bit_defs.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
@@ -64,6 +65,10 @@ static SemaphoreHandle_t s_tx_mutex;   // Để frame của các task không xen
 static uint16_t s_next_seq;
 static request_t s_request;
 
+static macro_layout_t s_macro_layout;   // Bộ phím đang nhận, page_count bằng 0 là chưa nhận trang nào
+static uint16_t s_macro_layout_id;
+static uint8_t s_macro_pages;           // Các trang đã nhận, mỗi trang một bit
+
 static uint8_t s_rx_buf[ENCODED_MAX_SIZE];
 static size_t s_rx_len;
 static bool s_rx_overflow;
@@ -99,6 +104,7 @@ static void set_connected(bool is_connected)
     if (!is_connected) {
         pc_stats_clear();
         transfer_reset();
+        s_macro_layout.page_count = 0;
         finish_request(get_request().seq, false);
     }
     ESP_LOGI(TAG, "PC %s", is_connected ? "connected" : "disconnected");
@@ -334,27 +340,51 @@ static bool read_macro_key(const frame_t *frame, size_t *offset, macro_key_t *ke
     return read_name(frame, offset, MACRO_NAME_MAX_LEN, key->name);
 }
 
+static bool read_macro_page(const frame_t *frame, macro_key_t *keys)
+{
+    const uint8_t key_count = frame->payload[5];
+    size_t offset = MACRO_PAGE_KEYS;
+
+    memset(keys, 0, MACRO_SLOT_COUNT * sizeof(*keys));
+    for (size_t i = 0; i < key_count; i++) {
+        if (!read_macro_key(frame, &offset, keys)) return false;
+    }
+    return true;
+}
+
+static void begin_macro_layout(uint16_t layout_id, uint8_t page_count)
+{
+    memset(&s_macro_layout, 0, sizeof(s_macro_layout));
+    s_macro_layout.page_count = page_count;
+    s_macro_layout_id = layout_id;
+    s_macro_pages = 0;
+}
+
 static void handle_set_macro_page(const frame_t *frame)
 {
+    const uint16_t layout_id = read_u16(&frame->payload[0]);
     const uint8_t page = frame->payload[2];
     const uint8_t page_count = frame->payload[3];
     const bool needs_save = frame->payload[4] != 0;
-    const uint8_t key_count = frame->payload[5];
 
-    if (page != 0 || page_count != 1) {
-        ESP_LOGW(TAG, "Dropped macro page %u of %u, only one page is supported", page, page_count);
+    if (page_count > MACRO_PAGE_MAX || page >= page_count) {
+        ESP_LOGW(TAG, "Dropped macro page %u of %u", page, page_count);
+        return;
+    }
+    if (layout_id != s_macro_layout_id || page_count != s_macro_layout.page_count) {
+        begin_macro_layout(layout_id, page_count);
+    }
+    if (!read_macro_page(frame, &s_macro_layout.keys[page * MACRO_SLOT_COUNT])) {
+        ESP_LOGW(TAG, "Dropped macro page with invalid key");
+        s_macro_pages &= ~BIT(page);
         return;
     }
 
-    macro_key_t keys[MACRO_SLOT_COUNT] = {0};
-    size_t offset = MACRO_PAGE_KEYS;
-    for (size_t i = 0; i < key_count; i++) {
-        if (!read_macro_key(frame, &offset, keys)) {
-            ESP_LOGW(TAG, "Dropped macro page with invalid key");
-            return;
-        }
-    }
-    macro_keys_set(keys);
+    s_macro_pages |= BIT(page);
+    if (s_macro_pages != BIT(page_count) - 1) return;
+
+    macro_keys_set(&s_macro_layout, needs_save);
+    s_macro_layout.page_count = 0;   // Trang nhận sau đó thuộc bộ phím mới
     s_commands->on_macro_keys_changed(needs_save);
 }
 

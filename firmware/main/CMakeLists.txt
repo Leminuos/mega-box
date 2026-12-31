@@ -27,6 +27,7 @@ set(SOURCES
     "ui/monitor_network.c"
     "ui/monitor_overview.c"
     "ui/monitor_parts.c"
+    "ui/page_dots.c"
     "ui/quick_panel.c"
     "ui/remote.c"
     "ui/screens.c"

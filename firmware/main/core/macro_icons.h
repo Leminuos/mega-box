@@ -1,7 +1,6 @@
 #pragma once
 
 #include <stdbool.h>
-#include <stddef.h>
 #include <stdint.h>
 
 #include "esp_err.h"
@@ -41,7 +40,9 @@ bool macro_icons_has(uint32_t id);
 bool macro_icons_read(uint32_t id, uint8_t *out_pixels);
 
 /**
- * @brief Lưu một biểu tượng. Hàm blocking trong lúc ghi flash.
+ * @brief Lưu một biểu tượng. Hết chỗ thì xóa bớt biểu tượng không còn phím nào dùng.
+ *
+ * Hàm blocking trong lúc ghi flash.
  *
  * @param[in] id      Mã biểu tượng
  * @param[in] pixels  MACRO_ICON_BYTES byte
@@ -51,18 +52,6 @@ bool macro_icons_read(uint32_t id, uint8_t *out_pixels);
  *      - Mã lỗi khác: từ NVS
  */
 esp_err_t macro_icons_save(uint32_t id, const uint8_t *pixels);
-
-/**
- * @brief Xóa các biểu tượng không còn dùng. Hàm blocking trong lúc ghi flash.
- *
- * @param[in] used_ids  Mã các biểu tượng cần giữ
- * @param[in] count     Số mã trong used_ids
- *
- * @return
- *      - ESP_OK: đã xóa xong
- *      - Mã lỗi khác: từ NVS
- */
-esp_err_t macro_icons_remove_unused(const uint32_t *used_ids, size_t count);
 
 /**
  * @brief Xóa mọi biểu tượng. Phải khởi động lại box sau khi gọi.

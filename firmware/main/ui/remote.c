@@ -211,14 +211,14 @@ static void show_requested_screen(void *arg)
 
 static void find_macro_name(uint16_t key_id, char *out_name)
 {
-    macro_key_t keys[MACRO_SLOT_COUNT];
-    macro_keys_get(keys);
-
     strcpy(out_name, "Phím macro");
-    for (size_t i = 0; i < MACRO_SLOT_COUNT; i++) {
-        const bool has_name = keys[i].is_used && keys[i].name[0] != '\0';
-        if (keys[i].id == key_id && has_name) {
-            strcpy(out_name, keys[i].name);
+    for (size_t i = 0; i < MACRO_KEY_MAX; i++) {
+        macro_key_t key;
+        macro_keys_get(i, &key);
+        const bool has_name = key.is_used && key.name[0] != '\0';
+        if (has_name && key.id == key_id) {
+            strcpy(out_name, key.name);
+            return;
         }
     }
 }
@@ -255,28 +255,16 @@ static void send_pressed_macros(void)
     }
 }
 
-static void remove_unused_icons(void)
-{
-    macro_key_t keys[MACRO_SLOT_COUNT];
-    uint32_t icon_ids[MACRO_SLOT_COUNT];
-    macro_keys_get(keys);
-    for (size_t i = 0; i < MACRO_SLOT_COUNT; i++) {
-        icon_ids[i] = keys[i].icon_id;
-    }
-    ESP_ERROR_CHECK_WITHOUT_ABORT(macro_icons_remove_unused(icon_ids, MACRO_SLOT_COUNT));
-}
-
 static void request_missing_icons(void)
 {
-    macro_key_t keys[MACRO_SLOT_COUNT];
-    macro_keys_get(keys);
-    for (size_t i = 0; i < MACRO_SLOT_COUNT; i++) {
-        const uint32_t icon_id = keys[i].icon_id;
-        const bool is_sent_icon = keys[i].is_used && icon_id >= MACRO_ICON_FIRST_SENT;
-        if (!is_sent_icon || macro_icons_has(icon_id)) continue;
+    for (size_t i = 0; i < MACRO_KEY_MAX; i++) {
+        macro_key_t key;
+        macro_keys_get(i, &key);
+        const bool has_sent_icon = key.is_used && key.icon_id >= MACRO_ICON_FIRST_SENT;
+        if (!has_sent_icon || macro_icons_has(key.icon_id)) continue;
 
         uint8_t payload[OBJECT_REQUEST_SIZE] = {OBJECT_MACRO_ICON};
-        write_u32(&payload[1], icon_id);
+        write_u32(&payload[1], key.icon_id);
         link_send(MSG_OBJECT_REQUEST, payload, sizeof(payload));
     }
 }
@@ -305,7 +293,6 @@ static void handle_events(EventBits_t events)
     }
     if (events & EVENT_SAVE_MACROS) {
         ESP_ERROR_CHECK_WITHOUT_ABORT(macro_keys_save());
-        remove_unused_icons();
     }
     if (events & EVENT_CHECK_ICONS) {
         request_missing_icons();

@@ -21,7 +21,6 @@
 #define LIP_HEIGHT          20    /**< Chiều cao mép dưới của bảng, chứa vạch để kéo, pixel */
 #define SLIDE_MS            200   /**< Thời gian kéo ra hoặc cuộn lại */
 
-#define EDGE_HEIGHT         40    /**< Chiều cao vùng bắt đầu vuốt ở mép trên, pixel */
 #define SWIPE_MIN           15    /**< Kéo ít nhất chừng này mới tính là vuốt, pixel */
 #define SWIPE_CANCEL        20    /**< Kéo ngược lại chừng này thì hủy cú vuốt, pixel */
 
@@ -198,7 +197,7 @@ static void on_press(lv_event_t *e)
 
     // Trên thanh trượt thì kéo lên là tăng giá trị, không phải đóng bảng
     const bool can_drag = s_is_open ? !lv_obj_check_type(lv_event_get_param(e), &lv_slider_class)
-                                    : s_drag_start.y < EDGE_HEIGHT;
+                                    : s_drag_start.y < QUICK_PANEL_EDGE_HEIGHT;
     if (can_drag) {
         lv_timer_resume(s_drag_timer);
     }

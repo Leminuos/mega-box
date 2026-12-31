@@ -27,7 +27,6 @@
 #define HIDDEN_Y            (DOCK_HEIGHT + 12)   /**< Vị trí dock khi ẩn, dư 12 pixel để giấu cả bóng đổ */
 #define SLIDE_MS            200   /**< Thời gian trượt */
 
-#define EDGE_HEIGHT         40    /**< Chiều cao vùng bắt đầu vuốt ở mép dưới */
 #define SWIPE_MIN           15    /**< Vuốt lên ít nhất chừng này mới mở dock */
 
 #define AUTO_HIDE_MS        4000  /**< Không chạm trong thời gian này thì dock tự ẩn */
@@ -121,7 +120,7 @@ static void on_press(lv_event_t *e)
         return;   // Lúc này vuốt lên là để đóng bảng nhanh
     }
     lv_indev_get_point(s_touch, &s_swipe_start);
-    if (!s_is_open && s_swipe_start.y >= lv_display_get_vertical_resolution(NULL) - EDGE_HEIGHT) {
+    if (!s_is_open && s_swipe_start.y >= lv_display_get_vertical_resolution(NULL) - DOCK_EDGE_HEIGHT) {
         lv_timer_resume(s_swipe_timer);
     }
 }

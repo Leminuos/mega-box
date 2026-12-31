@@ -694,7 +694,10 @@ Ví dụ giữ 2 giây cho khởi động lại và tắt máy, `seq` 11:
 
 #### `SET_MACRO_PAGE` (0x28)
 
-Một trang nút macro. App gửi lần lượt đủ mọi trang của hồ sơ đang dùng sau khi kết nối, khi sửa nút và khi đổi hồ sơ.
+Một trang nút macro. App gửi lần lượt đủ mọi trang của một hồ sơ:
+
+- Sau khi kết nối và khi sửa nút: hồ sơ Mặc định, rồi tới hồ sơ đang dùng nếu là hồ sơ khác.
+- Khi đổi hồ sơ: chỉ hồ sơ mới.
 
 | Vị trí | Trường | Kiểu | Nội dung |
 |---|---|---|---|
@@ -720,10 +723,10 @@ Một trang nút macro. App gửi lần lượt đủ mọi trang của hồ sơ
 | 4 | Chạy lệnh | 8 | Ngủ |
 
 - Box không có icon ứng với `icon_id` thì chỉ hiện tên nút.
-- Box hiện chỉ nhận bộ nút có một trang, `page_count` khác 1 thì bỏ qua.
 - Box chỉ đổi lưới khi đã nhận đủ `page_count` trang có cùng `layout_id`. Trước đó vẫn hiện bộ cũ.
 - Box thiếu icon nào có `icon_id` từ 256 thì gửi [`OBJECT_REQUEST`](#object_request-0x94) cho icon đó. Trong lúc chờ, nút chỉ hiện tên.
-- Lưu bộ nút xong, box xóa các icon đã nhận mà không còn nút nào dùng.
+- Box giữ các icon đã nhận để lần sau không phải xin lại. Khi hết chỗ, box xóa bớt icon mà cả bộ nút đang hiện lẫn bộ nút đã lưu đều không dùng.
+- `key_id` không trùng nhau giữa các hồ sơ. Nút được chạm ngay trước khi đổi hồ sơ vẫn chạy đúng hành động.
 - App chỉ đặt `save` cho hồ sơ mặc định. Hồ sơ tự đổi theo app đang mở thì không lưu, để tránh ghi flash liên tục.
 - Hành động của nút (mở app, phím tắt, chữ, lệnh) chỉ nằm trong app, không gửi sang box.
 

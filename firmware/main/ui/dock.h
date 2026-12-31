@@ -4,6 +4,8 @@
 
 #include "ui/screens.h"
 
+#define DOCK_EDGE_HEIGHT   40   /**< Chiều cao vùng bắt đầu vuốt lên ở mép dưới, pixel */
+
 /**
  * @brief Tạo dock nổi ở trạng thái ẩn và vạch gợi ý ở mép dưới
  *

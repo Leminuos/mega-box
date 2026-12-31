@@ -2,6 +2,8 @@
 
 #include <stdbool.h>
 
+#define QUICK_PANEL_EDGE_HEIGHT   40   /**< Chiều cao vùng bắt đầu vuốt xuống ở mép trên, pixel */
+
 /**
  * @brief Tạo bảng nhanh, vuốt từ thanh trạng thái xuống để mở, vuốt lên để đóng.
  *
