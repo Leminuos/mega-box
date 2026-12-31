@@ -96,7 +96,7 @@ Khi một bước bị lỗi:
 | `TinyUSB` | 1 | 5 | Xử lý USB, gọi callback khi có dữ liệu hoặc khi cổng đóng mở |
 | `usb_rx` | Bất kỳ | 5 | Đọc dữ liệu từ PC, giải mã bản tin, chuyển tới `core` hoặc `ui` |
 | `taskLVGL` | Bất kỳ | 4 | Vẽ màn hình, đọc cảm ứng, chạy mọi callback và timer của giao diện |
-| `remote` | Bất kỳ | 2 | Báo thông tin box, cài đặt, màn đang mở và hình màn hình cho app |
+| `remote` | Bất kỳ | 2 | Báo thông tin box, cài đặt, màn đang mở, hình màn hình và phím macro vừa chạm cho app |
 | `main` | 0 | 1 | Khởi động |
 
 ## 4. App

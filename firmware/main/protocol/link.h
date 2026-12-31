@@ -14,7 +14,7 @@
 typedef void (*link_changed_cb_t)(void);
 
 /**
- * @brief Các lệnh của app dành cho giao diện. Chạy trong task gọi link_handle_rx(), phải trả về ngay.
+ * @brief Các việc của app dành cho giao diện. Chạy trong task gọi link_handle_*(), phải trả về ngay.
  */
 typedef struct {
     void (*on_get_state)(void);                      /**< App hỏi trạng thái box */
@@ -23,6 +23,7 @@ typedef struct {
     void (*on_reboot)(void);                         /**< App yêu cầu khởi động lại */
     void (*on_factory_reset)(void);                  /**< App yêu cầu xóa mọi cài đặt rồi khởi động lại */
     void (*on_set_preview)(bool is_on);              /**< App bật hoặc tắt xem trước màn hình */
+    void (*on_request_done)(bool is_confirmed);      /**< App đã nhận yêu cầu gần nhất, hoặc không trả lời */
 } link_commands_t;
 
 /**
@@ -49,6 +50,19 @@ void link_set_commands(const link_commands_t *commands);
  * @return true nếu đã gửi, false nếu chưa kết nối hoặc PC không đọc
  */
 bool link_send(msg_type_t type, const uint8_t *payload, size_t len);
+
+/**
+ * @brief Gửi một message và chờ app xác nhận, kết quả báo qua on_request_done.
+ *
+ * Chỉ theo dõi yêu cầu gần nhất: gửi yêu cầu mới thì không báo kết quả của yêu cầu trước nữa.
+ *
+ * @param[in] type     Loại message
+ * @param[in] payload  Dữ liệu của message, xem docs/protocol.md
+ * @param[in] len      Số byte trong payload, tối đa FRAME_MAX_PAYLOAD
+ *
+ * @return true nếu đã gửi, false nếu không gửi được, khi đó on_request_done không được gọi
+ */
+bool link_send_request(msg_type_t type, const uint8_t *payload, size_t len);
 
 /**
  * @brief Đăng ký callback khi trạng thái kết nối thay đổi.
@@ -80,6 +94,6 @@ void link_handle_port_changed(void);
 void link_handle_rx(const uint8_t *data, size_t len);
 
 /**
- * @brief Chuyển sang mất kết nối nếu đã lâu không nhận được frame hợp lệ. Gọi đều đặn.
+ * @brief Kiểm tra đã quá lâu không nhận được frame hợp lệ hoặc xác nhận của app chưa. Gọi đều đặn.
  */
 void link_check_timeout(void);

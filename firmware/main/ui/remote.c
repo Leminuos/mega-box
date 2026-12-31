@@ -24,6 +24,7 @@
 #include "ui/mirror.h"
 #include "ui/quick_panel.h"
 #include "ui/screens.h"
+#include "ui/toast.h"
 
 #define EVENT_SEND_INFO      BIT0
 #define EVENT_SEND_SCREEN    BIT1
@@ -34,11 +35,16 @@
 #define EVENT_SET_SETTINGS   BIT6
 #define EVENT_REBOOT         BIT7
 #define EVENT_FACTORY_RESET  BIT8
-#define EVENT_ALL            (BIT9 - 1)
+#define EVENT_SEND_MACRO     BIT9
+#define EVENT_CONFIRMED      BIT10
+#define EVENT_NOT_CONFIRMED  BIT11
+#define EVENT_ALL            (BIT12 - 1)
 
 #define TASK_STACK           4096
 #define TASK_PRIORITY        2     /**< Thấp hơn task LVGL để không làm chậm thao tác chạm */
 #define MIRROR_PERIOD_MS     100   /**< Khoảng nghỉ giữa hai lần gửi hình */
+
+#define MACRO_QUEUE_LENGTH   8     /**< Số lần chạm phím macro chờ gửi nhiều nhất */
 
 #define BATTERY_UNKNOWN      255
 #define INFO_FIXED_SIZE      6
@@ -77,6 +83,7 @@ static const screen_id_t s_screen_codes[] = {
 static EventGroupHandle_t s_events;
 static volatile uint8_t s_requested_code;
 static QueueHandle_t s_requested_settings;   // Chỉ giữ SET_SETTINGS mới nhất
+static QueueHandle_t s_pressed_macros;       // Mã các phím chưa gửi cho app
 
 static uint8_t get_screen_code(screen_id_t screen)
 {
@@ -190,6 +197,35 @@ static void show_requested_screen(void *arg)
     xEventGroupSetBits(s_events, EVENT_SEND_SCREEN);
 }
 
+static void show_confirmed(void *arg)
+{
+    toast_show("Đã gửi", false);
+}
+
+static void show_not_confirmed(void *arg)
+{
+    toast_show("Chưa gửi được", true);
+}
+
+static void call_in_lvgl_task(lv_async_cb_t callback)
+{
+    lvgl_port_lock(0);
+    lv_async_call(callback, NULL);
+    lvgl_port_unlock();
+}
+
+static void send_pressed_macros(void)
+{
+    uint16_t key_id;
+    while (xQueueReceive(s_pressed_macros, &key_id, 0) == pdTRUE) {
+        uint8_t payload[sizeof(key_id)];
+        write_u16(payload, key_id);
+        if (!link_send_request(MSG_MACRO_PRESS, payload, sizeof(payload))) {
+            call_in_lvgl_task(show_not_confirmed);
+        }
+    }
+}
+
 static void restart(bool erase_settings)
 {
     lvgl_port_lock(0);   // Giữ luôn tới khi khởi động lại để giao diện không vẽ hay lưu cài đặt nữa
@@ -209,9 +245,7 @@ static void handle_events(EventBits_t events)
         send_info();
     }
     if (events & EVENT_SET_SETTINGS) {
-        lvgl_port_lock(0);
-        lv_async_call(apply_requested_settings, NULL);
-        lvgl_port_unlock();
+        call_in_lvgl_task(apply_requested_settings);
     }
     if (events & EVENT_SEND_SETTINGS) {
         send_settings();
@@ -220,9 +254,16 @@ static void handle_events(EventBits_t events)
         send_screen();
     }
     if (events & EVENT_SHOW_SCREEN) {
-        lvgl_port_lock(0);
-        lv_async_call(show_requested_screen, NULL);   // Dựng màn trong task LVGL, stack của task này nhỏ
-        lvgl_port_unlock();
+        call_in_lvgl_task(show_requested_screen);   // Dựng màn trong task LVGL, stack của task này nhỏ
+    }
+    if (events & EVENT_CONFIRMED) {
+        call_in_lvgl_task(show_confirmed);
+    }
+    if (events & EVENT_NOT_CONFIRMED) {
+        call_in_lvgl_task(show_not_confirmed);
+    }
+    if (events & EVENT_SEND_MACRO) {
+        send_pressed_macros();
     }
     if (events & EVENT_PREVIEW_OFF) {
         mirror_stop();
@@ -279,6 +320,11 @@ static void on_set_preview(bool is_on)
     xEventGroupSetBits(s_events, is_on ? EVENT_PREVIEW_ON : EVENT_PREVIEW_OFF);
 }
 
+static void on_request_done(bool is_confirmed)
+{
+    xEventGroupSetBits(s_events, is_confirmed ? EVENT_CONFIRMED : EVENT_NOT_CONFIRMED);
+}
+
 static void on_settings_saved(void)
 {
     xEventGroupSetBits(s_events, EVENT_SEND_SETTINGS);
@@ -294,6 +340,8 @@ void remote_init(void)
     static StaticEventGroup_t events;
     static StaticQueue_t settings_queue;
     static uint8_t settings_storage[SETTINGS_PAYLOAD_SIZE];
+    static StaticQueue_t macro_queue;
+    static uint8_t macro_storage[MACRO_QUEUE_LENGTH * sizeof(uint16_t)];
     static const link_commands_t commands = {
         .on_get_state = on_get_state,
         .on_set_settings = on_set_settings,
@@ -301,10 +349,12 @@ void remote_init(void)
         .on_reboot = on_reboot,
         .on_factory_reset = on_factory_reset,
         .on_set_preview = on_set_preview,
+        .on_request_done = on_request_done,
     };
 
     s_events = xEventGroupCreateStatic(&events);
     s_requested_settings = xQueueCreateStatic(1, SETTINGS_PAYLOAD_SIZE, settings_storage, &settings_queue);
+    s_pressed_macros = xQueueCreateStatic(MACRO_QUEUE_LENGTH, sizeof(uint16_t), macro_storage, &macro_queue);
     link_set_commands(&commands);
 }
 
@@ -319,4 +369,13 @@ void remote_start(void)
 void remote_info_changed(void)
 {
     xEventGroupSetBits(s_events, EVENT_SEND_INFO);
+}
+
+void remote_press_macro(uint16_t key_id)
+{
+    if (xQueueSend(s_pressed_macros, &key_id, 0) != pdTRUE) {
+        ESP_LOGW(TAG, "Dropped macro key %u, too many waiting", key_id);
+        return;
+    }
+    xEventGroupSetBits(s_events, EVENT_SEND_MACRO);
 }

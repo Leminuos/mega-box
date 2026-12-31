@@ -15,6 +15,7 @@
 #include "protocol/frame.h"
 
 #define LINK_TIMEOUT_MS     3000   /**< Không có frame hợp lệ trong thời gian này là mất kết nối */
+#define ACK_TIMEOUT_MS      1000   /**< Không có MSG_ACK trong thời gian này là app chưa nhận được */
 #define ENCODED_MAX_SIZE    COBS_MAX_SIZE(FRAME_MAX_SIZE)
 #define OFFSET_MIN_MINUTES  (-12 * 60)   /**< Múi giờ UTC-12 */
 #define OFFSET_MAX_MINUTES  (14 * 60)    /**< Múi giờ UTC+14 */
@@ -35,6 +36,15 @@ typedef struct {
     void (*handle)(const frame_t *frame);   /**< Hàm xử lý */
 } message_t;
 
+/**
+ * @brief Yêu cầu gần nhất gửi cho app
+ */
+typedef struct {
+    bool is_pending;        /**< Đang chờ app xác nhận */
+    uint16_t seq;           /**< Số thứ tự của frame đã gửi */
+    TickType_t sent_tick;   /**< Lúc gửi */
+} request_t;
+
 static const char *TAG = "link";
 
 static link_changed_cb_t s_on_changed;
@@ -43,12 +53,36 @@ static volatile bool s_is_connected;
 static TickType_t s_last_frame_tick;
 static uint8_t s_other_version;   // Phiên bản khác đã ghi log, 0 là chưa có
 
-static SemaphoreHandle_t s_tx_mutex;   // Để frame của các task không xen vào nhau, bảo vệ cả s_next_seq
+static SemaphoreHandle_t s_tx_mutex;   // Để frame của các task không xen vào nhau, bảo vệ cả s_next_seq và s_request
 static uint16_t s_next_seq;
+static request_t s_request;
 
 static uint8_t s_rx_buf[ENCODED_MAX_SIZE];
 static size_t s_rx_len;
 static bool s_rx_overflow;
+
+static request_t get_request(void)
+{
+    xSemaphoreTake(s_tx_mutex, portMAX_DELAY);
+    const request_t request = s_request;
+    xSemaphoreGive(s_tx_mutex);
+    return request;
+}
+
+// Bỏ qua nếu seq không phải của yêu cầu gần nhất
+static void finish_request(uint16_t seq, bool is_confirmed)
+{
+    xSemaphoreTake(s_tx_mutex, portMAX_DELAY);
+    const bool is_waiting = s_request.is_pending && s_request.seq == seq;
+    if (is_waiting) {
+        s_request.is_pending = false;
+    }
+    xSemaphoreGive(s_tx_mutex);
+
+    if (is_waiting) {
+        s_commands->on_request_done(is_confirmed);
+    }
+}
 
 static void set_connected(bool is_connected)
 {
@@ -57,6 +91,7 @@ static void set_connected(bool is_connected)
     s_is_connected = is_connected;
     if (!is_connected) {
         pc_stats_clear();
+        finish_request(get_request().seq, false);
     }
     ESP_LOGI(TAG, "PC %s", is_connected ? "connected" : "disconnected");
     if (s_on_changed != NULL) {
@@ -106,6 +141,11 @@ static void handle_ping(const frame_t *ping)
         ESP_LOGW(TAG, "App uses protocol %u, box uses %u", ping->version, PROTOCOL_VERSION);
     }
     set_connected(false);
+}
+
+static void handle_ack(const frame_t *ack)
+{
+    finish_request(ack->seq, true);
 }
 
 static void handle_time(const frame_t *frame)
@@ -272,6 +312,7 @@ static void handle_set_preview(const frame_t *frame)
 
 static const message_t s_messages[] = {
     {MSG_PING, 0, 0, handle_ping},
+    {MSG_ACK, 0, 0, handle_ack},
     {MSG_GET_STATE, 0, 0, handle_get_state},
     {MSG_SET_SETTINGS, SETTINGS_PAYLOAD_SIZE, SETTINGS_PAYLOAD_SIZE, handle_set_settings},
     {MSG_SHOW_SCREEN, 1, 1, handle_show_screen},
@@ -358,13 +399,14 @@ void link_set_commands(const link_commands_t *commands)
     s_commands = commands;
 }
 
-bool link_send(msg_type_t type, const uint8_t *payload, size_t len)
+static bool send_message(msg_type_t type, const uint8_t *payload, size_t len, bool needs_ack)
 {
     if (!s_is_connected) return false;
 
     frame_t frame = {
         .version = PROTOCOL_VERSION,
         .type = type,
+        .flags = needs_ack ? FRAME_FLAG_ACK_REQ : 0,
         .length = len,
         .payload = payload,
     };
@@ -372,8 +414,25 @@ bool link_send(msg_type_t type, const uint8_t *payload, size_t len)
     xSemaphoreTake(s_tx_mutex, portMAX_DELAY);
     frame.seq = s_next_seq++;
     const bool sent = write_frame(&frame);
+    if (needs_ack) {
+        s_request = (request_t){
+            .is_pending = sent,
+            .seq = frame.seq,
+            .sent_tick = xTaskGetTickCount(),
+        };
+    }
     xSemaphoreGive(s_tx_mutex);
     return sent;
+}
+
+bool link_send(msg_type_t type, const uint8_t *payload, size_t len)
+{
+    return send_message(type, payload, len, false);
+}
+
+bool link_send_request(msg_type_t type, const uint8_t *payload, size_t len)
+{
+    return send_message(type, payload, len, true);
 }
 
 void link_set_on_changed(link_changed_cb_t on_changed)
@@ -411,9 +470,21 @@ void link_handle_rx(const uint8_t *data, size_t len)
     }
 }
 
+static void check_request_timeout(void)
+{
+    const request_t request = get_request();
+    if (!request.is_pending) return;
+    if (xTaskGetTickCount() - request.sent_tick < pdMS_TO_TICKS(ACK_TIMEOUT_MS)) return;
+
+    ESP_LOGW(TAG, "App did not confirm in %d ms", ACK_TIMEOUT_MS);
+    finish_request(request.seq, false);
+}
+
 void link_check_timeout(void)
 {
     if (!s_is_connected) return;
+
+    check_request_timeout();
     if (xTaskGetTickCount() - s_last_frame_tick < pdMS_TO_TICKS(LINK_TIMEOUT_MS)) return;
 
     ESP_LOGW(TAG, "No message from app in %d ms", LINK_TIMEOUT_MS);
