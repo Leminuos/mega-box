@@ -45,8 +45,11 @@ LV_IMAGE_DECLARE(icon_play_large);   /**< 24x24 */
 LV_IMAGE_DECLARE(icon_power);   /**< 22x22 */
 LV_IMAGE_DECLARE(icon_previous);   /**< 22x22 */
 LV_IMAGE_DECLARE(icon_raindrops);   /**< 24x36 */
+LV_IMAGE_DECLARE(icon_repeat);   /**< 20x20 */
+LV_IMAGE_DECLARE(icon_repeat_song);   /**< 20x20 */
 LV_IMAGE_DECLARE(icon_settings);   /**< 22x22 */
 LV_IMAGE_DECLARE(icon_settings_small);   /**< 15x15 */
+LV_IMAGE_DECLARE(icon_shuffle);   /**< 20x20 */
 LV_IMAGE_DECLARE(icon_speaker);   /**< 15x15 */
 LV_IMAGE_DECLARE(icon_sun);   /**< 15x15 */
 LV_IMAGE_DECLARE(icon_swipe_down);   /**< 16x16 */
