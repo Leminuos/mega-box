@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../../device/Device.h"
+#include "../../services/MacroLayout.h"
 #include "Page.h"
 
 class BoxPreview;
@@ -14,7 +15,7 @@ class Slider;
 class TextLabel;
 
 /**
- * Trang Tổng quan: màn box đang mở, thông tin box và hồ sơ macro. Chưa kết nối được thì hiện
+ * Trang Tổng quan: màn box đang mở, thông tin box và các nút macro. Chưa kết nối được thì hiện
  * hướng dẫn.
  */
 class OverviewPage : public Page
@@ -74,6 +75,13 @@ public:
      */
     void setPaused(bool isPaused);
 
+    /**
+     * Đổi các nút macro đang hiện.
+     *
+     * @param layout  Bộ nút đang dùng
+     */
+    void setMacroLayout(const MacroLayout &layout);
+
 signals:
     /**
      * Báo người dùng muốn tạm dừng hoặc tiếp tục gửi số liệu PC sang box.
@@ -127,7 +135,6 @@ private:
     QVBoxLayout *createPreviewSection();
     QVBoxLayout *createDeviceSection();
     QVBoxLayout *createMacroSection();
-    void showProfile(int index);
     void changeBrightness(int percent);
     void changeVolume(int percent);
 

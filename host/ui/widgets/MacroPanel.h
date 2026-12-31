@@ -3,33 +3,27 @@
 #include <QList>
 #include <QWidget>
 
+#include "../../services/MacroLayout.h"
+
 class MacroButton;
 class QHBoxLayout;
 
 /**
- * Hàng nút macro của một hồ sơ, ô cuối dùng để thêm nút.
+ * Hàng nút macro trên box, còn chỗ thì có thêm ô để thêm nút.
  */
 class MacroPanel : public QWidget
 {
     Q_OBJECT
 
 public:
-    /**
-     * Nội dung của một nút.
-     */
-    struct Key {
-        QString title;   /* Tên nút */
-        QString icon;    /* Tên file trong assets/icons, không có đuôi .svg */
-    };
-
     explicit MacroPanel(QWidget *parent = nullptr);
 
     /**
      * Thay toàn bộ nút đang hiện.
      *
-     * @param keys  Các nút từ trái sang phải
+     * @param layout  Bộ nút đang dùng
      */
-    void setKeys(const QList<Key> &keys);
+    void setMacroLayout(const MacroLayout &layout);
 
 signals:
     /**

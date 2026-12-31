@@ -232,6 +232,12 @@ void Device::send(MessageType type, const QByteArray &payload)
     sendFrame(type, payload);
 }
 
+void Device::sendRequest(MessageType type, const QByteArray &payload)
+{
+    if (m_state != State::Connected) return;
+    m_pendingAcks[sendFrame(type, payload, AckRequestFlag)].start();
+}
+
 void Device::connectToBox()
 {
     const QString portName = findBoxPort();
@@ -305,12 +311,6 @@ quint16 Device::sendFrame(MessageType type, const QByteArray &payload, quint8 fl
     frame.payload = payload;
     m_port.write(frame.encode());
     return frame.seq;
-}
-
-void Device::sendRequest(MessageType type, const QByteArray &payload)
-{
-    if (m_state != State::Connected) return;
-    m_pendingAcks[sendFrame(type, payload, AckRequestFlag)].start();
 }
 
 void Device::confirm(const Frame &request)

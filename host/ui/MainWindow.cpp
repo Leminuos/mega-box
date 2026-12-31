@@ -6,9 +6,11 @@
 #include <chrono>
 
 #include "../device/Device.h"
+#include "../services/MacroService.h"
 #include "../services/PcStatsService.h"
 #include "Sidebar.h"
 #include "TitleBar.h"
+#include "pages/MacroPage.h"
 #include "pages/MonitorPage.h"
 #include "pages/OverviewPage.h"
 #include "pages/Page.h"
@@ -28,14 +30,20 @@ const QString ResetMessage = "Mọi cài đặt trên box sẽ bị xóa và kh�
 
 } // namespace
 
-MainWindow::MainWindow(Device *device, PcStatsService *pcStats, QWidget *parent)
+MainWindow::MainWindow(
+    Device *device,
+    PcStatsService *pcStats,
+    MacroService *macros,
+    QWidget *parent
+)
     : FramelessWindow(parent),
       m_device(device),
       m_pcStats(pcStats),
+      m_macros(macros),
       m_sidebar(new Sidebar),
       m_pages(new QStackedWidget),
       m_overviewPage(new OverviewPage),
-      m_macroPage(new Page("Macro")),
+      m_macroPage(new MacroPage),
       m_monitorPage(new MonitorPage),
       m_settingsPage(new SettingsPage),
       m_resetDialog(new ConfirmDialog(ResetTitle, ResetMessage, "Đặt lại"))
@@ -79,6 +87,7 @@ void MainWindow::updateConnection()
     m_sidebar->setConnection(state, portName);
     m_overviewPage->setConnection(state, portName);
     m_settingsPage->setConnection(state, portName);
+    m_macroPage->setConnected(state == Device::State::Connected);
     if (state != Device::State::Connected) m_resetDialog->cancel();
     updateInfo();
     updateSettings();
@@ -127,8 +136,24 @@ void MainWindow::updateMonitorDevices()
     m_monitorPage->setDevices(disks, SystemStats::readNetworkAdapters());
 }
 
+void MainWindow::updateMacroLayout()
+{
+    m_overviewPage->setMacroLayout(m_macros->layout());
+    m_macroPage->setMacroLayout(m_macros->layout());
+}
+
+void MainWindow::connectMacroPage()
+{
+    connect(m_macroPage, &MacroPage::layoutApplied, m_macros, &MacroService::setLayout);
+    connect(m_macroPage, &MacroPage::testRequested, m_macros, &MacroService::testAction);
+    connect(m_macros, &MacroService::actionTested, m_macroPage, &MacroPage::showTestResult);
+    connect(m_macros, &MacroService::layoutChanged, this, &MainWindow::updateMacroLayout);
+    updateMacroLayout();
+}
+
 void MainWindow::addPages()
 {
+    connectMacroPage();
     connect(m_overviewPage, &OverviewPage::macroEditRequested, this, &MainWindow::openMacroPage);
     connect(m_overviewPage, &OverviewPage::screenRequested, m_device, &Device::showScreen);
     connect(

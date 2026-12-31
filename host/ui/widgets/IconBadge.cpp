@@ -22,6 +22,12 @@ IconBadge::IconBadge(const QString &icon, const QColor &color, QWidget *parent)
     setFixedSize(Size, Size);
 }
 
+void IconBadge::setIcon(const QString &icon)
+{
+    m_icon = icon;
+    update();
+}
+
 void IconBadge::paintEvent(QPaintEvent *)
 {
     QColor background = m_color;

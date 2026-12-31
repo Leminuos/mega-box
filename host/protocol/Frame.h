@@ -24,6 +24,7 @@ enum class MessageType : quint8 {
     ShowScreen = 0x22,    /* App yêu cầu mở một màn */
     Reboot = 0x23,        /* App yêu cầu box khởi động lại */
     FactoryReset = 0x24,  /* App yêu cầu box xóa mọi cài đặt */
+    SetMacroPage = 0x28,  /* App đổi bộ nút macro */
     SetPreview = 0x2C,    /* App bật hoặc tắt nhận hình */
     Time = 0x40,          /* Giờ của PC */
     PcInfo = 0x42,        /* Phần ít thay đổi của số liệu PC */

@@ -6,6 +6,8 @@
 
 class ConfirmDialog;
 class Device;
+class MacroPage;
+class MacroService;
 class MonitorPage;
 class OverviewPage;
 class Page;
@@ -27,8 +29,14 @@ public:
      *
      * @param device   Box mà cửa sổ hiển thị và điều khiển, phải tồn tại lâu hơn cửa sổ
      * @param pcStats  Nơi lấy số liệu PC, phải tồn tại lâu hơn cửa sổ
+     * @param macros   Nơi giữ bộ nút macro, phải tồn tại lâu hơn cửa sổ
      */
-    MainWindow(Device *device, PcStatsService *pcStats, QWidget *parent = nullptr);
+    MainWindow(
+        Device *device,
+        PcStatsService *pcStats,
+        MacroService *macros,
+        QWidget *parent = nullptr
+    );
 
     /**
      * Thêm một dòng vào log ở mục Chẩn đoán.
@@ -46,6 +54,8 @@ private:
     void updateScreen();
     void updateScreenImage();
     void updateMonitorDevices();
+    void updateMacroLayout();
+    void connectMacroPage();
     void addPages();
     void addPage(const QString &icon, Page *page);
     void openMacroPage();
@@ -53,10 +63,11 @@ private:
 
     Device *m_device;
     PcStatsService *m_pcStats;
+    MacroService *m_macros;
     Sidebar *m_sidebar;
     QStackedWidget *m_pages;
     OverviewPage *m_overviewPage;
-    Page *m_macroPage;
+    MacroPage *m_macroPage;
     MonitorPage *m_monitorPage;
     SettingsPage *m_settingsPage;
     ConfirmDialog *m_resetDialog;

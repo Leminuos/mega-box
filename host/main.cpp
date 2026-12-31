@@ -22,9 +22,9 @@ int main(int argc, char *argv[])
 
     Device device;
     TimeService timeService(&device);
-    PcStatsService pcStatsService(&device);
     MacroService macroService(&device);
-    MainWindow window(&device, &pcStatsService);
+    PcStatsService pcStatsService(&device);
+    MainWindow window(&device, &pcStatsService, &macroService);
     QObject::connect(&logService, &LogService::lineLogged, &window, &MainWindow::appendLog);
     window.show();
 

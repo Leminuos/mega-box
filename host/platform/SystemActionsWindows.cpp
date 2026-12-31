@@ -145,7 +145,7 @@ static WORD toVirtualKey(Qt::Key key)
     return scanned == -1 ? 0 : LOBYTE(scanned);
 }
 
-static bool openWithShell(const QString &target)
+static bool openWithShell(const QString &target, const QString &arguments)
 {
     const QFileInfo file(target);
     const QString folder = file.isAbsolute() ? file.absolutePath() : QDir::homePath();
@@ -155,6 +155,7 @@ static bool openWithShell(const QString &target)
     info.cbSize = sizeof(info);
     info.fMask = SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI;
     info.lpFile = toWide(target);
+    info.lpParameters = toWide(arguments);
     info.lpDirectory = toWide(nativeFolder);
     info.nShow = SW_SHOWNORMAL;
     if (ShellExecuteExW(&info)) return true;
@@ -165,7 +166,7 @@ static bool openWithShell(const QString &target)
     return false;
 }
 
-QFuture<bool> SystemActions::openApp(const QString &target)
+QFuture<bool> SystemActions::openApp(const QString &target, const QString &arguments)
 {
     // Windows chỉ cho app mới hiện lên trước nếu app gọi nó vừa có thao tác nhập
     INPUT emptyInput{};
@@ -175,9 +176,9 @@ QFuture<bool> SystemActions::openApp(const QString &target)
     // Có thể phải chờ người dùng trả lời hộp thoại cấp quyền nên chạy ở luồng khác
     const auto promise = std::make_shared<QPromise<bool>>();
     promise->start();
-    QThreadPool::globalInstance()->start([promise, target] {
+    QThreadPool::globalInstance()->start([promise, target, arguments] {
         const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-        promise->addResult(openWithShell(target));
+        promise->addResult(openWithShell(target, arguments));
         if (SUCCEEDED(com)) CoUninitialize();
         promise->finish();
     });
@@ -220,13 +221,13 @@ bool SystemActions::typeText(const QString &text)
     return sendInputs(inputs);
 }
 
-QFuture<bool> SystemActions::runCommand(const QString &command)
+QFuture<bool> SystemActions::runCommand(const QString &command, const QString &folder)
 {
     const auto promise = std::make_shared<QPromise<bool>>();
     promise->start();
 
     auto *process = new QProcess(QCoreApplication::instance());
-    process->setWorkingDirectory(QDir::homePath());
+    process->setWorkingDirectory(folder.isEmpty() ? QDir::homePath() : folder);
     process->setStandardInputFile(QProcess::nullDevice());
     process->setStandardOutputFile(QProcess::nullDevice());
 

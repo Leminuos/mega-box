@@ -12,10 +12,11 @@ namespace SystemActions {
 /**
  * Mở app, file hoặc địa chỉ web.
  *
- * @param target  Đường dẫn, hoặc chỉ tên nếu Windows tự tìm được, ví dụ "wt.exe"
+ * @param target     Đường dẫn, hoặc chỉ tên nếu Windows tự tìm được, ví dụ "wt.exe"
+ * @param arguments  Tham số đưa cho app, rỗng nếu không cần
  * @return true khi đã mở được
  */
-QFuture<bool> openApp(const QString &target);
+QFuture<bool> openApp(const QString &target, const QString &arguments);
 
 /**
  * Bấm rồi thả một tổ hợp phím.
@@ -34,11 +35,12 @@ bool pressShortcut(const QKeySequence &shortcut);
 bool typeText(const QString &text);
 
 /**
- * Chạy ngầm một lệnh PowerShell, bắt đầu ở thư mục của người dùng.
+ * Chạy ngầm một lệnh PowerShell.
  *
  * @param command  Lệnh cần chạy
+ * @param folder   Thư mục bắt đầu, rỗng thì là thư mục của người dùng
  * @return true nếu lệnh chạy xong không lỗi
  */
-QFuture<bool> runCommand(const QString &command);
+QFuture<bool> runCommand(const QString &command, const QString &folder);
 
 } // namespace SystemActions

@@ -25,7 +25,6 @@ constexpr int RowHeight = 44;
 constexpr int SliderGap = 14;
 constexpr int PreviewBarGap = 12;
 constexpr int LabelGap = 8;
-constexpr int ProfileGap = 14;
 constexpr int MacroSectionGap = 36;
 constexpr int MacroPanelGap = 14;
 constexpr int MacroPanelHeight = 136;
@@ -45,51 +44,6 @@ const QStringList BoxScreens{
     "Âm thanh",
     "Nguồn",
 };
-
-struct MacroProfile {
-    QString name;
-    QList<MacroPanel::Key> keys;
-};
-
-// Dữ liệu giả tới khi app lưu được hồ sơ macro
-QList<MacroProfile> fakeProfiles()
-{
-    const QList<MacroPanel::Key> codeKeys{
-        {"Mở dự án", "macro_folder"},
-        {"Terminal", "macro_terminal"},
-        {"Build", "macro_build"},
-        {"Git pull", "macro_git"},
-        {"Chữ ký", "macro_text"},
-    };
-    const QList<MacroPanel::Key> meetingKeys{
-        {"Tắt mic", "macro_mic_off"},
-        {"Camera", "macro_camera"},
-        {"Chat", "macro_chat"},
-        {"Ghi hình", "macro_record"},
-        {"Rời họp", "macro_leave"},
-    };
-    const QList<MacroPanel::Key> defaultKeys{
-        {"Chụp hình", "macro_screenshot"},
-        {"Khóa PC", "macro_lock"},
-        {"Trình duyệt", "macro_browser"},
-        {"Thư mục", "macro_folder"},
-        {"Phát nhạc", "macro_play"},
-    };
-    return {
-        {"Tự động (VS Code)", codeKeys},
-        {"VS Code", codeKeys},
-        {"Họp online", meetingKeys},
-        {"Mặc định", defaultKeys},
-    };
-}
-
-QStringList profileNames()
-{
-    QStringList names;
-    for (const MacroProfile &profile : fakeProfiles())
-        names << profile.name;
-    return names;
-}
 
 QHBoxLayout *createRow(const QString &name)
 {
@@ -177,7 +131,6 @@ OverviewPage::OverviewPage(QWidget *parent)
     // Từng phần tự chừa lề để viền focus không bị cắt
     contentLayout()->setContentsMargins(0, 0, 0, 0);
     contentLayout()->addLayout(m_views);
-    showProfile(0);
     setConnection(Device::State::Disconnected, {});
 }
 
@@ -228,6 +181,11 @@ void OverviewPage::setPaused(bool isPaused)
     m_pauseButton->setIconName(isPaused ? "play" : "pause");
 }
 
+void OverviewPage::setMacroLayout(const MacroLayout &layout)
+{
+    m_macroPanel->setMacroLayout(layout);
+}
+
 QWidget *OverviewPage::createDashboard()
 {
     auto *boxLayout = new QHBoxLayout;
@@ -257,11 +215,6 @@ void OverviewPage::hideEvent(QHideEvent *event)
 {
     Page::hideEvent(event);
     emit visibilityChanged(false);
-}
-
-void OverviewPage::showProfile(int index)
-{
-    m_macroPanel->setKeys(fakeProfiles().at(index).keys);
 }
 
 QVBoxLayout *OverviewPage::createPreviewSection()
@@ -339,17 +292,12 @@ QVBoxLayout *OverviewPage::createDeviceSection()
 
 QVBoxLayout *OverviewPage::createMacroSection()
 {
-    auto *profileBox = new ComboBox("Hồ sơ macro", profileNames());
-    connect(profileBox, &ComboBox::currentIndexChanged, this, &OverviewPage::showProfile);
-
     auto *editButton = new LinkButton("Sửa nút");
     connect(editButton, &LinkButton::clicked, this, &OverviewPage::macroEditRequested);
     connect(m_macroPanel, &MacroPanel::editRequested, this, &OverviewPage::macroEditRequested);
 
     auto *header = new QHBoxLayout;
-    header->setSpacing(ProfileGap);
-    header->addWidget(new TextLabel("Hồ sơ macro", Theme::TextStyle::SectionTitle));
-    header->addWidget(profileBox);
+    header->addWidget(new TextLabel("Nút macro", Theme::TextStyle::SectionTitle));
     header->addStretch();
     header->addWidget(editButton);
 

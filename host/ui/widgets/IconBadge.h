@@ -18,6 +18,13 @@ public:
      */
     explicit IconBadge(const QString &icon, const QColor &color, QWidget *parent = nullptr);
 
+    /**
+     * Đổi icon, giữ nguyên màu.
+     *
+     * @param icon  Tên file trong assets/icons, không có đuôi .svg
+     */
+    void setIcon(const QString &icon);
+
 protected:
     void paintEvent(QPaintEvent *event) override;
 

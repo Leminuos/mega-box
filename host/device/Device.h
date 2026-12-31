@@ -162,6 +162,14 @@ public:
      */
     void send(MessageType type, const QByteArray &payload);
 
+    /**
+     * Gửi một message cần box xác nhận, box không xác nhận thì ghi vào log. Chưa kết nối thì bỏ qua.
+     *
+     * @param type     Loại message
+     * @param payload  Dữ liệu của message, xem docs/protocol.md
+     */
+    void sendRequest(MessageType type, const QByteArray &payload = {});
+
 signals:
     /**
      * Báo bắt đầu hoặc thôi chờ box khởi động lại.
@@ -210,7 +218,6 @@ private:
     void setState(State state);
     void sendPing();
     quint16 sendFrame(MessageType type, const QByteArray &payload = {}, quint8 flags = 0);
-    void sendRequest(MessageType type, const QByteArray &payload = {});
     void confirm(const Frame &request);
     void restartBox(MessageType request);
     void stopWaitingRestart();

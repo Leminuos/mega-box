@@ -14,5 +14,15 @@ struct MacroAction {
     };
 
     Type type = Type::OpenApp;
-    QString value;   /* Đường dẫn, tổ hợp phím như "Ctrl+Shift+B", đoạn chữ hoặc lệnh */
+    QString value;       /* Đường dẫn, tổ hợp phím như "Ctrl+Shift+B", đoạn chữ hoặc lệnh */
+    QString arguments;   /* Tham số khi mở app, có thể rỗng */
+    QString folder;      /* Thư mục chạy lệnh, rỗng thì là thư mục của người dùng */
+
+    bool operator==(const MacroAction &other) const
+    {
+        return type == other.type
+            && value == other.value
+            && arguments == other.arguments
+            && folder == other.folder;
+    }
 };

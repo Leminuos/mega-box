@@ -30,6 +30,8 @@ qt_add_executable(megabox-studio
     services/LogService.cpp
     services/LogService.h
     services/MacroAction.h
+    services/MacroLayout.cpp
+    services/MacroLayout.h
     services/MacroService.cpp
     services/MacroService.h
     services/PcStatsService.cpp
@@ -48,6 +50,8 @@ qt_add_executable(megabox-studio
     ui/Theme.h
     ui/TitleBar.cpp
     ui/TitleBar.h
+    ui/pages/MacroPage.cpp
+    ui/pages/MacroPage.h
     ui/pages/MonitorPage.cpp
     ui/pages/MonitorPage.h
     ui/pages/OverviewPage.cpp
@@ -56,6 +60,8 @@ qt_add_executable(megabox-studio
     ui/pages/Page.h
     ui/pages/SettingsPage.cpp
     ui/pages/SettingsPage.h
+    ui/widgets/ApplyBar.cpp
+    ui/widgets/ApplyBar.h
     ui/widgets/BoxPreview.cpp
     ui/widgets/BoxPreview.h
     ui/widgets/Button.cpp
@@ -88,14 +94,22 @@ qt_add_executable(megabox-studio
     ui/widgets/LogView.h
     ui/widgets/MacroButton.cpp
     ui/widgets/MacroButton.h
+    ui/widgets/MacroEditor.cpp
+    ui/widgets/MacroEditor.h
+    ui/widgets/MacroGrid.cpp
+    ui/widgets/MacroGrid.h
     ui/widgets/MacroPanel.cpp
     ui/widgets/MacroPanel.h
+    ui/widgets/MacroTile.cpp
+    ui/widgets/MacroTile.h
     ui/widgets/NavButton.cpp
     ui/widgets/NavButton.h
     ui/widgets/PercentLabel.cpp
     ui/widgets/PercentLabel.h
     ui/widgets/SegmentedControl.cpp
     ui/widgets/SegmentedControl.h
+    ui/widgets/ShortcutField.cpp
+    ui/widgets/ShortcutField.h
     ui/widgets/Slider.cpp
     ui/widgets/Slider.h
     ui/widgets/StatusDot.cpp
@@ -104,6 +118,10 @@ qt_add_executable(megabox-studio
     ui/widgets/StatusLabel.h
     ui/widgets/Switch.cpp
     ui/widgets/Switch.h
+    ui/widgets/TextArea.cpp
+    ui/widgets/TextArea.h
+    ui/widgets/TextField.cpp
+    ui/widgets/TextField.h
     ui/widgets/TextLabel.cpp
     ui/widgets/TextLabel.h
 )
@@ -122,6 +140,7 @@ qt_add_resources(megabox-studio icons PREFIX /icons BASE assets/icons FILES
     assets/icons/delete.svg
     assets/icons/download.svg
     assets/icons/macro_add.svg
+    assets/icons/macro_app.svg
     assets/icons/macro_browser.svg
     assets/icons/macro_build.svg
     assets/icons/macro_camera.svg
@@ -134,6 +153,8 @@ qt_add_resources(megabox-studio icons PREFIX /icons BASE assets/icons FILES
     assets/icons/macro_play.svg
     assets/icons/macro_record.svg
     assets/icons/macro_screenshot.svg
+    assets/icons/macro_shortcut.svg
+    assets/icons/macro_sleep.svg
     assets/icons/macro_terminal.svg
     assets/icons/macro_text.svg
     assets/icons/monitor_cpu.svg
