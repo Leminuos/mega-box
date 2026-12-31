@@ -63,7 +63,7 @@ MacroService::MacroService(Device *device, TransferService *transfers, QObject *
     connect(m_device, &Device::stateChanged, this, &MacroService::updateConnection);
     connect(m_device, &Device::objectRequested, this, &MacroService::sendIcon);
     connect(&m_appTimer, &QTimer::timeout, this, &MacroService::checkForegroundApp);
-    m_appTimer.start(AppCheckInterval);
+    m_appTimer.setInterval(AppCheckInterval);
     updateActiveProfile();
 }
 
@@ -107,7 +107,12 @@ void MacroService::testAction(const MacroAction &action)
 
 void MacroService::updateConnection()
 {
-    if (m_device->state() == Device::State::Connected) sendProfiles();
+    if (m_device->state() != Device::State::Connected) {
+        m_appTimer.stop();
+        return;
+    }
+    sendProfiles();
+    m_appTimer.start();
 }
 
 void MacroService::checkForegroundApp()

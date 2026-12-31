@@ -219,6 +219,6 @@ Các bước cụ thể nằm trong [custom.md](custom.md).
 | Icon khác do app đổi sẵn thành 24 × 24 một màu, box chỉ xin icon còn thiếu | Box không phải giải mã ảnh, mỗi icon chỉ gửi một lần | Ảnh nhiều màu chỉ còn hình dáng |
 | Icon nhận từ app nằm ở phân vùng `icons` 128 KB, tách khỏi cài đặt | Phân vùng cài đặt chỉ có 24 KB, không đủ khi có nhiều trang nút | Đặt lại box phải xóa cả hai phân vùng |
 | Hồ sơ macro nằm trên PC, box chỉ lưu hồ sơ Mặc định | Hồ sơ đổi theo app đang mở, lưu mỗi lần đổi sẽ ghi flash liên tục | Chưa có app thì box chỉ có bộ nút Mặc định |
-| App xem cửa sổ đang mở 4 lần mỗi giây, thấy cùng một app hai lần liền mới đổi hồ sơ | Đơn giản, box không nhảy khi lướt qua nhiều cửa sổ | Đổi hồ sơ chậm tối đa khoảng 0,5 giây |
+| Khi đã kết nối, app xem cửa sổ đang mở 4 lần mỗi giây, thấy cùng một app hai lần liền mới đổi hồ sơ | Đơn giản, box không nhảy khi lướt qua nhiều cửa sổ | Đổi hồ sơ chậm tối đa khoảng 0,5 giây |
 | Hai phân vùng app 4 MB (`firmware/partitions.csv`) | Đủ chỗ cho firmware lớn dần và để sẵn chỗ cập nhật từ app | Đổi vị trí phân vùng sau này phải nạp lại qua cáp |
 | App ping 1.1.1.1 mỗi giây để đo độ trễ và mất gói | Đo đúng đường ra internet, không phụ thuộc router | Gửi gói ra ngoài đều đặn, nên chỉ ping khi box đang kết nối và không tạm dừng gửi |
