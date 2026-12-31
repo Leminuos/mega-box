@@ -214,3 +214,4 @@ Các bước cụ thể nằm trong [custom.md](custom.md).
 | Chạy mã lệnh từ PSRAM | Nhanh hơn đọc từ flash | Tốn thêm PSRAM |
 | App xem trước bằng hình box gửi sang | Luôn đúng với màn thật, màn mới không phải vẽ lại trong app | Tốn đường truyền và thêm khoảng 7 ms mỗi lần box vẽ cả màn, nên chỉ gửi khi trang Tổng quan đang hiện |
 | Theme Paper, font Manrope | Box và app cùng một phong cách | - |
+| App ping 1.1.1.1 mỗi giây để đo độ trễ và mất gói | Đo đúng đường ra internet, không phụ thuộc router | Gửi gói ra ngoài đều đặn, nên chỉ ping khi box đang kết nối và không tạm dừng gửi |
