@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QList>
 #include <QString>
 #include <QtGlobal>
 
@@ -26,6 +27,12 @@ struct CpuInfo {
 struct MemoryUsage {
     quint64 usedBytes = 0;    /* RAM đang dùng, byte */
     quint64 totalBytes = 0;   /* RAM hệ điều hành dùng được, byte */
+};
+
+struct DiskUsage {
+    QString name;             /* Chữ cái của ổ, ví dụ "C" */
+    quint64 usedBytes = 0;    /* Dung lượng đã dùng, byte */
+    quint64 totalBytes = 0;   /* Tổng dung lượng, byte */
 };
 
 struct GpuInfo {
@@ -78,6 +85,20 @@ std::optional<int> readCpuClock();
  * @return Dung lượng hiện tại, trống khi không đọc được
  */
 std::optional<MemoryUsage> readMemoryUsage();
+
+/**
+ * Đọc dung lượng các ổ đĩa cố định, không gồm USB, ổ mạng và đĩa quang.
+ *
+ * @return Các ổ theo thứ tự chữ cái, bỏ qua ổ không đọc được
+ */
+QList<DiskUsage> readDisks();
+
+/**
+ * Đọc thời gian PC đã chạy.
+ *
+ * @return Thời gian từ lúc Windows khởi động, giây
+ */
+quint32 readUptime();
 
 /**
  * Đọc tên và dung lượng VRAM của card NVIDIA đầu tiên.

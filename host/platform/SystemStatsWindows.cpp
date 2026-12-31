@@ -86,6 +86,30 @@ std::optional<SystemStats::MemoryUsage> SystemStats::readMemoryUsage()
     return MemoryUsage{status.ullTotalPhys - status.ullAvailPhys, status.ullTotalPhys};
 }
 
+QList<SystemStats::DiskUsage> SystemStats::readDisks()
+{
+    QList<DiskUsage> disks;
+    const DWORD drives = GetLogicalDrives();
+    for (int i = 0; i < 26; ++i) {
+        if (!(drives & (1u << i))) continue;
+
+        const wchar_t letter = wchar_t(L'A' + i);
+        const wchar_t root[] = {letter, L':', L'\\', L'\0'};
+        if (GetDriveTypeW(root) != DRIVE_FIXED) continue;
+
+        ULARGE_INTEGER total{};
+        ULARGE_INTEGER free{};
+        if (!GetDiskFreeSpaceExW(root, nullptr, &total, &free)) continue;
+        disks.append({QString(QChar(letter)), total.QuadPart - free.QuadPart, total.QuadPart});
+    }
+    return disks;
+}
+
+quint32 SystemStats::readUptime()
+{
+    return quint32(GetTickCount64() / 1000);
+}
+
 std::optional<SystemStats::NetworkAdapter> SystemStats::readNetworkAdapter()
 {
     const std::optional<MIB_IF_ROW2> adapter = findInternetAdapter();

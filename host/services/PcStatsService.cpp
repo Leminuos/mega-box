@@ -13,6 +13,8 @@ using namespace std::chrono_literals;
 namespace {
 
 constexpr auto ReadInterval = 1s;
+constexpr auto DisksInterval = 60s;
+constexpr qsizetype MaxDisks = 3;
 constexpr quint64 BytesPerMb = 1024 * 1024;
 
 constexpr quint8 AllMetrics = 0x0F;
@@ -77,7 +79,10 @@ void PcStatsService::readStats()
     emit statsChanged(stats);
     if (m_isPaused) return;
 
-    if (m_device->state() == Device::State::Connected && createInfo() != m_sentInfo) sendInfo();
+    if (m_device->state() == Device::State::Connected) {
+        if (createInfo(0) != m_sentInfo) sendInfo();
+        if (m_sinceDisksSent.durationElapsed() >= DisksInterval) sendDisks();
+    }
     sendStats(stats);
 }
 
@@ -125,7 +130,10 @@ void PcStatsService::logReadErrors(const PcStats &stats)
 
 void PcStatsService::updateConnection(Device::State state)
 {
-    if (state == Device::State::Connected) sendInfo();
+    if (state != Device::State::Connected) return;
+
+    sendInfo();
+    sendDisks();
 }
 
 void PcStatsService::updatePing()
@@ -135,7 +143,7 @@ void PcStatsService::updatePing()
     else m_ping.reset();
 }
 
-QByteArray PcStatsService::createInfo() const
+QByteArray PcStatsService::createInfo(quint32 uptime) const
 {
     static const SystemStats::CpuInfo cpu = SystemStats::readCpuInfo();
     static const SystemStats::GpuInfo gpu = SystemStats::readGpuInfo();
@@ -151,7 +159,7 @@ QByteArray PcStatsService::createInfo() const
     QDataStream stream(&payload, QIODevice::WriteOnly);
     stream.setByteOrder(QDataStream::LittleEndian);
     stream << AllMetrics << quint8(ReadInterval.count());
-    stream << quint32(0) << cpuCores;                   // Thời gian chạy: box chưa hiện
+    stream << uptime << cpuCores;
     stream << ramTotalMb << vramTotalMb << network.linkMbps;
     payload += toProtocolString({});         // Tên PC: box chưa hiện
     payload += toProtocolString(cpu.name);
@@ -162,8 +170,24 @@ QByteArray PcStatsService::createInfo() const
 
 void PcStatsService::sendInfo()
 {
-    m_sentInfo = createInfo();
-    m_device->send(MessageType::PcInfo, m_sentInfo);
+    m_sentInfo = createInfo(0);
+    m_device->send(MessageType::PcInfo, createInfo(SystemStats::readUptime()));
+}
+
+void PcStatsService::sendDisks()
+{
+    const QList<SystemStats::DiskUsage> disks = SystemStats::readDisks().mid(0, MaxDisks);
+
+    QByteArray payload;
+    payload += char(disks.size());
+    for (const SystemStats::DiskUsage &disk : disks) {
+        QDataStream stream(&payload, QIODevice::Append);
+        stream.setByteOrder(QDataStream::LittleEndian);
+        stream << quint32(disk.usedBytes / BytesPerMb) << quint32(disk.totalBytes / BytesPerMb);
+        payload += toProtocolString(disk.name);
+    }
+    m_sinceDisksSent.start();
+    m_device->send(MessageType::PcDisks, payload);
 }
 
 void PcStatsService::sendStats(const PcStats &stats)

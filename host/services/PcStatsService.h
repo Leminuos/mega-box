@@ -77,8 +77,9 @@ private:
     void logReadErrors(const PcStats &stats);
     void updateConnection(Device::State state);
     void updatePing();
-    QByteArray createInfo() const;
+    QByteArray createInfo(quint32 uptime) const;
     void sendInfo();
+    void sendDisks();
     void sendStats(const PcStats &stats);
 
     Device *m_device;
@@ -86,7 +87,8 @@ private:
     std::optional<SystemStats::CpuTimes> m_lastCpuTimes;
     std::optional<SystemStats::NetworkAdapter> m_lastNetworkAdapter;
     PingMonitor m_ping;
-    QByteArray m_sentInfo;                            /* PC_INFO đã gửi gần nhất */
+    QByteArray m_sentInfo;                            /* PC_INFO đã gửi, bỏ thời gian chạy */
+    QElapsedTimer m_sinceDisksSent;
     QElapsedTimer m_sinceNetworkRead;
     bool m_hasReadError = false;
     bool m_isPaused = false;

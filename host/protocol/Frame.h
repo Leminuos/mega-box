@@ -28,6 +28,7 @@ enum class MessageType : quint8 {
     Time = 0x40,          /* Giờ của PC */
     PcInfo = 0x42,        /* Phần ít thay đổi của số liệu PC */
     PcStats = 0x43,       /* Số liệu PC tại một thời điểm */
+    PcDisks = 0x44,       /* Các ổ đĩa của PC */
 };
 
 /**
