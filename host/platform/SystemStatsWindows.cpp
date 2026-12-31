@@ -12,6 +12,13 @@ static quint64 toTicks(const FILETIME &time)
     return (quint64(time.dwHighDateTime) << 32) | time.dwLowDateTime;
 }
 
+// Windows báo giá trị lớn nhất khi không biết tốc độ
+static quint32 toMbps(ULONG64 bitsPerSecond)
+{
+    const quint64 mbps = bitsPerSecond / 1'000'000;
+    return mbps <= std::numeric_limits<quint32>::max() ? quint32(mbps) : 0;
+}
+
 static bool isDefaultRoute(const MIB_IPFORWARD_ROW2 &route)
 {
     return route.DestinationPrefix.PrefixLength == 0 && !route.Loopback;
@@ -79,10 +86,16 @@ std::optional<SystemStats::MemoryUsage> SystemStats::readMemoryUsage()
     return MemoryUsage{status.ullTotalPhys - status.ullAvailPhys, status.ullTotalPhys};
 }
 
-std::optional<SystemStats::NetworkCounters> SystemStats::readNetworkCounters()
+std::optional<SystemStats::NetworkAdapter> SystemStats::readNetworkAdapter()
 {
     const std::optional<MIB_IF_ROW2> adapter = findInternetAdapter();
     if (!adapter) return std::nullopt;
 
-    return NetworkCounters{adapter->InterfaceLuid.Value, adapter->InOctets, adapter->OutOctets};
+    NetworkAdapter result;
+    result.id = adapter->InterfaceLuid.Value;
+    result.name = QString::fromWCharArray(adapter->Alias);
+    result.linkMbps = toMbps(adapter->ReceiveLinkSpeed);
+    result.receivedBytes = adapter->InOctets;
+    result.sentBytes = adapter->OutOctets;
+    return result;
 }

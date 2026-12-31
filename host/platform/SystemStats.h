@@ -28,16 +28,25 @@ struct MemoryUsage {
     quint64 totalBytes = 0;   /* RAM hệ điều hành dùng được, byte */
 };
 
+struct GpuInfo {
+    QString name;               /* Tên rút gọn, ví dụ "RTX 4080". Rỗng khi không có card */
+    quint64 vramBytes = 0;      /* Dung lượng VRAM, byte */
+};
+
 struct GpuUsage {
     int load = 0;                     /* Tải, 0 đến 100 */
     std::optional<int> temperature;   /* Nhiệt độ, °C. Trống khi không đọc được */
+    std::optional<int> powerWatts;    /* Công suất, W. Trống khi card không báo */
+    quint64 usedVramBytes = 0;        /* VRAM đang dùng, byte */
 };
 
 /**
- * Số byte đã qua một card mạng. Chỉ dùng để so hai lần đọc của cùng một card.
+ * Card mạng đang ra internet. Số byte chỉ dùng để so hai lần đọc của cùng một card.
  */
-struct NetworkCounters {
-    quint64 adapterId = 0;       /* Mã của card, giữ nguyên khi Windows đang chạy */
+struct NetworkAdapter {
+    quint64 id = 0;              /* Mã của card, giữ nguyên khi Windows đang chạy */
+    QString name;                /* Tên trong Windows, ví dụ "Wi-Fi" */
+    quint32 linkMbps = 0;        /* Tốc độ kết nối, Mbps. 0 khi không biết */
     quint64 receivedBytes = 0;
     quint64 sentBytes = 0;
 };
@@ -71,17 +80,24 @@ std::optional<int> readCpuClock();
 std::optional<MemoryUsage> readMemoryUsage();
 
 /**
- * Đọc tải và nhiệt độ của card NVIDIA đầu tiên.
+ * Đọc tên và dung lượng VRAM của card NVIDIA đầu tiên.
+ *
+ * @return Thông tin card, trường không đọc được thì để rỗng hoặc 0
+ */
+GpuInfo readGpuInfo();
+
+/**
+ * Đọc số liệu hiện tại của card NVIDIA đầu tiên.
  *
  * @return Số liệu hiện tại, trống khi không có card hoặc driver NVIDIA
  */
 std::optional<GpuUsage> readGpuUsage();
 
 /**
- * Đọc số byte đã qua card mạng đang ra internet. Có VPN thì vẫn đọc card thật bên dưới.
+ * Đọc card mạng đang ra internet. Có VPN thì vẫn đọc card thật bên dưới.
  *
- * @return Số byte cộng dồn, trống khi không có mạng
+ * @return Card hiện tại, trống khi không có mạng
  */
-std::optional<NetworkCounters> readNetworkCounters();
+std::optional<NetworkAdapter> readNetworkAdapter();
 
 } // namespace SystemStats

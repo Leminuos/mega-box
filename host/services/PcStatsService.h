@@ -7,6 +7,7 @@
 #include <optional>
 
 #include "../device/Device.h"
+#include "../platform/PingMonitor.h"
 #include "../platform/SystemStats.h"
 
 struct NetworkSpeed {
@@ -21,8 +22,10 @@ struct PcStats {
     std::optional<int> cpuLoad;                       /* Tải CPU, 0 đến 100 */
     std::optional<int> cpuClock;                      /* Xung nhịp CPU, MHz */
     std::optional<SystemStats::MemoryUsage> memory;   /* Dung lượng RAM */
-    std::optional<SystemStats::GpuUsage> gpu;         /* Tải và nhiệt độ GPU */
+    std::optional<SystemStats::GpuUsage> gpu;         /* Số liệu GPU */
     std::optional<NetworkSpeed> network;              /* Tốc độ mạng */
+    std::optional<int> ping;                          /* Độ trễ mạng, ms */
+    std::optional<int> packetLoss;                    /* Tỉ lệ mất gói, 0 đến 100 */
 };
 
 /**
@@ -73,13 +76,17 @@ private:
     std::optional<NetworkSpeed> readNetworkSpeed();
     void logReadErrors(const PcStats &stats);
     void updateConnection(Device::State state);
+    void updatePing();
+    QByteArray createInfo() const;
     void sendInfo();
     void sendStats(const PcStats &stats);
 
     Device *m_device;
     QTimer m_timer;
     std::optional<SystemStats::CpuTimes> m_lastCpuTimes;
-    std::optional<SystemStats::NetworkCounters> m_lastNetworkCounters;
+    std::optional<SystemStats::NetworkAdapter> m_lastNetworkAdapter;
+    PingMonitor m_ping;
+    QByteArray m_sentInfo;                            /* PC_INFO đã gửi gần nhất */
     QElapsedTimer m_sinceNetworkRead;
     bool m_hasReadError = false;
     bool m_isPaused = false;

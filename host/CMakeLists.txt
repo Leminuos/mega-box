@@ -15,6 +15,8 @@ qt_add_executable(megabox-studio
     device/BoxSettings.h
     device/Device.cpp
     device/Device.h
+    platform/PingMonitor.cpp
+    platform/PingMonitor.h
     platform/SystemStats.h
     platform/SystemStatsCpu.cpp
     platform/SystemStatsNvidia.cpp
