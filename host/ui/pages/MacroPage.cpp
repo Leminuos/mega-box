@@ -33,6 +33,7 @@ MacroPage::MacroPage(QWidget *parent)
     connect(m_editor, &MacroEditor::duplicateRequested, this, &MacroPage::duplicateKey);
     connect(m_editor, &MacroEditor::removeRequested, this, &MacroPage::removeKey);
     connect(m_editor, &MacroEditor::testRequested, this, &MacroPage::testRequested);
+    connect(m_editor, &MacroEditor::iconListRequested, this, &MacroPage::iconListRequested);
     connect(m_applyBar, &ApplyBar::discardRequested, this, &MacroPage::discardChanges);
     connect(
         m_applyBar,
@@ -69,6 +70,11 @@ void MacroPage::setConnected(bool isConnected)
 void MacroPage::showTestResult(bool isDone)
 {
     m_editor->showTestResult(isDone);
+}
+
+void MacroPage::setKeyIcon(const MacroIcon &icon)
+{
+    m_editor->changeIcon(icon);
 }
 
 QLayout *MacroPage::createGridSection()

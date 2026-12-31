@@ -6,6 +6,7 @@
 
 class ConfirmDialog;
 class Device;
+class IconDialog;
 class MacroPage;
 class MacroService;
 class MonitorPage;
@@ -71,5 +72,6 @@ private:
     MonitorPage *m_monitorPage;
     SettingsPage *m_settingsPage;
     ConfirmDialog *m_resetDialog;
+    IconDialog *m_iconDialog;
     QTimer m_uptimeTimer;
 };

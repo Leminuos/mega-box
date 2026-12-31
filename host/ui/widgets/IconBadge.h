@@ -13,7 +13,7 @@ public:
     /**
      * Tạo icon.
      *
-     * @param icon   Tên file trong assets/icons, không có đuôi .svg
+     * @param icon   Tên hoặc đường dẫn icon, xem Theme::drawIcon()
      * @param color  Màu của icon, nền là màu này làm nhạt đi
      */
     explicit IconBadge(const QString &icon, const QColor &color, QWidget *parent = nullptr);
@@ -21,7 +21,7 @@ public:
     /**
      * Đổi icon, giữ nguyên màu.
      *
-     * @param icon  Tên file trong assets/icons, không có đuôi .svg
+     * @param icon  Tên hoặc đường dẫn icon, xem Theme::drawIcon()
      */
     void setIcon(const QString &icon);
 

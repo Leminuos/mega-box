@@ -6,6 +6,7 @@
 #include "services/MacroService.h"
 #include "services/PcStatsService.h"
 #include "services/TimeService.h"
+#include "services/TransferService.h"
 #include "ui/MainWindow.h"
 #include "ui/Theme.h"
 
@@ -22,7 +23,8 @@ int main(int argc, char *argv[])
 
     Device device;
     TimeService timeService(&device);
-    MacroService macroService(&device);
+    TransferService transferService(&device);
+    MacroService macroService(&device, &transferService);
     PcStatsService pcStatsService(&device);
     MainWindow window(&device, &pcStatsService, &macroService);
     QObject::connect(&logService, &LogService::lineLogged, &window, &MainWindow::appendLog);

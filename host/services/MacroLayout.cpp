@@ -14,6 +14,16 @@ const QString ValueKey = "value";
 const QString ArgumentsKey = "arguments";
 const QString FolderKey = "folder";
 
+MacroKey sampleKey(
+    quint16 id,
+    const QString &name,
+    const QString &icon,
+    const MacroAction &action
+)
+{
+    return {id, name, MacroIcon::fromName(icon).value_or(MacroIcon()), action};
+}
+
 MacroLayout sampleLayout()
 {
     using Type = MacroAction::Type;
@@ -26,12 +36,12 @@ MacroLayout sampleLayout()
 
     MacroLayout layout;
     layout.keys = {
-        MacroKey{1, "Chữ ký", MacroIcon::Text, {Type::Text, "Trân trọng, ", {}, {}}},
-        MacroKey{2, "Chụp hình", MacroIcon::Screenshot, {Type::Shortcut, "Meta+Shift+S", {}, {}}},
-        MacroKey{3, "Khóa PC", MacroIcon::Lock, {Type::Command, lockCommand, {}, {}}},
-        MacroKey{4, "Terminal", MacroIcon::Command, {Type::OpenApp, "wt.exe", {}, {}}},
-        MacroKey{5, "Ghi hình", MacroIcon::Record, {Type::Shortcut, "Meta+Alt+R", {}, {}}},
-        MacroKey{6, "Ngủ PC", MacroIcon::Sleep, {Type::Command, sleepCommand, {}, {}}},
+        sampleKey(1, "Chữ ký", "macro_text", {Type::Text, "Trân trọng, ", {}, {}}),
+        sampleKey(2, "Chụp hình", "macro_screenshot", {Type::Shortcut, "Meta+Shift+S", {}, {}}),
+        sampleKey(3, "Khóa PC", "macro_lock", {Type::Command, lockCommand, {}, {}}),
+        sampleKey(4, "Terminal", "macro_terminal", {Type::OpenApp, "wt.exe", {}, {}}),
+        sampleKey(5, "Ghi hình", "macro_record", {Type::Shortcut, "Meta+Alt+R", {}, {}}),
+        sampleKey(6, "Ngủ PC", "macro_sleep", {Type::Command, sleepCommand, {}, {}}),
     };
     return layout;
 }
@@ -39,11 +49,9 @@ MacroLayout sampleLayout()
 std::optional<MacroKey> readKey(const QSettings &store)
 {
     const int id = store.value(IdKey).toInt();
-    const int icon = store.value(IconKey).toInt();
     const int type = store.value(TypeKey, -1).toInt();
 
     const bool isValid = id > 0 && id <= 0xFFFF
-                      && icon >= int(MacroIcon::App) && icon <= int(MacroIcon::Sleep)
                       && type >= int(MacroAction::Type::OpenApp)
                       && type <= int(MacroAction::Type::Command);
     if (!isValid) return std::nullopt;
@@ -51,8 +59,9 @@ std::optional<MacroKey> readKey(const QSettings &store)
     MacroKey key;
     key.id = quint16(id);
     key.name = store.value(NameKey).toString().left(MacroKey::MaxNameLength);
-    key.icon = MacroIcon(icon);
     key.action.type = MacroAction::Type(type);
+    key.icon = MacroIcon::fromName(store.value(IconKey).toString())
+                   .value_or(MacroIcon::forAction(key.action.type));
     key.action.value = store.value(ValueKey).toString();
     key.action.arguments = store.value(ArgumentsKey).toString();
     key.action.folder = store.value(FolderKey).toString();
@@ -60,32 +69,6 @@ std::optional<MacroKey> readKey(const QSettings &store)
 }
 
 } // namespace
-
-QString macroIconName(MacroIcon icon)
-{
-    switch (icon) {
-    case MacroIcon::App:        return "macro_app";
-    case MacroIcon::Shortcut:   return "macro_shortcut";
-    case MacroIcon::Text:       return "macro_text";
-    case MacroIcon::Command:    return "macro_terminal";
-    case MacroIcon::Screenshot: return "macro_screenshot";
-    case MacroIcon::Lock:       return "macro_lock";
-    case MacroIcon::Record:     return "macro_record";
-    case MacroIcon::Sleep:      return "macro_sleep";
-    }
-    Q_UNREACHABLE_RETURN({});
-}
-
-MacroIcon defaultMacroIcon(MacroAction::Type type)
-{
-    switch (type) {
-    case MacroAction::Type::OpenApp:  return MacroIcon::App;
-    case MacroAction::Type::Shortcut: return MacroIcon::Shortcut;
-    case MacroAction::Type::Text:     return MacroIcon::Text;
-    case MacroAction::Type::Command:  return MacroIcon::Command;
-    }
-    Q_UNREACHABLE_RETURN(MacroIcon::App);
-}
 
 MacroLayout MacroLayout::load()
 {
@@ -125,7 +108,7 @@ void MacroLayout::save() const
         store.setValue(SlotKey, slot);
         store.setValue(IdKey, key->id);
         store.setValue(NameKey, key->name);
-        store.setValue(IconKey, int(key->icon));
+        store.setValue(IconKey, key->icon.name());
         store.setValue(TypeKey, int(key->action.type));
         store.setValue(ValueKey, key->action.value);
         store.setValue(ArgumentsKey, key->action.arguments);

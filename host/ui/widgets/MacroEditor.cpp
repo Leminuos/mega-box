@@ -13,6 +13,7 @@
 #include "Button.h"
 #include "Divider.h"
 #include "IconBadge.h"
+#include "IconPicker.h"
 #include "SegmentedControl.h"
 #include "ShortcutField.h"
 #include "TextArea.h"
@@ -23,12 +24,12 @@ using namespace std::chrono_literals;
 
 namespace {
 
-constexpr QMargins CardMargins{20, 18, 20, 18};
-constexpr int SectionGap = 14;
+constexpr QMargins CardMargins{20, 16, 20, 16};
+constexpr int SectionGap = 12;
 constexpr int FieldGap = 6;
 constexpr int ButtonGap = 8;
 constexpr int HeaderGap = 12;
-constexpr int TextAreaHeight = 108;
+constexpr int TextAreaHeight = 100;
 
 // Đủ để chuyển sang cửa sổ cần thử
 constexpr int CountdownSeconds = 3;
@@ -79,6 +80,7 @@ MacroEditor::MacroEditor(QWidget *parent)
       m_testButton(new Button(TestText)),
       m_nameField(new TextField("Tên hiện trên nút")),
       m_nameCount(createNote({})),
+      m_iconPicker(new IconPicker),
       m_typeControl(new SegmentedControl("Khi bấm nút", TypeNames)),
       m_actionViews(new QStackedLayout),
       m_appField(new TextField("App")),
@@ -108,10 +110,17 @@ void MacroEditor::setKey(const std::optional<MacroKey> &key)
     if (!key) return;
 
     m_key = *key;
-    m_badge->setIcon(macroIconName(key->icon));
+    m_badge->setIcon(key->icon.source());
+    m_iconPicker->setMacroIcon(key->icon);
     m_nameField->setText(key->name);
     updateNameCount();
     showAction(key->action);
+}
+
+void MacroEditor::changeIcon(const MacroIcon &icon)
+{
+    m_iconPicker->setMacroIcon(icon);
+    applyIcon(icon);
 }
 
 void MacroEditor::setDuplicateEnabled(bool isEnabled)
@@ -151,6 +160,17 @@ QWidget *MacroEditor::createForm()
     nameSection->addLayout(createNameRow(m_nameField->accessibleName(), m_nameCount));
     nameSection->addWidget(m_nameField);
 
+    connect(m_iconPicker, &IconPicker::iconPicked, this, &MacroEditor::applyIcon);
+    connect(
+        m_iconPicker,
+        &IconPicker::moreRequested,
+        this,
+        [this] { emit iconListRequested(m_key.icon); }
+    );
+    QVBoxLayout *iconSection = createFieldLayout();
+    iconSection->addLayout(createNameRow("Icon"));
+    iconSection->addWidget(m_iconPicker);
+
     m_duplicateButton->setIconName("copy");
     connect(m_duplicateButton, &Button::clicked, this, &MacroEditor::duplicateRequested);
     auto *removeButton = new Button("Xóa nút", Button::Variant::Danger);
@@ -168,6 +188,7 @@ QWidget *MacroEditor::createForm()
     layout->setSpacing(SectionGap);
     layout->addLayout(header);
     layout->addLayout(nameSection);
+    layout->addLayout(iconSection);
     layout->addLayout(createActionSection());
     layout->addStretch();
     layout->addWidget(new Divider(Qt::Horizontal));
@@ -306,8 +327,9 @@ void MacroEditor::changeName(const QString &name)
 void MacroEditor::changeType(int index)
 {
     m_actionViews->setCurrentIndex(index);
-    m_key.icon = defaultMacroIcon(MacroAction::Type(index));
-    m_badge->setIcon(macroIconName(m_key.icon));
+    // Icon người dùng đã tự chọn thì giữ nguyên
+    if (m_key.icon == MacroIcon::forAction(m_key.action.type))
+        changeIcon(MacroIcon::forAction(MacroAction::Type(index)));
     changeAction();
 }
 
@@ -317,6 +339,13 @@ void MacroEditor::changeAction()
     m_testStatus->clear();
     updateShortcutHint();
     m_key.action = currentAction();
+    emit keyEdited(m_key);
+}
+
+void MacroEditor::applyIcon(const MacroIcon &icon)
+{
+    m_key.icon = icon;
+    m_badge->setIcon(icon.source());
     emit keyEdited(m_key);
 }
 

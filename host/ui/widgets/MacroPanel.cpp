@@ -28,7 +28,7 @@ void MacroPanel::setMacroLayout(const MacroLayout &layout)
     m_buttons.clear();
 
     for (const std::optional<MacroKey> &key : layout.keys) {
-        if (key) addButton(new MacroButton(macroIconName(key->icon), key->name));
+        if (key) addButton(new MacroButton(key->icon.source(), key->name));
     }
     if (layout.firstEmptySlot()) {
         addButton(new MacroButton("macro_add", "Thêm nút", MacroButton::Variant::Add));

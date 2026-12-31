@@ -83,15 +83,16 @@ void apply(QApplication &app);
 QFont font(TextStyle style);
 
 /**
- * Vẽ một icon SVG theo màu cho trước.
+ * Vẽ một icon theo màu cho trước.
  *
  * Gọi khi painter đang vẽ, thường là trong paintEvent(). Không tìm thấy icon thì ghi log và
  * không vẽ gì.
  *
  * @param painter  Painter đang mở trên widget
- * @param name     Tên file trong assets/icons, không có đuôi .svg
+ * @param name     Tên file trong assets/icons, không có đuôi .svg. Hoặc đường dẫn đầy đủ tới ảnh có
+ *                 nền trong suốt
  * @param rect     Vùng vẽ, pixel
- * @param color    Màu thay cho màu có sẵn trong file SVG
+ * @param color    Màu thay cho màu có sẵn trong file
  */
 void drawIcon(QPainter &painter, const QString &name, const QRectF &rect, const QColor &color);
 

@@ -16,6 +16,7 @@
 #include "pages/Page.h"
 #include "pages/SettingsPage.h"
 #include "widgets/ConfirmDialog.h"
+#include "widgets/IconDialog.h"
 
 using namespace std::chrono_literals;
 
@@ -46,7 +47,8 @@ MainWindow::MainWindow(
       m_macroPage(new MacroPage),
       m_monitorPage(new MonitorPage),
       m_settingsPage(new SettingsPage),
-      m_resetDialog(new ConfirmDialog(ResetTitle, ResetMessage, "Đặt lại"))
+      m_resetDialog(new ConfirmDialog(ResetTitle, ResetMessage, "Đặt lại")),
+      m_iconDialog(new IconDialog)
 {
     setWindowTitle("Mega Box Studio");
     setWindowFlag(Qt::WindowMaximizeButtonHint, false);
@@ -62,6 +64,7 @@ MainWindow::MainWindow(
     layout->addWidget(m_sidebar, 1, 0);
     layout->addWidget(m_pages, 1, 1);
     layout->addWidget(m_resetDialog, 1, 0, 1, 2);
+    layout->addWidget(m_iconDialog, 1, 0, 1, 2);
 
     connect(m_sidebar, &Sidebar::itemSelected, m_pages, &QStackedWidget::setCurrentIndex);
     connect(m_device, &Device::stateChanged, this, &MainWindow::updateConnection);
@@ -148,6 +151,8 @@ void MainWindow::connectMacroPage()
     connect(m_macroPage, &MacroPage::testRequested, m_macros, &MacroService::testAction);
     connect(m_macros, &MacroService::actionTested, m_macroPage, &MacroPage::showTestResult);
     connect(m_macros, &MacroService::layoutChanged, this, &MainWindow::updateMacroLayout);
+    connect(m_macroPage, &MacroPage::iconListRequested, m_iconDialog, &IconDialog::open);
+    connect(m_iconDialog, &IconDialog::iconPicked, m_macroPage, &MacroPage::setKeyIcon);
     updateMacroLayout();
 }
 

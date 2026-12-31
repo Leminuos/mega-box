@@ -6,6 +6,7 @@
 #include "MacroLayout.h"
 
 class Device;
+class TransferService;
 
 /**
  * Giữ bộ nút macro: gửi sang box, chạy hành động khi người dùng chạm nút rồi báo kết quả cho box.
@@ -18,9 +19,10 @@ public:
     /**
      * Tạo dịch vụ, đọc bộ nút đã lưu và bắt đầu nhận nút từ box.
      *
-     * @param device  Box gửi nút, phải tồn tại lâu hơn dịch vụ
+     * @param device     Box gửi nút, phải tồn tại lâu hơn dịch vụ
+     * @param transfers  Nơi gửi icon sang box, phải tồn tại lâu hơn dịch vụ
      */
-    explicit MacroService(Device *device, QObject *parent = nullptr);
+    MacroService(Device *device, TransferService *transfers, QObject *parent = nullptr);
 
     /**
      * Lấy bộ nút đang dùng.
@@ -61,11 +63,13 @@ private:
 
     void updateConnection();
     void sendLayout();
+    void sendIcon(quint8 kind, quint32 iconId);
     void runKey(quint16 keyId);
     QFuture<bool> runAction(const MacroAction &action);
     void sendResult(quint16 keyId, Result result);
 
     Device *m_device;
+    TransferService *m_transfers;
     MacroLayout m_layout;
     quint16 m_layoutId = 0;
 };

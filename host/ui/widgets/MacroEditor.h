@@ -9,6 +9,7 @@
 
 class Button;
 class IconBadge;
+class IconPicker;
 class QStackedLayout;
 class QVBoxLayout;
 class SegmentedControl;
@@ -35,6 +36,13 @@ public:
     void setKey(const std::optional<MacroKey> &key);
 
     /**
+     * Đổi icon của nút đang sửa rồi phát keyEdited().
+     *
+     * @param icon  Icon mới
+     */
+    void changeIcon(const MacroIcon &icon);
+
+    /**
      * Bật hoặc tắt nút Nhân bản.
      *
      * @param isEnabled  false khi lưới không còn ô trống
@@ -55,6 +63,13 @@ signals:
      * @param key  Nút sau khi sửa
      */
     void keyEdited(const MacroKey &key);
+
+    /**
+     * Báo người dùng muốn xem mọi icon để chọn.
+     *
+     * @param current  Icon đang dùng
+     */
+    void iconListRequested(const MacroIcon &current);
 
     /**
      * Báo người dùng muốn chạy thử hành động.
@@ -89,6 +104,7 @@ private:
     void changeName(const QString &name);
     void changeType(int index);
     void changeAction();
+    void applyIcon(const MacroIcon &icon);
     void updateNameCount();
     void updateShortcutHint();
     void chooseApp();
@@ -105,6 +121,7 @@ private:
     Button *m_testButton;
     TextField *m_nameField;
     TextLabel *m_nameCount;
+    IconPicker *m_iconPicker;
     SegmentedControl *m_typeControl;
     QStackedLayout *m_actionViews;
     TextField *m_appField;

@@ -23,7 +23,7 @@ public:
     /**
      * Tạo ô.
      *
-     * @param icon     Tên file trong assets/icons, không có đuôi .svg
+     * @param icon     Tên hoặc đường dẫn icon, xem Theme::drawIcon()
      * @param title    Tên nút
      * @param variant  Kiểu ô
      */

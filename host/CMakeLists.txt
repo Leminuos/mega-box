@@ -15,6 +15,7 @@ qt_add_executable(megabox-studio
     device/BoxSettings.h
     device/Device.cpp
     device/Device.h
+    device/TransferStatus.h
     platform/PingMonitor.cpp
     platform/PingMonitor.h
     platform/SystemActions.h
@@ -30,6 +31,8 @@ qt_add_executable(megabox-studio
     services/LogService.cpp
     services/LogService.h
     services/MacroAction.h
+    services/MacroIcon.cpp
+    services/MacroIcon.h
     services/MacroLayout.cpp
     services/MacroLayout.h
     services/MacroService.cpp
@@ -40,6 +43,8 @@ qt_add_executable(megabox-studio
     services/PcStatsSettings.h
     services/TimeService.cpp
     services/TimeService.h
+    services/TransferService.cpp
+    services/TransferService.h
     ui/FramelessWindow.cpp
     ui/FramelessWindow.h
     ui/MainWindow.cpp
@@ -86,8 +91,14 @@ qt_add_executable(megabox-studio
     ui/widgets/FocusOutline.h
     ui/widgets/IconBadge.cpp
     ui/widgets/IconBadge.h
+    ui/widgets/IconButton.cpp
+    ui/widgets/IconButton.h
+    ui/widgets/IconDialog.cpp
+    ui/widgets/IconDialog.h
     ui/widgets/IconLabel.cpp
     ui/widgets/IconLabel.h
+    ui/widgets/IconPicker.cpp
+    ui/widgets/IconPicker.h
     ui/widgets/LinkButton.cpp
     ui/widgets/LinkButton.h
     ui/widgets/LogView.cpp
@@ -104,6 +115,8 @@ qt_add_executable(megabox-studio
     ui/widgets/MacroTile.h
     ui/widgets/NavButton.cpp
     ui/widgets/NavButton.h
+    ui/widgets/Overlay.cpp
+    ui/widgets/Overlay.h
     ui/widgets/PercentLabel.cpp
     ui/widgets/PercentLabel.h
     ui/widgets/SegmentedControl.cpp

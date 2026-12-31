@@ -32,6 +32,11 @@ enum class MessageType : quint8 {
     PcDisks = 0x44,       /* Các ổ đĩa của PC */
     MacroResult = 0x4A,   /* Kết quả chạy một phím macro */
     MacroPress = 0x70,    /* Người dùng chạm một phím macro trên box */
+    TransferBegin = 0x90,    /* App bắt đầu gửi một khối dữ liệu lớn */
+    TransferData = 0x91,     /* Một phần của khối */
+    TransferStatus = 0x92,   /* Box báo tiến độ nhận */
+    TransferCancel = 0x93,   /* App hủy khối đang gửi */
+    ObjectRequest = 0x94,    /* Box cần một khối mà mình chưa có */
 };
 
 /**

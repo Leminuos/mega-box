@@ -1,6 +1,7 @@
 #include "Theme.h"
 
 #include <QApplication>
+#include <QDir>
 #include <QFile>
 #include <QFontDatabase>
 #include <QLoggingCategory>
@@ -121,6 +122,29 @@ void loadFont(const QString &file, QString &family)
     family = families.first();
 }
 
+void drawImageIcon(
+    QPainter &painter,
+    const QString &path,
+    const QRectF &rect,
+    const QColor &color
+)
+{
+    const QImage source(path);
+    if (source.isNull()) {
+        qCWarning(lcTheme) << "Missing icon" << path;
+        return;
+    }
+
+    const QSize size = (rect.size() * painter.device()->devicePixelRatio()).toSize();
+    QImage icon = source.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
+                      .convertToFormat(QImage::Format_ARGB32_Premultiplied);
+    QPainter tint(&icon);
+    tint.setCompositionMode(QPainter::CompositionMode_SourceIn);
+    tint.fillRect(icon.rect(), color);
+    tint.end();
+    painter.drawImage(rect, icon);
+}
+
 QPalette createPalette()
 {
     QPalette palette;
@@ -185,6 +209,11 @@ void Theme::drawIcon(
     const QColor &color
 )
 {
+    if (QDir::isAbsolutePath(name)) {
+        drawImageIcon(painter, name, rect, color);
+        return;
+    }
+
     QFile file(":/icons/" + name + ".svg");
     if (!file.open(QIODevice::ReadOnly)) {
         qCWarning(lcTheme) << "Missing icon" << name;

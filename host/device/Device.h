@@ -12,6 +12,7 @@
 #include "../protocol/ScreenImage.h"
 #include "BoxScreen.h"
 #include "BoxSettings.h"
+#include "TransferStatus.h"
 
 /**
  * Đại diện cho box: tự tìm box, giữ kết nối và tự kết nối lại khi mất.
@@ -212,6 +213,21 @@ signals:
      */
     void macroPressed(quint16 keyId);
 
+    /**
+     * Báo box cần một khối dữ liệu mà mình chưa có.
+     *
+     * @param kind      Loại khối, xem docs/protocol.md
+     * @param objectId  Mã của khối
+     */
+    void objectRequested(quint8 kind, quint32 objectId);
+
+    /**
+     * Báo box vừa cho biết tiến độ nhận một khối dữ liệu.
+     *
+     * @param status  Tiến độ nhận
+     */
+    void transferStatusReceived(const TransferStatus &status);
+
 private:
     void connectToBox();
     void disconnectFromBox(const QString &reason, State nextState = State::Disconnected);
@@ -234,6 +250,8 @@ private:
     bool handleScreen(const QByteArray &payload);
     bool handleScreenImage(const QByteArray &payload);
     bool handleMacroPress(const Frame &press);
+    bool handleObjectRequest(const QByteArray &payload);
+    bool handleTransferStatus(const QByteArray &payload);
     void handlePortError(QSerialPort::SerialPortError error);
     void handleOpenError();
 

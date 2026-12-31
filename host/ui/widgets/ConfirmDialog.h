@@ -1,14 +1,13 @@
 #pragma once
 
-#include <QPointer>
-#include <QWidget>
+#include "Overlay.h"
 
 class Button;
 
 /**
- * Hộp hỏi lại trước một việc khó hoàn tác, phủ mờ phần cửa sổ phía sau. Ban đầu đang ẩn.
+ * Hộp hỏi lại trước một việc khó hoàn tác
  */
-class ConfirmDialog : public QWidget
+class ConfirmDialog : public Overlay
 {
     Q_OBJECT
 
@@ -32,11 +31,6 @@ public:
      */
     void open();
 
-    /**
-     * Đóng hộp hỏi, coi như người dùng không đồng ý.
-     */
-    void cancel();
-
 signals:
     /**
      * Báo người dùng đã đồng ý, lúc này hộp hỏi đã đóng.
@@ -44,9 +38,7 @@ signals:
     void confirmed();
 
 protected:
-    void paintEvent(QPaintEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
-    bool focusNextPrevChild(bool next) override;
 
 private:
     void confirm();
@@ -54,6 +46,4 @@ private:
 
     Button *m_cancelButton;
     Button *m_confirmButton;
-    QWidget *m_panel;
-    QPointer<QWidget> m_previousFocus;
 };

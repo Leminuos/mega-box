@@ -29,6 +29,8 @@ constexpr int UnknownBattery = 255;
 constexpr int InfoFixedSize = 6;
 constexpr int SettingsSize = 7;
 constexpr int MaxPercent = 100;
+constexpr int ObjectRequestSize = 5;
+constexpr int TransferStatusSize = 10;
 
 constexpr quint8 AutoDimSwitch = 0x01;
 constexpr quint8 StartupSoundSwitch = 0x02;
@@ -403,13 +405,15 @@ void Device::handleFrame(const Frame &frame)
 bool Device::handleMessage(const Frame &frame)
 {
     switch (frame.type) {
-    case MessageType::Ack:         return handleAck(frame);
-    case MessageType::Info:        return handleInfo(frame.payload);
-    case MessageType::Settings:    return handleSettings(frame.payload);
-    case MessageType::Screen:      return handleScreen(frame.payload);
-    case MessageType::ScreenImage: return handleScreenImage(frame.payload);
-    case MessageType::MacroPress:  return handleMacroPress(frame);
-    default:                       return false;
+    case MessageType::Ack:            return handleAck(frame);
+    case MessageType::Info:           return handleInfo(frame.payload);
+    case MessageType::Settings:       return handleSettings(frame.payload);
+    case MessageType::Screen:         return handleScreen(frame.payload);
+    case MessageType::ScreenImage:    return handleScreenImage(frame.payload);
+    case MessageType::MacroPress:     return handleMacroPress(frame);
+    case MessageType::ObjectRequest:  return handleObjectRequest(frame.payload);
+    case MessageType::TransferStatus: return handleTransferStatus(frame.payload);
+    default:                          return false;
     }
 }
 
@@ -494,6 +498,29 @@ bool Device::handleMacroPress(const Frame &press)
 
     confirm(press);
     emit macroPressed(qFromLittleEndian<quint16>(press.payload.constData()));
+    return true;
+}
+
+bool Device::handleObjectRequest(const QByteArray &payload)
+{
+    if (payload.size() != ObjectRequestSize) return false;
+
+    const quint32 objectId = qFromLittleEndian<quint32>(payload.constData() + 1);
+    emit objectRequested(quint8(payload.at(0)), objectId);
+    return true;
+}
+
+bool Device::handleTransferStatus(const QByteArray &payload)
+{
+    if (payload.size() != TransferStatusSize) return false;
+    if (quint8(payload.at(4)) > quint8(TransferStatus::State::Failed)) return false;
+
+    TransferStatus status;
+    status.objectId = qFromLittleEndian<quint32>(payload.constData());
+    status.state = TransferStatus::State(payload.at(4));
+    status.error = quint8(payload.at(5));
+    status.nextOffset = qFromLittleEndian<quint32>(payload.constData() + 6);
+    emit transferStatusReceived(status);
     return true;
 }
 

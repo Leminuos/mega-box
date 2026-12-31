@@ -171,7 +171,7 @@ void MacroTile::drawContent(QPainter &painter) const
 
     QRect iconRect(0, 0, IconSize, IconSize);
     iconRect.moveCenter(badge.center());
-    const QString icon = m_key ? macroIconName(m_key->icon) : "macro_add";
+    const QString icon = m_key ? m_key->icon.source() : "macro_add";
     Theme::drawIcon(painter, icon, iconRect, m_key ? Theme::Accent : Theme::TextMuted);
 
     const QRect nameRect(NameMargin, NameTop, width() - 2 * NameMargin, NameHeight);

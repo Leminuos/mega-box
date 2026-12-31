@@ -6,6 +6,7 @@
 
 #include "../device/Device.h"
 #include "../platform/SystemActions.h"
+#include "TransferService.h"
 
 Q_LOGGING_CATEGORY(lcMacro, "macro")
 
@@ -34,7 +35,7 @@ QByteArray encodeLayout(const MacroLayout &layout, quint16 layoutId)
         if (!key) continue;
 
         const QByteArray name = key->name.toUtf8();
-        keyStream << quint8(slot) << key->id << quint32(key->icon) << quint8(name.size());
+        keyStream << quint8(slot) << key->id << key->icon.id() << quint8(name.size());
         keyStream.writeRawData(name.constData(), int(name.size()));
         ++keyCount;
     }
@@ -48,11 +49,15 @@ QByteArray encodeLayout(const MacroLayout &layout, quint16 layoutId)
 
 } // namespace
 
-MacroService::MacroService(Device *device, QObject *parent)
-    : QObject(parent), m_device(device), m_layout(MacroLayout::load())
+MacroService::MacroService(Device *device, TransferService *transfers, QObject *parent)
+    : QObject(parent),
+      m_device(device),
+      m_transfers(transfers),
+      m_layout(MacroLayout::load())
 {
     connect(m_device, &Device::macroPressed, this, &MacroService::runKey);
     connect(m_device, &Device::stateChanged, this, &MacroService::updateConnection);
+    connect(m_device, &Device::objectRequested, this, &MacroService::sendIcon);
 }
 
 const MacroLayout &MacroService::layout() const
@@ -82,6 +87,19 @@ void MacroService::updateConnection()
 void MacroService::sendLayout()
 {
     m_device->sendRequest(MessageType::SetMacroPage, encodeLayout(m_layout, ++m_layoutId));
+}
+
+void MacroService::sendIcon(quint8 kind, quint32 iconId)
+{
+    if (kind != quint8(TransferService::Kind::MacroIcon)) return;
+
+    for (const std::optional<MacroKey> &key : m_layout.keys) {
+        if (!key || key->icon.id() != iconId) continue;
+
+        m_transfers->sendObject(TransferService::Kind::MacroIcon, key->icon.pixels());
+        return;
+    }
+    qCWarning(lcMacro) << "Box asked for unknown icon" << Qt::hex << iconId;
 }
 
 void MacroService::runKey(quint16 keyId)

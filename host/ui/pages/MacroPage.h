@@ -38,7 +38,21 @@ public:
      */
     void showTestResult(bool isDone);
 
+    /**
+     * Đổi icon của nút đang sửa.
+     *
+     * @param icon  Icon mới
+     */
+    void setKeyIcon(const MacroIcon &icon);
+
 signals:
+    /**
+     * Báo người dùng muốn xem mọi icon để chọn.
+     *
+     * @param current  Icon đang dùng
+     */
+    void iconListRequested(const MacroIcon &current);
+
     /**
      * Báo người dùng muốn dùng bộ nút vừa sửa.
      *
