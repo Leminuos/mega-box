@@ -22,15 +22,17 @@ MacroPanel::MacroPanel(QWidget *parent) : QWidget(parent), m_layout(new QHBoxLay
     m_layout->setContentsMargins(CompactPadding, CompactPadding, CompactPadding, CompactPadding);
 }
 
-void MacroPanel::setMacroLayout(const MacroLayout &layout)
+void MacroPanel::setPage(const MacroLayout::Page &page)
 {
     qDeleteAll(m_buttons);
     m_buttons.clear();
 
-    for (const std::optional<MacroKey> &key : layout.keys) {
+    bool hasEmptySlot = false;
+    for (const std::optional<MacroKey> &key : page) {
         if (key) addButton(new MacroButton(key->icon.source(), key->name));
+        else hasEmptySlot = true;
     }
-    if (layout.firstEmptySlot()) {
+    if (hasEmptySlot) {
         addButton(new MacroButton("macro_add", "Thêm nút", MacroButton::Variant::Add));
     }
 }

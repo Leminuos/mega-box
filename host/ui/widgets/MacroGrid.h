@@ -20,9 +20,9 @@ public:
     /**
      * Đổi các nút đang hiện.
      *
-     * @param layout  Bộ nút cần hiện
+     * @param page  Trang nút cần hiện
      */
-    void setMacroLayout(const MacroLayout &layout);
+    void setPage(const MacroLayout::Page &page);
 
     /**
      * Đánh dấu ô đang chọn.

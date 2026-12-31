@@ -17,6 +17,7 @@
 #include "pages/SettingsPage.h"
 #include "widgets/ConfirmDialog.h"
 #include "widgets/IconDialog.h"
+#include "widgets/ProfileDialog.h"
 
 using namespace std::chrono_literals;
 
@@ -48,7 +49,8 @@ MainWindow::MainWindow(
       m_monitorPage(new MonitorPage),
       m_settingsPage(new SettingsPage),
       m_resetDialog(new ConfirmDialog(ResetTitle, ResetMessage, "Đặt lại")),
-      m_iconDialog(new IconDialog)
+      m_iconDialog(new IconDialog),
+      m_profileDialog(new ProfileDialog)
 {
     setWindowTitle("Mega Box Studio");
     setWindowFlag(Qt::WindowMaximizeButtonHint, false);
@@ -65,6 +67,7 @@ MainWindow::MainWindow(
     layout->addWidget(m_pages, 1, 1);
     layout->addWidget(m_resetDialog, 1, 0, 1, 2);
     layout->addWidget(m_iconDialog, 1, 0, 1, 2);
+    layout->addWidget(m_profileDialog, 1, 0, 1, 2);
 
     connect(m_sidebar, &Sidebar::itemSelected, m_pages, &QStackedWidget::setCurrentIndex);
     connect(m_device, &Device::stateChanged, this, &MainWindow::updateConnection);
@@ -139,21 +142,51 @@ void MainWindow::updateMonitorDevices()
     m_monitorPage->setDevices(disks, SystemStats::readNetworkAdapters());
 }
 
-void MainWindow::updateMacroLayout()
+void MainWindow::updateMacroProfiles()
 {
-    m_overviewPage->setMacroLayout(m_macros->layout());
-    m_macroPage->setMacroLayout(m_macros->layout());
+    m_macroPage->setProfiles(m_macros->profiles());
+    updateActiveProfile();
+}
+
+void MainWindow::updateActiveProfile()
+{
+    const bool isPinned = m_macros->pinnedProfileId() != MacroService::NoPin;
+    m_overviewPage->setMacroProfiles(
+        m_macros->profiles(),
+        m_macros->activeProfileId(),
+        isPinned
+    );
 }
 
 void MainWindow::connectMacroPage()
 {
-    connect(m_macroPage, &MacroPage::layoutApplied, m_macros, &MacroService::setLayout);
+    connect(m_macroPage, &MacroPage::profilesApplied, m_macros, &MacroService::setProfiles);
     connect(m_macroPage, &MacroPage::testRequested, m_macros, &MacroService::testAction);
     connect(m_macros, &MacroService::actionTested, m_macroPage, &MacroPage::showTestResult);
-    connect(m_macros, &MacroService::layoutChanged, this, &MainWindow::updateMacroLayout);
+    connect(m_macros, &MacroService::profilesChanged, this, &MainWindow::updateMacroProfiles);
+    connect(
+        m_macros,
+        &MacroService::activeProfileChanged,
+        this,
+        &MainWindow::updateActiveProfile
+    );
+    connect(m_macroPage, &MacroPage::manageRequested, m_profileDialog, &ProfileDialog::open);
+    connect(m_profileDialog, &ProfileDialog::profilesEdited, m_macroPage, &MacroPage::editProfiles);
+    connect(
+        m_overviewPage,
+        &OverviewPage::macroProfilePicked,
+        m_macros,
+        &MacroService::setPinnedProfile
+    );
+    connect(
+        m_overviewPage,
+        &OverviewPage::automaticProfilePicked,
+        m_macros,
+        [this] { m_macros->setPinnedProfile(MacroService::NoPin); }
+    );
     connect(m_macroPage, &MacroPage::iconListRequested, m_iconDialog, &IconDialog::open);
     connect(m_iconDialog, &IconDialog::iconPicked, m_macroPage, &MacroPage::setKeyIcon);
-    updateMacroLayout();
+    updateMacroProfiles();
 }
 
 void MainWindow::addPages()
@@ -221,6 +254,7 @@ void MainWindow::addPage(const QString &icon, Page *page)
 
 void MainWindow::openMacroPage()
 {
+    m_macroPage->openProfile(m_macros->activeProfileId());
     m_sidebar->selectItem(m_pages->indexOf(m_macroPage));
 }
 

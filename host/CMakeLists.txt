@@ -18,6 +18,8 @@ qt_add_executable(megabox-studio
     device/TransferStatus.h
     platform/PingMonitor.cpp
     platform/PingMonitor.h
+    platform/RunningApps.h
+    platform/RunningAppsWindows.cpp
     platform/SystemActions.h
     platform/SystemActionsWindows.cpp
     platform/SystemStats.h
@@ -35,6 +37,8 @@ qt_add_executable(megabox-studio
     services/MacroIcon.h
     services/MacroLayout.cpp
     services/MacroLayout.h
+    services/MacroProfiles.cpp
+    services/MacroProfiles.h
     services/MacroService.cpp
     services/MacroService.h
     services/PcStatsService.cpp
@@ -119,6 +123,8 @@ qt_add_executable(megabox-studio
     ui/widgets/Overlay.h
     ui/widgets/PercentLabel.cpp
     ui/widgets/PercentLabel.h
+    ui/widgets/ProfileDialog.cpp
+    ui/widgets/ProfileDialog.h
     ui/widgets/SegmentedControl.cpp
     ui/widgets/SegmentedControl.h
     ui/widgets/ShortcutField.cpp
@@ -204,6 +210,7 @@ target_link_libraries(megabox-studio PRIVATE
     Qt6::SerialPort
     Qt6::Svg
     Qt6::Widgets
+    dwmapi
     iphlpapi
     pdh
     wtsapi32

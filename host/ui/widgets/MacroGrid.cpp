@@ -58,10 +58,10 @@ MacroGrid::MacroGrid(QWidget *parent) : QWidget(parent)
     }
 }
 
-void MacroGrid::setMacroLayout(const MacroLayout &layout)
+void MacroGrid::setPage(const MacroLayout::Page &page)
 {
     for (int slot = 0; slot < MacroLayout::SlotCount; ++slot)
-        m_tiles[slot]->setKey(layout.keys[slot]);
+        m_tiles[slot]->setKey(page[slot]);
 }
 
 void MacroGrid::setCurrentSlot(int slot)

@@ -7,28 +7,61 @@
 
 #include "../Theme.h"
 #include "../widgets/ApplyBar.h"
+#include "../widgets/Button.h"
+#include "../widgets/ComboBox.h"
 #include "../widgets/MacroEditor.h"
 #include "../widgets/MacroGrid.h"
+#include "../widgets/SegmentedControl.h"
 #include "../widgets/TextLabel.h"
 
 namespace {
 
 constexpr int SectionGap = 24;
 constexpr int HintGap = 14;
+constexpr int BarGap = 10;
+constexpr int PageButtonGap = 8;
+constexpr int ProfileBoxWidth = 170;
+
+// Nhiều trang hơn thì chỉ hiện số để vừa bề ngang của lưới
+constexpr int MaxNamedPages = 4;
 
 const QString NewKeyName = "Nút mới";
 const QString HintText = "Kéo nút để đổi chỗ. Dùng bàn phím: chọn nút rồi bấm Alt + phím mũi tên.";
-const QString ConnectedText = "Box đang dùng bộ nút này";
-const QString DisconnectedText = "Chưa có box, bộ nút sẽ được gửi khi kết nối";
+const QString EmptySlotText = "Bấm một nút để sửa, bấm ô trống để thêm nút.";
+const QString EmptyProfileText = "Hồ sơ này chưa có nút nào.\nBấm một ô trống để tạo nút.";
+const QString ConnectedText = "Mọi thay đổi đã được áp dụng";
+const QString DisconnectedText = "Chưa có box, các nút sẽ được gửi khi kết nối";
+
+QString profileNote(const MacroProfile &profile)
+{
+    if (profile.id == MacroProfiles::DefaultId) return "Dùng khi không có hồ sơ nào khớp";
+    if (profile.app.isEmpty()) return "Không tự bật";
+    return "Tự bật khi mở " + profile.app;
+}
+
+QStringList pageNames(int count)
+{
+    const QString format = count > MaxNamedPages ? "%1" : "Trang %1";
+    QStringList names;
+    for (int page = 1; page <= count; ++page)
+        names.append(format.arg(page));
+    return names;
+}
 
 } // namespace
 
 MacroPage::MacroPage(QWidget *parent)
     : Page("Macro", parent),
+      m_profileBox(new ComboBox("Hồ sơ", {})),
+      m_profileNote(new TextLabel({}, Theme::TextStyle::Note, Theme::TextMuted)),
       m_grid(new MacroGrid),
+      m_pageControl(new SegmentedControl("Trang", pageNames(1))),
+      m_addPageButton(new Button("Thêm trang")),
+      m_removePageButton(new Button("Xóa trang")),
       m_editor(new MacroEditor),
       m_applyBar(new ApplyBar)
 {
+    addHeaderWidget(createProfileBar());
     connect(m_editor, &MacroEditor::keyEdited, this, &MacroPage::changeKey);
     connect(m_editor, &MacroEditor::duplicateRequested, this, &MacroPage::duplicateKey);
     connect(m_editor, &MacroEditor::removeRequested, this, &MacroPage::removeKey);
@@ -39,7 +72,7 @@ MacroPage::MacroPage(QWidget *parent)
         m_applyBar,
         &ApplyBar::applyRequested,
         this,
-        [this] { emit layoutApplied(m_draft); }
+        [this] { emit profilesApplied(m_draft); }
     );
 
     auto *content = new QHBoxLayout;
@@ -52,13 +85,27 @@ MacroPage::MacroPage(QWidget *parent)
     contentLayout()->setContentsMargins(0, 0, 0, 0);
     contentLayout()->addLayout(content, 1);
     contentLayout()->addWidget(m_applyBar);
-    setMacroLayout({});
+    showProfile();
 }
 
-void MacroPage::setMacroLayout(const MacroLayout &layout)
+void MacroPage::setProfiles(const MacroProfiles &profiles)
 {
-    m_applied = layout;
+    m_applied = profiles;
     discardChanges();
+}
+
+void MacroPage::openProfile(int id)
+{
+    m_profileId = id;
+    m_currentPage = 0;
+    showProfile();
+}
+
+void MacroPage::editProfiles(const MacroProfiles &profiles, int currentId)
+{
+    m_draft = profiles;
+    if (currentId == m_profileId) showProfile();
+    else openProfile(currentId);
 }
 
 void MacroPage::setConnected(bool isConnected)
@@ -77,6 +124,35 @@ void MacroPage::setKeyIcon(const MacroIcon &icon)
     m_editor->changeIcon(icon);
 }
 
+QWidget *MacroPage::createProfileBar()
+{
+    m_profileBox->setFixedWidth(ProfileBoxWidth);
+    connect(
+        m_profileBox,
+        &ComboBox::activated,
+        this,
+        [this](int index) { openProfile(m_draft.items.at(index).id); }
+    );
+
+    auto *manageButton = new Button("Quản lý hồ sơ");
+    connect(
+        manageButton,
+        &Button::clicked,
+        this,
+        [this] { emit manageRequested(m_draft, m_profileId); }
+    );
+
+    auto *bar = new QWidget;
+    auto *layout = new QHBoxLayout(bar);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(BarGap);
+    layout->addWidget(new TextLabel("Hồ sơ", Theme::TextStyle::Body, Theme::TextMuted));
+    layout->addWidget(m_profileBox);
+    layout->addWidget(m_profileNote);
+    layout->addWidget(manageButton);
+    return bar;
+}
+
 QLayout *MacroPage::createGridSection()
 {
     connect(m_grid, &MacroGrid::slotClicked, this, &MacroPage::openSlot);
@@ -89,24 +165,108 @@ QLayout *MacroPage::createGridSection()
     auto *section = new QVBoxLayout;
     section->setSpacing(HintGap);
     section->addWidget(m_grid);
+    section->addLayout(createPageSection());
     section->addWidget(hint);
     section->addStretch();
     return section;
+}
+
+QLayout *MacroPage::createPageSection()
+{
+    connect(m_pageControl, &SegmentedControl::currentIndexChanged, this, &MacroPage::openPage);
+
+    m_addPageButton->setIconName("macro_add");
+    connect(m_addPageButton, &Button::clicked, this, &MacroPage::addPage);
+    m_removePageButton->setIconName("delete");
+    connect(m_removePageButton, &Button::clicked, this, &MacroPage::removePage);
+    auto *buttons = new QHBoxLayout;
+    buttons->setSpacing(PageButtonGap);
+    buttons->addWidget(m_addPageButton);
+    buttons->addWidget(m_removePageButton);
+    buttons->addStretch();
+
+    auto *section = new QVBoxLayout;
+    section->setSpacing(PageButtonGap);
+    section->addWidget(m_pageControl);
+    section->addLayout(buttons);
+    return section;
+}
+
+MacroLayout &MacroPage::draftLayout()
+{
+    return m_draft.items[m_draft.indexOf(m_profileId)].layout;
+}
+
+MacroLayout::Page &MacroPage::draftPage()
+{
+    return draftLayout().pages[m_currentPage];
+}
+
+std::optional<int> MacroPage::findRoomyPage() const
+{
+    // Ưu tiên trang đang mở, rồi tới các trang sau, cuối cùng vòng lại từ đầu
+    const MacroLayout &layout = m_draft.items.at(m_draft.indexOf(m_profileId)).layout;
+    const int pageCount = int(layout.pages.size());
+    for (int i = 0; i < pageCount; ++i) {
+        const int page = (m_currentPage + i) % pageCount;
+        if (layout.firstEmptySlot(page)) return page;
+    }
+    return std::nullopt;
+}
+
+void MacroPage::showProfile()
+{
+    // Hồ sơ đang mở có thể vừa bị xóa
+    const int index = m_draft.indexOf(m_profileId);
+    const MacroProfile &profile = m_draft.items.at(index);
+    m_profileId = profile.id;
+    m_profileBox->setItems(m_draft.names());
+    m_profileBox->setCurrentIndex(index);
+    m_profileNote->setText(profileNote(profile));
+
+    const int pageCount = int(profile.layout.pages.size());
+    openPage(qMin(m_currentPage, pageCount - 1));
+}
+
+void MacroPage::openPage(int page)
+{
+    const int pageCount = int(draftLayout().pages.size());
+    m_currentPage = page;
+    m_pageControl->setItems(pageNames(pageCount), page);
+    m_addPageButton->setEnabled(pageCount < MacroLayout::MaxPages);
+    m_removePageButton->setEnabled(pageCount > 1);
+    updateGrid();
+    selectSlot(m_currentSlot);
+}
+
+void MacroPage::addPage()
+{
+    QList<MacroLayout::Page> &pages = draftLayout().pages;
+    pages.append(MacroLayout::Page());
+    openPage(int(pages.size()) - 1);
+}
+
+void MacroPage::removePage()
+{
+    QList<MacroLayout::Page> &pages = draftLayout().pages;
+    pages.removeAt(m_currentPage);
+    openPage(qMin(m_currentPage, int(pages.size()) - 1));
 }
 
 void MacroPage::selectSlot(int slot)
 {
     m_currentSlot = slot;
     m_grid->setCurrentSlot(slot);
-    m_editor->setKey(m_draft.keys[slot]);
+    m_editor->setEmptyText(draftLayout().isEmpty() ? EmptyProfileText : EmptySlotText);
+    m_editor->setKey(draftPage()[slot]);
 }
 
 void MacroPage::openSlot(int slot)
 {
-    std::optional<MacroKey> &key = m_draft.keys[slot];
+    std::optional<MacroKey> &key = draftPage()[slot];
     if (!key) {
         MacroKey newKey;
-        newKey.id = m_draft.nextId();
+        newKey.id = m_draft.nextKeyId();
         newKey.name = NewKeyName;
         key = newKey;
         updateGrid();
@@ -116,32 +276,33 @@ void MacroPage::openSlot(int slot)
 
 void MacroPage::swapSlots(int from, int to)
 {
-    std::swap(m_draft.keys[from], m_draft.keys[to]);
+    std::swap(draftPage()[from], draftPage()[to]);
     updateGrid();
     selectSlot(to);
 }
 
 void MacroPage::changeKey(const MacroKey &key)
 {
-    m_draft.keys[m_currentSlot] = key;
+    draftPage()[m_currentSlot] = key;
     updateGrid();
 }
 
 void MacroPage::duplicateKey()
 {
-    const std::optional<int> slot = m_draft.firstEmptySlot();
-    if (!slot) return;
+    const std::optional<int> page = findRoomyPage();
+    if (!page) return;
 
-    MacroKey copy = *m_draft.keys[m_currentSlot];
-    copy.id = m_draft.nextId();
-    m_draft.keys[*slot] = copy;
-    updateGrid();
-    selectSlot(*slot);
+    MacroKey copy = *draftPage()[m_currentSlot];
+    copy.id = m_draft.nextKeyId();
+    const int slot = *draftLayout().firstEmptySlot(*page);
+    draftLayout().pages[*page][slot] = copy;
+    m_currentSlot = slot;
+    openPage(*page);
 }
 
 void MacroPage::removeKey()
 {
-    m_draft.keys[m_currentSlot].reset();
+    draftPage()[m_currentSlot].reset();
     updateGrid();
     selectSlot(m_currentSlot);
 }
@@ -149,27 +310,20 @@ void MacroPage::removeKey()
 void MacroPage::discardChanges()
 {
     m_draft = m_applied;
-    updateGrid();
-    selectSlot(m_currentSlot);
+    showProfile();
 }
 
 void MacroPage::updateGrid()
 {
-    m_grid->setMacroLayout(m_draft);
-    m_editor->setDuplicateEnabled(m_draft.firstEmptySlot().has_value());
+    m_grid->setPage(draftPage());
+    m_editor->setDuplicateEnabled(findRoomyPage().has_value());
     updateBar();
 }
 
 void MacroPage::updateBar()
 {
-    m_applyBar->setState(changeCount(), m_isConnected ? ConnectedText : DisconnectedText);
-}
-
-int MacroPage::changeCount() const
-{
-    int count = 0;
-    for (int slot = 0; slot < MacroLayout::SlotCount; ++slot) {
-        if (!(m_draft.keys[slot] == m_applied.keys[slot])) ++count;
-    }
-    return count;
+    m_applyBar->setState(
+        m_draft.countChanges(m_applied),
+        m_isConnected ? ConnectedText : DisconnectedText
+    );
 }

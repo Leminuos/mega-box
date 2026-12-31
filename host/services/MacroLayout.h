@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QList>
 #include <QString>
 
 #include <array>
@@ -14,7 +15,7 @@
 struct MacroKey {
     static constexpr int MaxNameLength = 12;   /* Số ký tự nhiều nhất của tên */
 
-    quint16 id = 0;       /* Mã nút, không trùng nhau trong một bộ */
+    quint16 id = 0;       /* Mã nút, không trùng nhau trong mọi hồ sơ */
     QString name;         /* Tên hiện trên nút */
     MacroIcon icon;       /* Icon hiện trên nút */
     MacroAction action;   /* Việc cần làm khi chạm nút */
@@ -29,24 +30,17 @@ struct MacroKey {
 };
 
 /**
- * Bộ nút macro của box, lưu trên PC.
+ * Bộ nút macro, gồm một hoặc nhiều trang.
  */
 struct MacroLayout {
-    static constexpr int SlotCount = 6;   /* Số ô trên lưới, từ trái sang phải rồi xuống dòng */
+    static constexpr int SlotCount = 6;   /* Số ô một trang, từ trái sang phải rồi xuống dòng */
+    static constexpr int MaxPages = 8;    /* Số trang nhiều nhất */
 
-    std::array<std::optional<MacroKey>, SlotCount> keys;    /* Trống là ô không có nút */
+    using Page = std::array<std::optional<MacroKey>, SlotCount>;   /* Trống là ô không có nút */
 
-    /**
-     * Đọc bộ nút đã lưu.
-     *
-     * @return Bộ nút đã lưu, chưa lưu lần nào thì là bộ mẫu
-     */
-    static MacroLayout load();
+    QList<Page> pages{Page()};            /* Luôn có ít nhất một trang */
 
-    /**
-     * Lưu bộ nút.
-     */
-    void save() const;
+    bool operator==(const MacroLayout &other) const { return pages == other.pages; }
 
     /**
      * Tìm nút theo mã.
@@ -57,16 +51,17 @@ struct MacroLayout {
     std::optional<MacroKey> findKey(quint16 id) const;
 
     /**
-     * Tạo mã cho nút mới.
+     * Cho biết bộ nút chưa có nút nào.
      *
-     * @return Mã chưa nút nào trong bộ dùng
+     * @return true nếu mọi ô đều trống
      */
-    quint16 nextId() const;
+    bool isEmpty() const;
 
     /**
-     * Tìm ô trống đầu tiên.
+     * Tìm ô trống đầu tiên của một trang.
      *
-     * @return Vị trí ô, trống nếu đã đủ nút
+     * @param page  Trang cần tìm, tính từ 0
+     * @return Vị trí ô, trống nếu trang đã đủ nút
      */
-    std::optional<int> firstEmptySlot() const;
+    std::optional<int> firstEmptySlot(int page) const;
 };

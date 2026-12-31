@@ -40,6 +40,15 @@ SegmentedControl::SegmentedControl(
     setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 }
 
+void SegmentedControl::setItems(const QStringList &items, int current)
+{
+    m_items = items;
+    m_currentIndex = current;
+    setAccessibleDescription(items.value(current));
+    updateGeometry();
+    update();
+}
+
 int SegmentedControl::currentIndex() const
 {
     return m_currentIndex;

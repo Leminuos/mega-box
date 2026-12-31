@@ -21,9 +21,9 @@ public:
     /**
      * Thay toàn bộ nút đang hiện.
      *
-     * @param layout  Bộ nút đang dùng
+     * @param page  Trang nút cần hiện
      */
-    void setMacroLayout(const MacroLayout &layout);
+    void setPage(const MacroLayout::Page &page);
 
 signals:
     /**

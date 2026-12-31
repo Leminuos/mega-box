@@ -13,6 +13,7 @@ class MonitorPage;
 class OverviewPage;
 class Page;
 class PcStatsService;
+class ProfileDialog;
 class QStackedWidget;
 class SettingsPage;
 class Sidebar;
@@ -30,7 +31,7 @@ public:
      *
      * @param device   Box mà cửa sổ hiển thị và điều khiển, phải tồn tại lâu hơn cửa sổ
      * @param pcStats  Nơi lấy số liệu PC, phải tồn tại lâu hơn cửa sổ
-     * @param macros   Nơi giữ bộ nút macro, phải tồn tại lâu hơn cửa sổ
+     * @param macros   Nơi giữ các hồ sơ macro, phải tồn tại lâu hơn cửa sổ
      */
     MainWindow(
         Device *device,
@@ -55,7 +56,8 @@ private:
     void updateScreen();
     void updateScreenImage();
     void updateMonitorDevices();
-    void updateMacroLayout();
+    void updateMacroProfiles();
+    void updateActiveProfile();
     void connectMacroPage();
     void addPages();
     void addPage(const QString &icon, Page *page);
@@ -73,5 +75,6 @@ private:
     SettingsPage *m_settingsPage;
     ConfirmDialog *m_resetDialog;
     IconDialog *m_iconDialog;
+    ProfileDialog *m_profileDialog;
     QTimer m_uptimeTimer;
 };

@@ -26,6 +26,14 @@ public:
     );
 
     /**
+     * Thay các lựa chọn. Không phát currentIndexChanged().
+     *
+     * @param items    Các lựa chọn từ trái sang phải
+     * @param current  Vị trí lựa chọn được bật, tính từ 0
+     */
+    void setItems(const QStringList &items, int current);
+
+    /**
      * Lấy lựa chọn đang bật.
      *
      * @return Vị trí trong danh sách, tính từ 0

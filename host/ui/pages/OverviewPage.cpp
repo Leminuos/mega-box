@@ -28,6 +28,8 @@ constexpr int LabelGap = 8;
 constexpr int MacroSectionGap = 36;
 constexpr int MacroPanelGap = 14;
 constexpr int MacroPanelHeight = 136;
+constexpr int ProfileGap = 14;
+constexpr int ProfileBoxWidth = 240;
 
 const QString UnknownValue = "–";
 
@@ -104,6 +106,7 @@ OverviewPage::OverviewPage(QWidget *parent)
       m_uptimeValue(createValueLabel()),
       m_brightnessSlider(new Slider("Độ sáng")),
       m_volumeSlider(new Slider("Âm lượng loa")),
+      m_profileBox(new ComboBox("Hồ sơ macro", {})),
       m_macroPanel(new MacroPanel)
 {
     addHeaderWidget(m_pauseButton);
@@ -181,9 +184,18 @@ void OverviewPage::setPaused(bool isPaused)
     m_pauseButton->setIconName(isPaused ? "play" : "pause");
 }
 
-void OverviewPage::setMacroLayout(const MacroLayout &layout)
+void OverviewPage::setMacroProfiles(const MacroProfiles &profiles, int activeId, bool isPinned)
 {
-    m_macroPanel->setMacroLayout(layout);
+    m_profileIds.clear();
+    for (const MacroProfile &profile : profiles.items)
+        m_profileIds.append(profile.id);
+
+    const int index = profiles.indexOf(activeId);
+    const MacroProfile &active = profiles.items.at(index);
+    const QString automatic = isPinned ? "Tự động" : QString("Tự động (%1)").arg(active.name);
+    m_profileBox->setItems(QStringList(automatic) + profiles.names());
+    m_profileBox->setCurrentIndex(isPinned ? index + 1 : 0);
+    m_macroPanel->setPage(active.layout.pages.first());
 }
 
 QWidget *OverviewPage::createDashboard()
@@ -255,6 +267,12 @@ void OverviewPage::changeVolume(int percent)
     emit settingsEdited(m_settings);
 }
 
+void OverviewPage::pickMacroProfile(int index)
+{
+    if (index == 0) emit automaticProfilePicked();
+    else emit macroProfilePicked(m_profileIds.at(index - 1));
+}
+
 QVBoxLayout *OverviewPage::createDeviceSection()
 {
     connect(m_brightnessSlider, &Slider::valueEdited, this, &OverviewPage::changeBrightness);
@@ -296,8 +314,13 @@ QVBoxLayout *OverviewPage::createMacroSection()
     connect(editButton, &LinkButton::clicked, this, &OverviewPage::macroEditRequested);
     connect(m_macroPanel, &MacroPanel::editRequested, this, &OverviewPage::macroEditRequested);
 
+    m_profileBox->setFixedWidth(ProfileBoxWidth);
+    connect(m_profileBox, &ComboBox::activated, this, &OverviewPage::pickMacroProfile);
+
     auto *header = new QHBoxLayout;
-    header->addWidget(new TextLabel("Nút macro", Theme::TextStyle::SectionTitle));
+    header->setSpacing(ProfileGap);
+    header->addWidget(new TextLabel("Hồ sơ macro", Theme::TextStyle::SectionTitle));
+    header->addWidget(m_profileBox);
     header->addStretch();
     header->addWidget(editButton);
 

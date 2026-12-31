@@ -3,12 +3,18 @@
 #include <QDataStream>
 #include <QKeySequence>
 #include <QLoggingCategory>
+#include <QSettings>
+
+#include <chrono>
 
 #include "../device/Device.h"
+#include "../platform/RunningApps.h"
 #include "../platform/SystemActions.h"
 #include "TransferService.h"
 
 Q_LOGGING_CATEGORY(lcMacro, "macro")
+
+using namespace std::chrono_literals;
 
 // Giá trị của MACRO_RESULT, xem docs/protocol.md
 enum class MacroService::Result : quint8 {
@@ -19,19 +25,20 @@ enum class MacroService::Result : quint8 {
 
 namespace {
 
-// Payload của SET_MACRO_PAGE, box hiện có một trang
-QByteArray encodeLayout(const MacroLayout &layout, quint16 layoutId)
-{
-    constexpr quint8 Page = 0;
-    constexpr quint8 PageCount = 1;
-    constexpr quint8 IsSaved = 1;
+const QString PinnedKey = "macro/pinnedProfile";
 
+// Thấy cùng một app hai lần liền mới đổi hồ sơ, để box không nhảy khi lướt qua nhiều cửa sổ
+constexpr auto AppCheckInterval = 250ms;
+
+// Danh sách nút trong payload của SET_MACRO_PAGE, bắt đầu bằng số nút
+QByteArray encodeKeys(const MacroLayout::Page &page)
+{
     quint8 keyCount = 0;
     QByteArray keyData;
     QDataStream keyStream(&keyData, QIODevice::WriteOnly);
     keyStream.setByteOrder(QDataStream::LittleEndian);
     for (int slot = 0; slot < MacroLayout::SlotCount; ++slot) {
-        const std::optional<MacroKey> &key = layout.keys[slot];
+        const std::optional<MacroKey> &key = page[slot];
         if (!key) continue;
 
         const QByteArray name = key->name.toUtf8();
@@ -40,11 +47,7 @@ QByteArray encodeLayout(const MacroLayout &layout, quint16 layoutId)
         ++keyCount;
     }
 
-    QByteArray payload;
-    QDataStream stream(&payload, QIODevice::WriteOnly);
-    stream.setByteOrder(QDataStream::LittleEndian);
-    stream << layoutId << Page << PageCount << IsSaved << keyCount;
-    return payload + keyData;
+    return char(keyCount) + keyData;
 }
 
 } // namespace
@@ -53,24 +56,47 @@ MacroService::MacroService(Device *device, TransferService *transfers, QObject *
     : QObject(parent),
       m_device(device),
       m_transfers(transfers),
-      m_layout(MacroLayout::load())
+      m_profiles(MacroProfiles::load()),
+      m_pinnedId(QSettings().value(PinnedKey, NoPin).toInt())
 {
     connect(m_device, &Device::macroPressed, this, &MacroService::runKey);
     connect(m_device, &Device::stateChanged, this, &MacroService::updateConnection);
     connect(m_device, &Device::objectRequested, this, &MacroService::sendIcon);
+    connect(&m_appTimer, &QTimer::timeout, this, &MacroService::checkForegroundApp);
+    m_appTimer.start(AppCheckInterval);
+    updateActiveProfile();
 }
 
-const MacroLayout &MacroService::layout() const
+const MacroProfiles &MacroService::profiles() const
 {
-    return m_layout;
+    return m_profiles;
 }
 
-void MacroService::setLayout(const MacroLayout &layout)
+void MacroService::setProfiles(const MacroProfiles &profiles)
 {
-    m_layout = layout;
-    m_layout.save();
-    sendLayout();
-    emit layoutChanged();
+    m_profiles = profiles;
+    m_profiles.save();
+    updateActiveProfile();
+    sendProfiles();
+    emit profilesChanged();
+}
+
+int MacroService::activeProfileId() const
+{
+    return m_activeId;
+}
+
+int MacroService::pinnedProfileId() const
+{
+    return m_pinnedId;
+}
+
+void MacroService::setPinnedProfile(int id)
+{
+    m_pinnedId = id;
+    QSettings().setValue(PinnedKey, id);
+    if (updateActiveProfile()) sendProfile(m_activeId);
+    emit activeProfileChanged();
 }
 
 void MacroService::testAction(const MacroAction &action)
@@ -81,30 +107,76 @@ void MacroService::testAction(const MacroAction &action)
 
 void MacroService::updateConnection()
 {
-    if (m_device->state() == Device::State::Connected) sendLayout();
+    if (m_device->state() == Device::State::Connected) sendProfiles();
 }
 
-void MacroService::sendLayout()
+void MacroService::checkForegroundApp()
 {
-    m_device->sendRequest(MessageType::SetMacroPage, encodeLayout(m_layout, ++m_layoutId));
+    const QString app = RunningApps::foreground();
+    const bool isSteady = app == m_seenApp;
+    m_seenApp = app;
+    if (app.isEmpty() || !isSteady || app == m_currentApp) return;
+
+    m_currentApp = app;
+    if (!updateActiveProfile()) return;
+
+    sendProfile(m_activeId);
+    emit activeProfileChanged();
+}
+
+bool MacroService::updateActiveProfile()
+{
+    const bool isPinned = m_profiles.items.at(m_profiles.indexOf(m_pinnedId)).id == m_pinnedId;
+    if (!isPinned) m_pinnedId = NoPin;
+
+    const int id = isPinned ? m_pinnedId : m_profiles.idForApp(m_currentApp);
+    if (id == m_activeId) return false;
+
+    m_activeId = id;
+    qCInfo(lcMacro) << "Using profile" << id;
+    return true;
+}
+
+void MacroService::sendProfiles()
+{
+    // Hồ sơ Mặc định luôn được gửi để box có bản mới nhất cho lúc không có app
+    sendProfile(MacroProfiles::DefaultId);
+    if (m_activeId != MacroProfiles::DefaultId) sendProfile(m_activeId);
+}
+
+void MacroService::sendProfile(int id)
+{
+    const MacroLayout &layout = m_profiles.items.at(m_profiles.indexOf(id)).layout;
+    const bool isSaved = id == MacroProfiles::DefaultId;
+    ++m_layoutId;
+
+    for (int page = 0; page < layout.pages.size(); ++page) {
+        QByteArray payload;
+        QDataStream stream(&payload, QIODevice::WriteOnly);
+        stream.setByteOrder(QDataStream::LittleEndian);
+        stream << m_layoutId << quint8(page) << quint8(layout.pages.size()) << quint8(isSaved);
+        m_device->sendRequest(
+            MessageType::SetMacroPage,
+            payload + encodeKeys(layout.pages.at(page))
+        );
+    }
 }
 
 void MacroService::sendIcon(quint8 kind, quint32 iconId)
 {
     if (kind != quint8(TransferService::Kind::MacroIcon)) return;
 
-    for (const std::optional<MacroKey> &key : m_layout.keys) {
-        if (!key || key->icon.id() != iconId) continue;
-
-        m_transfers->sendObject(TransferService::Kind::MacroIcon, key->icon.pixels());
+    const std::optional<MacroIcon> icon = m_profiles.findIcon(iconId);
+    if (!icon) {
+        qCWarning(lcMacro) << "Box asked for unknown icon" << Qt::hex << iconId;
         return;
     }
-    qCWarning(lcMacro) << "Box asked for unknown icon" << Qt::hex << iconId;
+    m_transfers->sendObject(TransferService::Kind::MacroIcon, icon->pixels());
 }
 
 void MacroService::runKey(quint16 keyId)
 {
-    const std::optional<MacroKey> key = m_layout.findKey(keyId);
+    const std::optional<MacroKey> key = m_profiles.findKey(keyId);
     if (!key) {
         qCWarning(lcMacro) << "Key" << keyId << "has no action";
         sendResult(keyId, Result::UnknownKey);

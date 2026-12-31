@@ -36,6 +36,13 @@ public:
     void setKey(const std::optional<MacroKey> &key);
 
     /**
+     * Đổi hướng dẫn hiện khi ô đang chọn không có nút.
+     *
+     * @param text  Nội dung hướng dẫn
+     */
+    void setEmptyText(const QString &text);
+
+    /**
      * Đổi icon của nút đang sửa rồi phát keyEdited().
      *
      * @param icon  Icon mới
@@ -45,7 +52,7 @@ public:
     /**
      * Bật hoặc tắt nút Nhân bản.
      *
-     * @param isEnabled  false khi lưới không còn ô trống
+     * @param isEnabled  false khi hồ sơ không còn ô trống
      */
     void setDuplicateEnabled(bool isEnabled);
 
@@ -116,6 +123,7 @@ private:
 
     MacroKey m_key;
     QStackedLayout *m_views;
+    TextLabel *m_emptyText;
     IconBadge *m_badge;
     TextLabel *m_testStatus;
     Button *m_testButton;

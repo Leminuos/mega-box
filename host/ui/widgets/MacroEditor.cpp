@@ -75,6 +75,7 @@ TextLabel *createNote(const QString &text)
 MacroEditor::MacroEditor(QWidget *parent)
     : Card(parent),
       m_views(new QStackedLayout(this)),
+      m_emptyText(createNote({})),
       m_badge(new IconBadge("macro_app", Theme::Accent)),
       m_testStatus(createNote({})),
       m_testButton(new Button(TestText)),
@@ -93,9 +94,8 @@ MacroEditor::MacroEditor(QWidget *parent)
       m_folderField(new TextField("Thư mục chạy")),
       m_duplicateButton(new Button("Nhân bản"))
 {
-    TextLabel *emptyText = createNote("Bấm một nút để sửa, bấm ô trống để thêm nút.");
-    emptyText->setAlignment(Qt::AlignCenter);
-    m_views->addWidget(emptyText);
+    m_emptyText->setAlignment(Qt::AlignCenter);
+    m_views->addWidget(m_emptyText);
     m_views->addWidget(createForm());
 
     m_countdownTimer.setInterval(1s);
@@ -115,6 +115,11 @@ void MacroEditor::setKey(const std::optional<MacroKey> &key)
     m_nameField->setText(key->name);
     updateNameCount();
     showAction(key->action);
+}
+
+void MacroEditor::setEmptyText(const QString &text)
+{
+    m_emptyText->setText(text);
 }
 
 void MacroEditor::changeIcon(const MacroIcon &icon)

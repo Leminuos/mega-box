@@ -1,7 +1,7 @@
 #pragma once
 
 #include "../../device/Device.h"
-#include "../../services/MacroLayout.h"
+#include "../../services/MacroProfiles.h"
 #include "Page.h"
 
 class BoxPreview;
@@ -76,11 +76,13 @@ public:
     void setPaused(bool isPaused);
 
     /**
-     * Đổi các nút macro đang hiện.
+     * Đổi hồ sơ macro và các nút đang hiện.
      *
-     * @param layout  Bộ nút đang dùng
+     * @param profiles  Các hồ sơ
+     * @param activeId  Hồ sơ box đang dùng
+     * @param isPinned  true khi người dùng giữ hồ sơ này, false khi tự đổi theo app
      */
-    void setMacroLayout(const MacroLayout &layout);
+    void setMacroProfiles(const MacroProfiles &profiles, int activeId, bool isPinned);
 
 signals:
     /**
@@ -96,6 +98,18 @@ signals:
      * @param settings  Toàn bộ cài đặt mới
      */
     void settingsEdited(const BoxSettings &settings);
+
+    /**
+     * Báo người dùng muốn giữ một hồ sơ macro.
+     *
+     * @param id  Mã hồ sơ
+     */
+    void macroProfilePicked(int id);
+
+    /**
+     * Báo người dùng muốn hồ sơ macro tự đổi theo app đang mở.
+     */
+    void automaticProfilePicked();
 
     /**
      * Báo người dùng muốn sửa nút macro.
@@ -137,6 +151,7 @@ private:
     QVBoxLayout *createMacroSection();
     void changeBrightness(int percent);
     void changeVolume(int percent);
+    void pickMacroProfile(int index);
 
     QStackedLayout *m_views;
     ConnectionGuide *m_guide;
@@ -151,5 +166,7 @@ private:
     Slider *m_volumeSlider;
     BoxSettings m_settings;
     bool m_isPaused = false;
+    QList<int> m_profileIds;   /* Theo thứ tự trong ô chọn, sau mục Tự động */
+    ComboBox *m_profileBox;
     MacroPanel *m_macroPanel;
 };
