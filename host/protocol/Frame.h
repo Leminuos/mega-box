@@ -31,9 +31,11 @@ enum class MessageType : quint8 {
     PcStats = 0x43,       /* Số liệu PC tại một thời điểm */
     PcDisks = 0x44,       /* Các ổ đĩa của PC */
     Media = 0x45,         /* Bài đang phát */
+    Audio = 0x46,         /* Âm lượng của PC */
     MacroResult = 0x4A,   /* Kết quả chạy một phím macro */
     MacroPress = 0x70,    /* Người dùng chạm một phím macro trên box */
     MediaCommand = 0x71,  /* Người dùng điều khiển nhạc trên box */
+    SetVolume = 0x72,     /* Người dùng đổi âm lượng PC trên box */
     TransferBegin = 0x90,    /* App bắt đầu gửi một khối dữ liệu lớn */
     TransferData = 0x91,     /* Một phần của khối */
     TransferStatus = 0x92,   /* Box báo tiến độ nhận */

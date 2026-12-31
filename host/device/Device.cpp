@@ -30,6 +30,7 @@ constexpr int InfoFixedSize = 6;
 constexpr int SettingsSize = 7;
 constexpr int MaxPercent = 100;
 constexpr int MediaCommandSize = 5;
+constexpr int SetVolumeSize = 3;
 constexpr int ObjectRequestSize = 5;
 constexpr int TransferStatusSize = 10;
 
@@ -413,6 +414,7 @@ bool Device::handleMessage(const Frame &frame)
     case MessageType::ScreenImage:    return handleScreenImage(frame.payload);
     case MessageType::MacroPress:     return handleMacroPress(frame);
     case MessageType::MediaCommand:   return handleMediaCommand(frame);
+    case MessageType::SetVolume:      return handleSetVolume(frame);
     case MessageType::ObjectRequest:  return handleObjectRequest(frame.payload);
     case MessageType::TransferStatus: return handleTransferStatus(frame.payload);
     default:                          return false;
@@ -510,6 +512,16 @@ bool Device::handleMediaCommand(const Frame &command)
     confirm(command);
     const quint32 value = qFromLittleEndian<quint32>(command.payload.constData() + 1);
     emit mediaCommandReceived(quint8(command.payload.at(0)), value);
+    return true;
+}
+
+bool Device::handleSetVolume(const Frame &request)
+{
+    const QByteArray &payload = request.payload;
+    if (payload.size() != SetVolumeSize || quint8(payload.at(1)) > MaxPercent) return false;
+
+    confirm(request);
+    emit volumeRequested(quint8(payload.at(0)), quint8(payload.at(1)), payload.at(2) != 0);
     return true;
 }
 

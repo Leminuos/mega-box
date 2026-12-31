@@ -222,6 +222,15 @@ signals:
     void mediaCommandReceived(quint8 command, quint32 value);
 
     /**
+     * Báo người dùng vừa đổi âm lượng PC trên box.
+     *
+     * @param channelId  Mã kênh, 0 là âm lượng tổng
+     * @param percent    Âm lượng, 0 đến 100
+     * @param isMuted    true: tắt tiếng
+     */
+    void volumeRequested(quint8 channelId, int percent, bool isMuted);
+
+    /**
      * Báo box cần một khối dữ liệu mà mình chưa có.
      *
      * @param kind      Loại khối, xem docs/protocol.md
@@ -259,6 +268,7 @@ private:
     bool handleScreenImage(const QByteArray &payload);
     bool handleMacroPress(const Frame &press);
     bool handleMediaCommand(const Frame &command);
+    bool handleSetVolume(const Frame &request);
     bool handleObjectRequest(const QByteArray &payload);
     bool handleTransferStatus(const QByteArray &payload);
     void handlePortError(QSerialPort::SerialPortError error);

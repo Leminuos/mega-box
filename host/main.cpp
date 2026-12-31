@@ -2,6 +2,7 @@
 #include <QLoggingCategory>
 
 #include "device/Device.h"
+#include "services/AudioService.h"
 #include "services/LogService.h"
 #include "services/MacroService.h"
 #include "services/MediaService.h"
@@ -27,6 +28,7 @@ int main(int argc, char *argv[])
     TransferService transferService(&device);
     MacroService macroService(&device, &transferService);
     MediaService mediaService(&device, &transferService);
+    AudioService audioService(&device);
     PcStatsService pcStatsService(&device);
     MainWindow window(&device, &pcStatsService, &macroService);
     QObject::connect(&logService, &LogService::lineLogged, &window, &MainWindow::appendLog);

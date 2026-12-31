@@ -28,12 +28,16 @@ qt_add_executable(megabox-studio
     platform/SystemStatsCpu.cpp
     platform/SystemStatsNvidia.cpp
     platform/SystemStatsWindows.cpp
+    platform/SystemVolume.h
+    platform/SystemVolumeWindows.cpp
     protocol/Frame.cpp
     protocol/Frame.h
     protocol/ProtocolString.cpp
     protocol/ProtocolString.h
     protocol/ScreenImage.cpp
     protocol/ScreenImage.h
+    services/AudioService.cpp
+    services/AudioService.h
     services/LogService.cpp
     services/LogService.h
     services/MacroAction.h

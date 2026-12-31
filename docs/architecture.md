@@ -96,7 +96,7 @@ Khi một bước bị lỗi:
 | `TinyUSB` | 1 | 5 | Xử lý USB, gọi callback khi có dữ liệu hoặc khi cổng đóng mở |
 | `usb_rx` | Bất kỳ | 5 | Đọc dữ liệu từ PC, giải mã bản tin, chuyển tới `core` hoặc `ui` |
 | `taskLVGL` | Bất kỳ | 4 | Vẽ màn hình, đọc cảm ứng, chạy mọi callback và timer của giao diện |
-| `remote` | Bất kỳ | 2 | Báo thông tin box, cài đặt, màn đang mở, hình màn hình, phím macro vừa chạm và lệnh nhạc cho app. Lưu bộ phím macro |
+| `remote` | Bất kỳ | 2 | Báo thông tin box, cài đặt, màn đang mở, hình màn hình, phím macro vừa chạm, lệnh nhạc và âm lượng PC cho app. Lưu bộ phím macro |
 | `main` | 0 | 1 | Khởi động |
 
 ## 4. App
@@ -223,6 +223,7 @@ Các bước cụ thể nằm trong [custom.md](custom.md).
 | App hỏi Windows bài đang phát 4 lần mỗi giây, trên luồng riêng | Đơn giản hơn nhận sự kiện của Windows. Trình phát bị treo không làm đứng app | Box cập nhật chậm tối đa khoảng 0,25 giây |
 | App gửi vị trí bài khi đổi, khi tua và mỗi 10 giây, box tự đếm ở giữa | Thanh tiến độ chạy đều mà không phải gửi liên tục | Phát ở tốc độ khác 1x thì box lệch tối đa khoảng 1,5 giây |
 | App cắt ảnh bìa thành 116 × 116 RGB565, box chỉ giữ một ảnh trong PSRAM | Box không phải giải mã ảnh, không ghi flash mỗi lần đổi bài | Quay lại bài trước thì phải gửi lại ảnh |
+| App đọc âm lượng PC 4 lần mỗi giây | Đơn giản hơn nhận sự kiện của Windows, tự theo dõi khi người dùng đổi sang loa khác | Box cập nhật chậm tối đa khoảng 0,25 giây |
 | App tự khai báo các interface điều khiển nhạc của Windows | MinGW không có header này, C++/WinRT trong Windows SDK thì không dịch được bằng MinGW | Dùng thêm hàm mới thì phải tự khai báo |
 | Hai phân vùng app 4 MB (`firmware/partitions.csv`) | Đủ chỗ cho firmware lớn dần và để sẵn chỗ cập nhật từ app | Đổi vị trí phân vùng sau này phải nạp lại qua cáp |
 | App ping 1.1.1.1 mỗi giây để đo độ trễ và mất gói | Đo đúng đường ra internet, không phụ thuộc router | Gửi gói ra ngoài đều đặn, nên chỉ ping khi box đang kết nối và không tạm dừng gửi |
