@@ -29,6 +29,7 @@ enum class MessageType : quint8 {
     PcInfo = 0x42,        /* Phần ít thay đổi của số liệu PC */
     PcStats = 0x43,       /* Số liệu PC tại một thời điểm */
     PcDisks = 0x44,       /* Các ổ đĩa của PC */
+    MacroResult = 0x4A,   /* Kết quả chạy một phím macro */
     MacroPress = 0x70,    /* Người dùng chạm một phím macro trên box */
 };
 

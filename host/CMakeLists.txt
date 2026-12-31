@@ -17,6 +17,8 @@ qt_add_executable(megabox-studio
     device/Device.h
     platform/PingMonitor.cpp
     platform/PingMonitor.h
+    platform/SystemActions.h
+    platform/SystemActionsWindows.cpp
     platform/SystemStats.h
     platform/SystemStatsCpu.cpp
     platform/SystemStatsNvidia.cpp
@@ -27,6 +29,9 @@ qt_add_executable(megabox-studio
     protocol/ScreenImage.h
     services/LogService.cpp
     services/LogService.h
+    services/MacroAction.h
+    services/MacroService.cpp
+    services/MacroService.h
     services/PcStatsService.cpp
     services/PcStatsService.h
     services/PcStatsSettings.cpp
@@ -161,7 +166,14 @@ qt_add_resources(megabox-studio icons PREFIX /icons BASE assets/icons FILES
 
 target_compile_definitions(megabox-studio PRIVATE APP_VERSION="${PROJECT_VERSION}")
 target_compile_options(megabox-studio PRIVATE -Wall -Wextra)
-target_link_libraries(megabox-studio PRIVATE Qt6::SerialPort Qt6::Svg Qt6::Widgets iphlpapi pdh)
+target_link_libraries(megabox-studio PRIVATE
+    Qt6::SerialPort
+    Qt6::Svg
+    Qt6::Widgets
+    iphlpapi
+    pdh
+    wtsapi32
+)
 
 # Bản Debug giữ cửa sổ console để xem log
 set_target_properties(megabox-studio PROPERTIES

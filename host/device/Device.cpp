@@ -493,8 +493,7 @@ bool Device::handleMacroPress(const Frame &press)
     if (press.payload.size() != sizeof(quint16)) return false;
 
     confirm(press);
-    const quint16 keyId = qFromLittleEndian<quint16>(press.payload.constData());
-    qCInfo(lcDevice) << "Macro key" << keyId << "pressed";
+    emit macroPressed(qFromLittleEndian<quint16>(press.payload.constData()));
     return true;
 }
 

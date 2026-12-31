@@ -197,6 +197,13 @@ signals:
      */
     void screenImageChanged();
 
+    /**
+     * Báo người dùng vừa chạm một phím macro trên box.
+     *
+     * @param keyId  Mã phím
+     */
+    void macroPressed(quint16 keyId);
+
 private:
     void connectToBox();
     void disconnectFromBox(const QString &reason, State nextState = State::Disconnected);
