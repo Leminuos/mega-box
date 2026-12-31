@@ -5,11 +5,13 @@
 #include "lvgl.h"
 
 #include "boards/board.h"
+#include "core/pc_volume.h"
 #include "core/settings.h"
 #include "core/sound.h"
 #include "ui/fonts/fonts.h"
 #include "ui/icons/icons.h"
 #include "ui/key.h"
+#include "ui/remote.h"
 #include "ui/screens.h"
 #include "ui/status_bar.h"
 #include "ui/swipe_hint.h"
@@ -25,18 +27,25 @@
 #define SWIPE_CANCEL        20    /**< Kéo ngược lại chừng này thì hủy cú vuốt, pixel */
 
 #define AUTO_CLOSE_MS       5000  /**< Không chạm trong thời gian này thì bảng tự đóng */
-#define IDLE_CHECK_MS       250   /**< Chu kỳ kiểm tra tự đóng khi bảng đang mở */
+#define REFRESH_MS          100   /**< Chu kỳ cập nhật âm lượng PC và kiểm tra tự đóng khi bảng đang mở */
+#define PC_VOLUME_SEND_MS   100   /**< Khoảng cách ít nhất giữa hai lần gửi khi đang kéo */
+#define PC_VOLUME_HOLD_MS   400   /**< Chờ PC đổi xong rồi mới hiện lại giá trị PC báo, để thanh không giật */
 
 #define CONTENT_Y           6     /**< Mép trên của thanh trượt và ô, tính từ đỉnh bảng, pixel */
-#define CONTENT_HEIGHT      188   /**< Chiều cao thanh trượt và cả khối ô, pixel */
+#define CONTENT_HEIGHT      144   /**< Chiều cao thanh trượt đứng và cả khối ô, pixel */
 #define MARGIN              8     /**< Khoảng cách tới mép bảng và giữa các thành phần, pixel */
 #define LEVEL_WIDTH         64    /**< Chiều ngang một thanh trượt, pixel */
 #define TILE_X              152   /**< Mép trái của khối ô, pixel */
 #define TILE_WIDTH          76    /**< Chiều ngang một ô, pixel */
 #define TILE_HEIGHT         ((CONTENT_HEIGHT - MARGIN) / 2)   /**< Chiều cao một ô, pixel */
 
-#define PERCENT_COVERED     93    /**< Từ mức này phần tô che gần hết số phần trăm */
-#define ICON_COVERED        25    /**< Từ mức này phần tô che hết biểu tượng và tên */
+#define PC_VOLUME_Y         (CONTENT_Y + CONTENT_HEIGHT + MARGIN)   /**< Mép trên của thanh âm lượng PC, pixel */
+#define PC_VOLUME_HEIGHT    36    /**< Chiều cao thanh âm lượng PC, pixel */
+#define PC_VOLUME_PADDING   10    /**< Khoảng cách từ hai đầu thanh âm lượng PC tới chữ, pixel */
+#define NAME_LINE_SPACE     (-4)  /**< Kéo hai dòng tên ô lại gần để không chạm biểu tượng, pixel */
+
+#define PERCENT_COVERED     91    /**< Từ mức này phần tô che gần hết số phần trăm */
+#define ICON_COVERED        34    /**< Từ mức này phần tô che hết biểu tượng và tên */
 
 /**
  * @brief Một thanh trượt đứng
@@ -61,13 +70,16 @@ typedef struct {
 static lv_obj_t *s_panel;
 static level_t s_brightness;
 static level_t s_volume;
+static lv_obj_t *s_pc_volume;
+static lv_obj_t *s_pc_volume_text;
+static uint32_t s_pc_volume_tick;   // Lần gửi âm lượng PC gần nhất
 static tile_t s_silent;
 static tile_t s_muted;
 static tile_t s_auto_dim;
 
 static bool s_is_open;
 static bool s_is_changed;   // Có cài đặt đổi từ lúc mở bảng
-static lv_timer_t *s_idle_timer;
+static lv_timer_t *s_refresh_timer;
 
 static lv_indev_t *s_touch;
 static lv_timer_t *s_drag_timer;
@@ -109,6 +121,32 @@ static void show_settings(void)
     set_tile(&s_silent, settings->silent);
     set_tile(&s_muted, settings->muted);
     set_tile(&s_auto_dim, settings->auto_dim);
+}
+
+static void show_pc_volume(void)
+{
+    const pc_volume_t volume = pc_volume_get();
+    if (lv_obj_has_state(s_pc_volume, LV_STATE_DISABLED) == volume.is_known) {
+        lv_obj_set_state(s_pc_volume, LV_STATE_DISABLED, !volume.is_known);
+        lv_obj_remove_state(s_pc_volume, LV_STATE_PRESSED);   // Bị khóa khi đang kéo thì không nhận được lúc thả
+    }
+
+    const int32_t percent = volume.is_known ? volume.percent : 0;
+    if (lv_slider_get_value(s_pc_volume) != percent) {
+        lv_slider_set_value(s_pc_volume, percent, LV_ANIM_OFF);
+    }
+
+    char text[16];
+    if (!volume.is_known) {
+        lv_strcpy(text, "--");
+    } else if (volume.is_muted) {
+        lv_strcpy(text, "Tắt tiếng");
+    } else {
+        lv_snprintf(text, sizeof(text), "%d%%", (int)percent);
+    }
+    if (lv_strcmp(lv_label_get_text(s_pc_volume_text), text) != 0) {
+        lv_label_set_text(s_pc_volume_text, text);
+    }
 }
 
 static void change_settings(const settings_t *settings)
@@ -164,7 +202,7 @@ static void panel_open(void)
     s_is_open = true;
     status_bar_set_title("Bảng nhanh");
     slide_panel(PANEL_HEIGHT);
-    lv_timer_resume(s_idle_timer);
+    lv_timer_resume(s_refresh_timer);
 }
 
 static void panel_close(void)
@@ -173,7 +211,7 @@ static void panel_close(void)
         swipe_hint_panel_used();
     }
     s_is_open = false;
-    lv_timer_pause(s_idle_timer);
+    lv_timer_pause(s_refresh_timer);
     slide_panel(0);
 
     if (s_is_changed && screens_get_mode(screens_get_current()) == SCREEN_SETTINGS) {
@@ -184,8 +222,13 @@ static void panel_close(void)
     s_is_changed = false;
 }
 
-static void check_idle(lv_timer_t *timer)
+static void on_refresh(lv_timer_t *timer)
 {
+    const bool is_changing = lv_obj_has_state(s_pc_volume, LV_STATE_PRESSED) ||
+                             lv_tick_elaps(s_pc_volume_tick) < PC_VOLUME_HOLD_MS;
+    if (!is_changing || !pc_volume_get().is_known) {
+        show_pc_volume();
+    }
     if (lv_display_get_inactive_time(NULL) >= AUTO_CLOSE_MS) {
         panel_close();
     }
@@ -213,6 +256,7 @@ static void begin_drag(bool pressed)
     lv_anim_delete(s_panel, set_revealed_height);
     if (!s_is_open) {
         show_settings();
+        show_pc_volume();
         set_revealed_height(s_panel, 0);
         lv_obj_remove_flag(s_panel, LV_OBJ_FLAG_HIDDEN);
     }
@@ -285,6 +329,25 @@ static void on_volume_released(lv_event_t *e)
     sound_play_touch();   // Cho nghe thử âm lượng vừa chọn
 }
 
+static void send_pc_volume(void)
+{
+    s_pc_volume_tick = lv_tick_get();
+    remote_set_pc_volume(lv_slider_get_value(s_pc_volume), false);
+}
+
+static void on_pc_volume_changed(lv_event_t *e)
+{
+    lv_label_set_text_fmt(s_pc_volume_text, "%d%%", (int)lv_slider_get_value(s_pc_volume));
+    if (lv_tick_elaps(s_pc_volume_tick) >= PC_VOLUME_SEND_MS) {
+        send_pc_volume();
+    }
+}
+
+static void on_pc_volume_released(lv_event_t *e)
+{
+    send_pc_volume();
+}
+
 static void on_silent_clicked(lv_event_t *e)
 {
     settings_t settings = *settings_get();
@@ -316,24 +379,37 @@ static void on_settings_clicked(lv_event_t *e)
     screens_show(SCREEN_SETTINGS, 0);
 }
 
-static void create_level(level_t *level, int32_t column, const lv_image_dsc_t *icon, const char *name,
-                         lv_event_cb_t on_changed, lv_event_cb_t on_released)
+static lv_obj_t *create_slider(
+    int32_t width,
+    int32_t height,
+    int32_t radius,
+    lv_color_t color,
+    lv_event_cb_t on_changed,
+    lv_event_cb_t on_released
+)
 {
     lv_obj_t *slider = lv_slider_create(s_panel);
     lv_obj_remove_style_all(slider);
-    lv_obj_set_size(slider, LEVEL_WIDTH, CONTENT_HEIGHT);
-    lv_obj_set_pos(slider, MARGIN + column * (LEVEL_WIDTH + MARGIN), CONTENT_Y);
-    lv_obj_set_style_radius(slider, 18, LV_PART_MAIN);
+    lv_obj_set_size(slider, width, height);
+    lv_obj_set_style_radius(slider, radius, LV_PART_MAIN);
     lv_obj_set_style_bg_color(slider, THEME_COLOR_SURFACE, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(slider, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_outline_width(slider, 1, LV_PART_MAIN);
     lv_obj_set_style_outline_color(slider, THEME_COLOR_OUTLINE, LV_PART_MAIN);
     lv_obj_set_style_outline_width(slider, 2, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_style_outline_color(slider, THEME_COLOR_ACCENT, LV_PART_MAIN | LV_STATE_PRESSED);
-    lv_obj_set_style_bg_color(slider, THEME_COLOR_ACCENT, LV_PART_INDICATOR);
+    lv_obj_set_style_bg_color(slider, color, LV_PART_INDICATOR);
     lv_obj_set_style_bg_opa(slider, LV_OPA_COVER, LV_PART_INDICATOR);
     lv_obj_add_event_cb(slider, on_changed, LV_EVENT_VALUE_CHANGED, NULL);
     lv_obj_add_event_cb(slider, on_released, LV_EVENT_RELEASED, NULL);
+    return slider;
+}
+
+static void create_level(level_t *level, int32_t column, const lv_image_dsc_t *icon, const char *name,
+                         lv_event_cb_t on_changed, lv_event_cb_t on_released)
+{
+    lv_obj_t *slider = create_slider(LEVEL_WIDTH, CONTENT_HEIGHT, 18, THEME_COLOR_ACCENT, on_changed, on_released);
+    lv_obj_set_pos(slider, MARGIN + column * (LEVEL_WIDTH + MARGIN), CONTENT_Y);
 
     level->slider = slider;
     level->percent = text_create(slider, "", THEME_COLOR_TEXT);
@@ -343,6 +419,27 @@ static void create_level(level_t *level, int32_t column, const lv_image_dsc_t *i
     lv_obj_align(level->icon, LV_ALIGN_BOTTOM_MID, 0, -29);
     level->name = text_create(slider, name, lv_color_white());
     lv_obj_align(level->name, LV_ALIGN_BOTTOM_MID, 0, -8);
+}
+
+static void create_pc_volume(void)
+{
+    s_pc_volume = create_slider(
+        PANEL_WIDTH - 2 * MARGIN,
+        PC_VOLUME_HEIGHT,
+        12,
+        THEME_COLOR_ACCENT_SOFT,
+        on_pc_volume_changed,
+        on_pc_volume_released
+    );
+    lv_obj_set_pos(s_pc_volume, MARGIN, PC_VOLUME_Y);
+    lv_obj_set_style_opa(s_pc_volume, LV_OPA_50, LV_STATE_DISABLED);
+
+    lv_obj_t *icon = icon_create(s_pc_volume, &icon_pc_volume, THEME_COLOR_ACCENT);
+    lv_obj_align(icon, LV_ALIGN_LEFT_MID, PC_VOLUME_PADDING, 0);
+    lv_obj_t *name = text_create(s_pc_volume, "Âm lượng PC", THEME_COLOR_TEXT);
+    lv_obj_align_to(name, icon, LV_ALIGN_OUT_RIGHT_MID, 7, 0);
+    s_pc_volume_text = text_create(s_pc_volume, "", THEME_COLOR_TEXT);
+    lv_obj_align(s_pc_volume_text, LV_ALIGN_RIGHT_MID, -PC_VOLUME_PADDING, 0);
 }
 
 static void create_tile(tile_t *tile, int32_t column, int32_t row, const lv_image_dsc_t *icon, const char *name,
@@ -355,12 +452,13 @@ static void create_tile(tile_t *tile, int32_t column, int32_t row, const lv_imag
 
     tile->key = key;
     tile->badge = box_create(key, 26, 26, 9, THEME_COLOR_PRESSED);
-    lv_obj_set_pos(tile->badge, 8, 8);
+    lv_obj_set_pos(tile->badge, 8, 6);
     tile->icon = icon_create(tile->badge, icon, THEME_COLOR_TEXT_DIM);
     lv_obj_center(tile->icon);
     tile->name = text_create(key, name, THEME_COLOR_TEXT);
     lv_obj_set_width(tile->name, TILE_WIDTH - 2 * MARGIN);   // Tên dài thì xuống dòng
-    lv_obj_align(tile->name, LV_ALIGN_BOTTOM_LEFT, 8, -4);
+    lv_obj_set_style_text_line_space(tile->name, NAME_LINE_SPACE, 0);
+    lv_obj_align(tile->name, LV_ALIGN_BOTTOM_LEFT, 8, -1);
     set_tile(tile, false);
 }
 
@@ -393,6 +491,7 @@ void quick_panel_create(void)
     create_tile(&s_muted, 1, 0, &icon_mute, "Tắt tiếng box", on_muted_clicked);
     create_tile(&s_auto_dim, 0, 1, &icon_contrast, "Tự giảm sáng", on_auto_dim_clicked);
     create_tile(&open_settings, 1, 1, &icon_settings_small, "Cài đặt", on_settings_clicked);
+    create_pc_volume();
     create_lip();   // Tạo sau cùng để che nội dung chưa kéo tới
 
     s_touch = lv_indev_get_next(NULL);
@@ -400,8 +499,8 @@ void quick_panel_create(void)
     lv_timer_pause(s_drag_timer);
     lv_indev_add_event_cb(s_touch, on_press, LV_EVENT_PRESSED, NULL);
 
-    s_idle_timer = lv_timer_create(check_idle, IDLE_CHECK_MS, NULL);
-    lv_timer_pause(s_idle_timer);
+    s_refresh_timer = lv_timer_create(on_refresh, REFRESH_MS, NULL);
+    lv_timer_pause(s_refresh_timer);
 }
 
 bool quick_panel_is_open(void)

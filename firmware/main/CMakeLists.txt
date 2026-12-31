@@ -8,6 +8,7 @@ set(SOURCES
     "core/media.c"
     "core/media_cover.c"
     "core/pc_stats.c"
+    "core/pc_volume.c"
     "core/settings.c"
     "core/sound.c"
     "core/sys_info.c"

@@ -40,6 +40,7 @@ LV_IMAGE_DECLARE(icon_notifications);   /**< 22x22 */
 LV_IMAGE_DECLARE(icon_pause);   /**< 18x18 */
 LV_IMAGE_DECLARE(icon_pause_large);   /**< 24x24 */
 LV_IMAGE_DECLARE(icon_pc_off);   /**< 14x14 */
+LV_IMAGE_DECLARE(icon_pc_volume);   /**< 17x17 */
 LV_IMAGE_DECLARE(icon_play);   /**< 18x18 */
 LV_IMAGE_DECLARE(icon_play_large);   /**< 24x24 */
 LV_IMAGE_DECLARE(icon_power);   /**< 22x22 */

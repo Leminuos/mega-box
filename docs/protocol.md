@@ -931,7 +931,7 @@ Ví dụ đang phát `Midnight Drive` ở 1:24 trên 3:40, `seq` 18:
 | Vị trí | Trường | Kiểu | Nội dung |
 |---|---|---|---|
 | 0 | `mic` | `u8` | 0: không có mic. 1: đang bật. 2: đang tắt tiếng |
-| 1 | `count` | `u8` | Số kênh, 1 đến 5 |
+| 1 | `count` | `u8` | Số kênh, 0 đến 5. 0: PC không có loa |
 | 2 | `channels` | `count` phần tử | Mỗi phần tử gồm bốn trường dưới |
 
 | Trường của `channels` | Kiểu | Nội dung |

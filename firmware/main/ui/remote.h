@@ -1,5 +1,6 @@
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "core/media.h"
@@ -38,3 +39,11 @@ void remote_press_macro(uint16_t key_id);
  * @param[in] value    Giá trị đi kèm, bằng 0 nếu lệnh không dùng
  */
 void remote_control_media(media_command_t command, uint32_t value);
+
+/**
+ * @brief Đổi âm lượng tổng của PC. Gọi liên tiếp thì chỉ giá trị mới nhất được gửi.
+ *
+ * @param[in] percent  Âm lượng, 0 đến 100
+ * @param[in] muted    true: tắt tiếng
+ */
+void remote_set_pc_volume(uint8_t percent, bool muted);

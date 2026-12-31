@@ -12,6 +12,7 @@
 #include "core/macro_keys.h"
 #include "core/media.h"
 #include "core/pc_stats.h"
+#include "core/pc_volume.h"
 #include "core/usb_cdc.h"
 #include "protocol/bytes.h"
 #include "protocol/cobs.h"
@@ -41,6 +42,11 @@
 #define MEDIA_CAN_SEEK      BIT(3)
 #define MEDIA_CAN_SHUFFLE   BIT(4)
 #define MEDIA_CAN_REPEAT    BIT(5)
+#define AUDIO_CHANNELS      2            /**< Vị trí kênh đầu tiên trong AUDIO */
+#define AUDIO_CHANNEL_MAX   5            /**< Số kênh nhiều nhất */
+#define AUDIO_CHANNEL_FIXED 3            /**< Số byte đứng trước tên của mỗi kênh */
+#define AUDIO_NAME_MAX_LEN  32
+#define AUDIO_MAX_SIZE      (AUDIO_CHANNELS + AUDIO_CHANNEL_MAX * (AUDIO_CHANNEL_FIXED + 1 + AUDIO_NAME_MAX_LEN))
 #define PC_DISK_SIZES       8            /**< Số byte của hai dung lượng đứng trước tên ổ đĩa */
 #define PC_DISKS_MAX_SIZE   (1 + PC_DISKS_MAX * (PC_DISK_SIZES + 1 + PC_DISK_NAME_LEN))
 
@@ -114,6 +120,7 @@ static void set_connected(bool is_connected)
     if (!is_connected) {
         pc_stats_clear();
         media_clear();
+        pc_volume_clear();
         transfer_reset();
         s_macro_layout.page_count = 0;
         finish_request(get_request().seq, false);
@@ -336,6 +343,30 @@ static void handle_media(const frame_t *frame)
     s_commands->on_media_changed();
 }
 
+// Chỉ cần âm lượng tổng, là kênh đầu tiên. Không có kênh nào là PC không có loa
+static void handle_audio(const frame_t *frame)
+{
+    if (frame->payload[1] == 0) {
+        pc_volume_clear();
+        return;
+    }
+
+    char name[AUDIO_NAME_MAX_LEN + 1];
+    const uint8_t *channel = &frame->payload[AUDIO_CHANNELS];
+    size_t offset = AUDIO_CHANNELS + AUDIO_CHANNEL_FIXED;
+    if (!read_name(frame, &offset, AUDIO_NAME_MAX_LEN, name) || channel[0] != 0 || channel[1] > 100) {
+        ESP_LOGW(TAG, "Dropped invalid AUDIO");
+        return;
+    }
+
+    const pc_volume_t volume = {
+        .is_known = true,
+        .percent = channel[1],
+        .is_muted = channel[2],
+    };
+    pc_volume_set(&volume);
+}
+
 static void handle_get_state(const frame_t *frame)
 {
     s_commands->on_get_state();
@@ -456,6 +487,7 @@ static const message_t s_messages[] = {
     {MSG_PC_STATS, PC_STATS_SIZE, PC_STATS_SIZE, handle_pc_stats},
     {MSG_PC_DISKS, 1, PC_DISKS_MAX_SIZE, handle_pc_disks},
     {MSG_MEDIA, MEDIA_MIN_SIZE, MEDIA_MAX_SIZE, handle_media},
+    {MSG_AUDIO, AUDIO_CHANNELS, AUDIO_MAX_SIZE, handle_audio},
     {MSG_MACRO_RESULT, MACRO_RESULT_SIZE, MACRO_RESULT_SIZE, handle_macro_result},
     {MSG_TRANSFER_BEGIN, TRANSFER_BEGIN_SIZE, TRANSFER_BEGIN_SIZE, transfer_handle_begin},
     {MSG_TRANSFER_DATA, TRANSFER_DATA_MIN_SIZE, FRAME_MAX_PAYLOAD, transfer_handle_data},

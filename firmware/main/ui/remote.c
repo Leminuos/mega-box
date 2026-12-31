@@ -47,7 +47,8 @@
 #define EVENT_CHECK_ICONS    BIT14
 #define EVENT_SEND_MEDIA     BIT15
 #define EVENT_CHECK_COVER    BIT16
-#define EVENT_ALL            (BIT17 - 1)
+#define EVENT_SEND_VOLUME    BIT17
+#define EVENT_ALL            (BIT18 - 1)
 
 #define TASK_STACK           4096
 #define TASK_PRIORITY        2     /**< Thấp hơn task LVGL để không làm chậm thao tác chạm */
@@ -58,6 +59,8 @@
 
 #define MEDIA_QUEUE_LENGTH   8     /**< Số lệnh điều khiển nhạc chờ gửi nhiều nhất */
 #define MEDIA_COMMAND_SIZE   5
+
+#define SET_VOLUME_SIZE      3
 
 #define OBJECT_MACRO_ICON    1     /**< Loại khối trong OBJECT_REQUEST: biểu tượng macro */
 #define OBJECT_COVER         2     /**< Loại khối trong OBJECT_REQUEST: ảnh bìa */
@@ -107,6 +110,7 @@ static volatile uint8_t s_requested_code;
 static QueueHandle_t s_requested_settings;   // Chỉ giữ SET_SETTINGS mới nhất
 static QueueHandle_t s_pressed_macros;       // Mã các phím chưa gửi cho app
 static QueueHandle_t s_media_commands;       // Các lệnh điều khiển nhạc chưa gửi cho app
+static QueueHandle_t s_requested_volume;     // Payload của SET_VOLUME mới nhất chưa gửi cho app
 static msg_type_t s_sent_request;            // Loại yêu cầu gửi gần nhất, chỉ task remote dùng
 static uint16_t s_sent_macro;                // Phím gửi gần nhất, chỉ task remote dùng
 static volatile uint16_t s_failed_macro;     // Phím mà app báo không chạy được
@@ -249,10 +253,10 @@ static void show_macro_toast(const char *status, uint16_t key_id, bool is_error)
     lvgl_port_unlock();
 }
 
-static void show_media_error(void)
+static void show_send_error(msg_type_t request)
 {
     lvgl_port_lock(0);
-    toast_show("Chưa gửi được lệnh nhạc", true);
+    toast_show(request == MSG_SET_VOLUME ? "Chưa đổi được âm lượng PC" : "Chưa gửi được lệnh nhạc", true);
     lvgl_port_unlock();
 }
 
@@ -261,7 +265,7 @@ static void show_request_result(bool is_confirmed)
     if (s_sent_request == MSG_MACRO_PRESS) {
         show_macro_toast(is_confirmed ? "Đã gửi" : "Chưa gửi được", s_sent_macro, !is_confirmed);
     } else if (!is_confirmed) {
-        show_media_error();
+        show_send_error(s_sent_request);
     }
 }
 
@@ -294,8 +298,19 @@ static void send_media_commands(void)
         write_u32(&payload[1], request.value);
         s_sent_request = MSG_MEDIA_COMMAND;
         if (!link_send_request(MSG_MEDIA_COMMAND, payload, sizeof(payload))) {
-            show_media_error();
+            show_send_error(MSG_MEDIA_COMMAND);
         }
+    }
+}
+
+static void send_volume(void)
+{
+    uint8_t payload[SET_VOLUME_SIZE];
+    if (xQueueReceive(s_requested_volume, payload, 0) != pdTRUE) return;
+
+    s_sent_request = MSG_SET_VOLUME;
+    if (!link_send_request(MSG_SET_VOLUME, payload, sizeof(payload))) {
+        show_send_error(MSG_SET_VOLUME);
     }
 }
 
@@ -381,6 +396,9 @@ static void handle_events(EventBits_t events)
     }
     if (events & EVENT_SEND_MEDIA) {
         send_media_commands();
+    }
+    if (events & EVENT_SEND_VOLUME) {
+        send_volume();
     }
     if (events & EVENT_PREVIEW_OFF) {
         mirror_stop();
@@ -479,6 +497,8 @@ void remote_init(void)
     static uint8_t macro_storage[MACRO_QUEUE_LENGTH * sizeof(uint16_t)];
     static StaticQueue_t media_queue;
     static uint8_t media_storage[MEDIA_QUEUE_LENGTH * sizeof(media_request_t)];
+    static StaticQueue_t volume_queue;
+    static uint8_t volume_storage[SET_VOLUME_SIZE];
     static const link_commands_t commands = {
         .on_get_state = on_get_state,
         .on_set_settings = on_set_settings,
@@ -496,6 +516,7 @@ void remote_init(void)
     s_requested_settings = xQueueCreateStatic(1, SETTINGS_PAYLOAD_SIZE, settings_storage, &settings_queue);
     s_pressed_macros = xQueueCreateStatic(MACRO_QUEUE_LENGTH, sizeof(uint16_t), macro_storage, &macro_queue);
     s_media_commands = xQueueCreateStatic(MEDIA_QUEUE_LENGTH, sizeof(media_request_t), media_storage, &media_queue);
+    s_requested_volume = xQueueCreateStatic(1, SET_VOLUME_SIZE, volume_storage, &volume_queue);
     link_set_commands(&commands);
 }
 
@@ -529,4 +550,11 @@ void remote_control_media(media_command_t command, uint32_t value)
         return;
     }
     xEventGroupSetBits(s_events, EVENT_SEND_MEDIA);
+}
+
+void remote_set_pc_volume(uint8_t percent, bool muted)
+{
+    const uint8_t payload[SET_VOLUME_SIZE] = {0, percent, muted};   // Kênh 0 là âm lượng tổng
+    xQueueOverwrite(s_requested_volume, payload);
+    xEventGroupSetBits(s_events, EVENT_SEND_VOLUME);
 }
