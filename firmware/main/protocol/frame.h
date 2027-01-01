@@ -30,6 +30,7 @@ typedef enum {
     MSG_SET_MACRO_PAGE = 0x28, /**< App đổi bộ phím macro */
     MSG_SET_PREVIEW = 0x2C,    /**< App bật hoặc tắt việc gửi hình */
     MSG_TIME = 0x40,           /**< Giờ của PC */
+    MSG_WEATHER = 0x41,        /**< Thời tiết hiện tại */
     MSG_PC_INFO = 0x42,        /**< Phần ít thay đổi của số liệu PC */
     MSG_PC_STATS = 0x43,       /**< Số liệu PC tại một thời điểm */
     MSG_PC_DISKS = 0x44,       /**< Các ổ đĩa của PC */

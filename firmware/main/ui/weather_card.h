@@ -2,27 +2,7 @@
 
 #include "lvgl.h"
 
-/**
- * @brief Trạng thái thời tiết, mỗi trạng thái có màu và hình riêng
- */
-typedef enum {
-    WEATHER_SUNNY,    /**< Nắng */
-    WEATHER_CLOUDY,   /**< Nhiều mây */
-    WEATHER_RAIN,     /**< Mưa */
-    WEATHER_STORM,    /**< Dông */
-    WEATHER_NIGHT,    /**< Đêm quang mây */
-    WEATHER_COUNT,    /**< Số trạng thái */
-} weather_state_t;
-
-/**
- * @brief Thời tiết hiện tại
- */
-typedef struct {
-    weather_state_t state;   /**< Trạng thái */
-    int temp;                /**< Nhiệt độ hiện tại, độ C */
-    int high;                /**< Nhiệt độ cao nhất trong ngày, độ C */
-    int low;                 /**< Nhiệt độ thấp nhất trong ngày, độ C */
-} weather_t;
+#include "core/weather.h"
 
 /**
  * @brief Tạo khối giờ và thời tiết

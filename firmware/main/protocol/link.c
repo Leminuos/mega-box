@@ -16,6 +16,7 @@
 #include "core/pc_volume.h"
 #include "core/sound.h"
 #include "core/usb_cdc.h"
+#include "core/weather.h"
 #include "protocol/bytes.h"
 #include "protocol/cobs.h"
 #include "protocol/frame.h"
@@ -26,6 +27,10 @@
 #define ENCODED_MAX_SIZE    COBS_MAX_SIZE(FRAME_MAX_SIZE)
 #define OFFSET_MIN_MINUTES  (-12 * 60)   /**< Múi giờ UTC-12 */
 #define OFFSET_MAX_MINUTES  (14 * 60)    /**< Múi giờ UTC+14 */
+#define WEATHER_CITY        8            /**< Vị trí tên thành phố trong WEATHER */
+#define WEATHER_MIN_SIZE    (WEATHER_CITY + 1)   /**< Khi tên thành phố rỗng */
+#define WEATHER_MAX_SIZE    (WEATHER_MIN_SIZE + WEATHER_CITY_MAX_LEN)
+#define WEATHER_UNKNOWN     255          /**< App chưa có dữ liệu */
 #define PC_INFO_MIN_SIZE    23           /**< Khi cả bốn chuỗi trong PC_INFO đều rỗng */
 #define PC_INFO_MAX_SIZE    (PC_INFO_MIN_SIZE + 4 * PC_NAME_MAX_LEN)
 #define PC_INFO_NAMES       19           /**< Vị trí chuỗi đầu tiên trong PC_INFO */
@@ -212,6 +217,26 @@ static bool read_name(const frame_t *frame, size_t *offset, size_t max_len, char
     out_text[len] = '\0';
     *offset = end;
     return true;
+}
+
+static void handle_weather(const frame_t *frame)
+{
+    const uint8_t code = frame->payload[0];
+    weather_t weather = {
+        .state = code == WEATHER_UNKNOWN ? WEATHER_NONE : code,
+        .temp = (int16_t)read_u16(&frame->payload[2]),
+        .high = (int16_t)read_u16(&frame->payload[4]),
+        .low = (int16_t)read_u16(&frame->payload[6]),
+    };
+    size_t offset = WEATHER_CITY;
+
+    const bool is_valid = (code < WEATHER_NONE || code == WEATHER_UNKNOWN) &&
+                          read_name(frame, &offset, WEATHER_CITY_MAX_LEN, weather.city);
+    if (!is_valid) {
+        ESP_LOGW(TAG, "Dropped invalid WEATHER");
+        return;
+    }
+    weather_set(&weather);
 }
 
 static void handle_pc_info(const frame_t *frame)
@@ -517,6 +542,7 @@ static const message_t s_messages[] = {
     {MSG_SET_MACRO_PAGE, MACRO_PAGE_KEYS, MACRO_PAGE_MAX_SIZE, handle_set_macro_page},
     {MSG_SET_PREVIEW, 1, 1, handle_set_preview},
     {MSG_TIME, 6, 6, handle_time},
+    {MSG_WEATHER, WEATHER_MIN_SIZE, WEATHER_MAX_SIZE, handle_weather},
     {MSG_PC_INFO, PC_INFO_MIN_SIZE, PC_INFO_MAX_SIZE, handle_pc_info},
     {MSG_PC_STATS, PC_STATS_SIZE, PC_STATS_SIZE, handle_pc_stats},
     {MSG_PC_DISKS, 1, PC_DISKS_MAX_SIZE, handle_pc_disks},

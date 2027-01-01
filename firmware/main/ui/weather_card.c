@@ -9,6 +9,9 @@
 #define CARD_WIDTH      304   /**< Chiều ngang, pixel */
 #define CARD_HEIGHT     98    /**< Chiều cao, pixel */
 #define CARD_MARGIN     14    /**< Khoảng cách từ mép khối tới chữ, pixel */
+#define RANGE_Y         67    /**< Mép trên của dòng thành phố, pixel */
+#define CITY_LINE_WIDTH 127   /**< Chiều ngang dòng thành phố, phần còn lại là của đồng hồ, pixel */
+#define TEXT_HEIGHT     19    /**< Chiều cao một dòng chữ manrope_12_bold, pixel */
 #define MAX_CIRCLES     4     /**< Số hình tròn decor nhiều nhất của một trạng thái */
 
 /**
@@ -78,6 +81,10 @@ static const look_t s_looks[WEATHER_COUNT] = {
             {126, 8, 3, COLOR_DECOR}, {196, 6, 4, COLOR_DECOR},      // Sao
         },
     },
+    [WEATHER_NONE] = {
+        .name = "Chưa có thời tiết",
+        .bg = 0xE7E1D4, .text = 0x1B1A17, .text_dim = 0x5E594F,
+    },
 };
 
 static void create_circle(lv_obj_t *card, const circle_t *circle, const look_t *look)
@@ -127,8 +134,31 @@ static void create_clock(lv_obj_t *card, const look_t *look)
     lv_obj_set_pos(time, CARD_MARGIN, 41);
 }
 
+static void create_city(lv_obj_t *card, const look_t *look, const weather_t *weather)
+{
+    lv_obj_t *range = create_label(card, &manrope_12_bold, look->text_dim);
+    lv_label_set_text_fmt(range, " · %d°/%d°", weather->high, weather->low);
+    lv_obj_align(range, LV_ALIGN_TOP_RIGHT, -CARD_MARGIN, RANGE_Y);
+
+    lv_obj_t *city = create_label(card, &manrope_12_bold, look->text_dim);
+    lv_label_set_text(city, weather->city);
+    lv_obj_update_layout(card);   // Cần bề rộng của hai nhãn để biết tên có vừa không
+    const int32_t range_width = lv_obj_get_width(range);
+    const int32_t max_width = CITY_LINE_WIDTH - range_width;
+    if (lv_obj_get_width(city) > max_width) {
+        lv_label_set_long_mode(city, LV_LABEL_LONG_MODE_DOTS);
+        lv_obj_set_size(city, max_width, TEXT_HEIGHT);
+    }
+    lv_obj_align(city, LV_ALIGN_TOP_RIGHT, -CARD_MARGIN - range_width, RANGE_Y);
+}
+
 static void create_weather(lv_obj_t *card, const look_t *look, const weather_t *weather)
 {
+    lv_obj_t *name = create_label(card, &manrope_12_bold, look->text);
+    lv_label_set_text(name, look->name);
+    lv_obj_align(name, LV_ALIGN_TOP_RIGHT, -CARD_MARGIN, 48);
+    if (weather->state == WEATHER_NONE) return;
+
     lv_obj_t *temp = create_label(card, &manrope_30_extrabold, look->text);
     lv_label_set_text_fmt(temp, "%d°", weather->temp);
     lv_obj_set_style_text_letter_space(temp, -1, 0);
@@ -137,13 +167,7 @@ static void create_weather(lv_obj_t *card, const look_t *look, const weather_t *
     lv_obj_t *icon = create_image(card, look->icon, look->text);
     lv_obj_align_to(icon, temp, LV_ALIGN_OUT_LEFT_MID, -6, 0);
 
-    lv_obj_t *name = create_label(card, &manrope_12_bold, look->text);
-    lv_label_set_text(name, look->name);
-    lv_obj_align(name, LV_ALIGN_TOP_RIGHT, -CARD_MARGIN, 48);
-
-    lv_obj_t *range = create_label(card, &manrope_12_bold, look->text_dim);
-    lv_label_set_text_fmt(range, "Sài Gòn · %d° / %d°", weather->high, weather->low);
-    lv_obj_align(range, LV_ALIGN_TOP_RIGHT, -CARD_MARGIN, 67);
+    create_city(card, look, weather);
 }
 
 lv_obj_t *weather_card_create(lv_obj_t *parent)

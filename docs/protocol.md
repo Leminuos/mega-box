@@ -321,7 +321,7 @@ Box vẫn trả lời `PING` bằng `PONG` mang phiên bản của mình nhưng 
 | `0x2B` | [`WIFI_FORGET`](#wifi_forget-0x2b) | App → Box | 0 | `ACK`, `WIFI_STATUS` |
 | `0x2C` | [`SET_PREVIEW`](#set_preview-0x2c) | App → Box | 1 | `ACK`, `SCREEN_IMAGE` |
 | `0x40` | [`TIME`](#time-0x40) | App → Box | 6 | - |
-| `0x41` | [`WEATHER`](#weather-0x41) | App → Box | 8 | - |
+| `0x41` | [`WEATHER`](#weather-0x41) | App → Box | 9 + n | - |
 | `0x42` | [`PC_INFO`](#pc_info-0x42) | App → Box | 23 + n | - |
 | `0x43` | [`PC_STATS`](#pc_stats-0x43) | App → Box | 29 | - |
 | `0x44` | [`PC_DISKS`](#pc_disks-0x44) | App → Box | 1 + n | - |
@@ -796,7 +796,7 @@ Ví dụ 07:00 ngày 31/12/2026 giờ Việt Nam, `seq` 2:
 
 #### `WEATHER` (0x41)
 
-Thời tiết hiện tại. Gửi sau khi kết nối và khi có dữ liệu mới.
+Thời tiết hiện tại. Gửi sau khi kết nối, mỗi lần app lấy được dữ liệu và khi người dùng đổi đơn vị.
 
 | Vị trí | Trường | Kiểu | Nội dung |
 |---|---|---|---|
@@ -805,13 +805,15 @@ Thời tiết hiện tại. Gửi sau khi kết nối và khi có dữ liệu m�
 | 2 | `temp` | `i16` | Nhiệt độ hiện tại |
 | 4 | `high` | `i16` | Nhiệt độ cao nhất trong ngày |
 | 6 | `low` | `i16` | Nhiệt độ thấp nhất trong ngày |
+| 8 | `city` | `str` | Tên thành phố, tối đa 48 byte |
 
-App chọn `state`, kể cả việc đổi từ nắng sang đêm sau khi mặt trời lặn.
+- App chọn `state`, kể cả việc đổi từ nắng sang đêm sau khi mặt trời lặn.
+- App lấy dữ liệu mỗi 15 phút. Box giữ bản gần nhất kể cả khi mất kết nối, quá 1 giờ không nhận được bản mới thì coi như chưa có dữ liệu.
 
-Ví dụ nắng, 31 °C, cao 34, thấp 26, `seq` 14:
+Ví dụ Hồ Chí Minh nắng, 31 °C, cao 34, thấp 26, `seq` 14:
 
 ```text
-01 41 00 00 0E 00 08 00 00 00 1F 00 22 00 1A 00 1F F5
+01 41 00 00 0E 00 17 00 00 00 1F 00 22 00 1A 00 0E 48 E1 BB 93 20 43 68 C3 AD 20 4D 69 6E 68 01 A2
 ```
 
 #### `PC_INFO` (0x42)

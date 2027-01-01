@@ -5,6 +5,7 @@
 
 #include "core/media.h"
 #include "core/notifications.h"
+#include "core/weather.h"
 #include "ui/icons/icons.h"
 #include "ui/key.h"
 #include "ui/notification_age.h"
@@ -31,18 +32,10 @@
 #define NOTIFICATION_Y       35   /**< Mép trên của thông báo đầu tiên trong thẻ, pixel */
 #define NOTIFICATION_PITCH   23   /**< Khoảng cách giữa hai thông báo, pixel */
 #define NOTIFICATION_NAME_MAX_WIDTH  70   /**< Tên dài hơn thì bị cắt để còn chỗ cho nội dung, pixel */
-#define REFRESH_MS           100  /**< Chu kỳ xem bài đang phát và thông báo có đổi không */
+#define REFRESH_MS           100  /**< Chu kỳ xem thời tiết, bài đang phát và thông báo có đổi không */
 
-// Dữ liệu giả tới khi app gửi thời tiết thật
-static const weather_t s_weathers[] = {
-    {WEATHER_SUNNY, 32, 33, 26},
-    {WEATHER_CLOUDY, 29, 31, 25},
-    {WEATHER_RAIN, 26, 29, 24},
-    {WEATHER_STORM, 25, 28, 24},
-    {WEATHER_NIGHT, 27, 32, 25},
-};
-
-static size_t s_weather_index;
+static lv_obj_t *s_weather;
+static uint32_t s_shown_weather;     // Số đếm của thời tiết đang hiện
 static lv_obj_t *s_song_title;
 static lv_obj_t *s_song_artist;
 static lv_obj_t *s_song_track;      // Nền thanh tiến độ, ẩn khi không biết độ dài bài
@@ -269,8 +262,23 @@ static void create_notification_card(lv_obj_t *screen)
     lv_obj_set_style_bg_opa(s_notifications, LV_OPA_TRANSP, 0);   // Để thấy màu thẻ khi nhấn
 }
 
+static void show_weather(void)
+{
+    s_shown_weather = weather_get_revision();
+    const weather_t weather = weather_get();
+    weather_card_set(s_weather, &weather);
+}
+
+static void refresh_weather(void)
+{
+    if (weather_get_revision() != s_shown_weather) {
+        show_weather();
+    }
+}
+
 static void on_refresh(lv_timer_t *timer)
 {
+    refresh_weather();
     refresh_media();
     refresh_notifications();
 }
@@ -280,21 +288,13 @@ static void on_screen_deleted(lv_event_t *e)
     lv_timer_delete(lv_event_get_user_data(e));
 }
 
-// Tạm thời để xem đủ các trạng thái, bỏ khi có thời tiết thật
-static void on_weather_clicked(lv_event_t *e)
-{
-    s_weather_index = (s_weather_index + 1) % (sizeof(s_weathers) / sizeof(s_weathers[0]));
-    weather_card_set(lv_event_get_target_obj(e), &s_weathers[s_weather_index]);
-}
-
 lv_obj_t *screen_home_create(void)
 {
     lv_obj_t *screen = screen_create_base();
 
-    lv_obj_t *weather = weather_card_create(screen);
-    lv_obj_set_pos(weather, SCREEN_MARGIN, WEATHER_CARD_Y);
-    weather_card_set(weather, &s_weathers[s_weather_index]);
-    lv_obj_add_event_cb(weather, on_weather_clicked, LV_EVENT_CLICKED, NULL);
+    s_weather = weather_card_create(screen);
+    lv_obj_set_pos(s_weather, SCREEN_MARGIN, WEATHER_CARD_Y);
+    show_weather();
 
     create_media_card(screen);
     show_media();

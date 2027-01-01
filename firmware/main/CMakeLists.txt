@@ -14,6 +14,7 @@ set(SOURCES
     "core/sound.c"
     "core/sys_info.c"
     "core/usb_cdc.c"
+    "core/weather.c"
     "protocol/cobs.c"
     "protocol/frame.c"
     "protocol/link.c"
