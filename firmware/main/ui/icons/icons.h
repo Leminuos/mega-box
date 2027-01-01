@@ -13,6 +13,7 @@ LV_IMAGE_DECLARE(icon_bolt);   /**< 18x32 */
 LV_IMAGE_DECLARE(icon_brightness);   /**< 20x20 */
 LV_IMAGE_DECLARE(icon_check);   /**< 14x14 */
 LV_IMAGE_DECLARE(icon_chevron);   /**< 14x14 */
+LV_IMAGE_DECLARE(icon_chime);   /**< 15x15 */
 LV_IMAGE_DECLARE(icon_chip);   /**< 15x15 */
 LV_IMAGE_DECLARE(icon_contrast);   /**< 15x15 */
 LV_IMAGE_DECLARE(icon_cross);   /**< 14x14 */

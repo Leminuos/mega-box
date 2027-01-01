@@ -87,6 +87,7 @@ void app_main(void)
     ESP_ERROR_CHECK(usb_cdc_init(&s_usb_callbacks));
     ESP_ERROR_CHECK(board_init());
     ESP_ERROR_CHECK(sound_apply_settings());
+    ESP_ERROR_CHECK_WITHOUT_ABORT(sound_init());
     ESP_ERROR_CHECK(ui_init());
 
     TickType_t splash_start = xTaskGetTickCount();
@@ -99,7 +100,7 @@ void app_main(void)
 
     xTaskDelayUntil(&splash_start, pdMS_TO_TICKS(SPLASH_MS));
     if (settings_get()->startup_sound) {
-        ESP_ERROR_CHECK_WITHOUT_ABORT(sound_play_startup());
+        sound_play_startup();
     }
 
     lvgl_port_lock(0);

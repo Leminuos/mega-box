@@ -6,6 +6,16 @@
 #include "esp_err.h"
 
 /**
+ * @brief Các âm báo. Giá trị là mã âm trong docs/protocol.md.
+ */
+typedef enum {
+    CHIME_NONE,    /**< Không phát */
+    CHIME_TING,    /**< Ting */
+    CHIME_TAP,     /**< Tap tap */
+    CHIME_COUNT,   /**< Số lựa chọn, không phải một âm */
+} chime_t;
+
+/**
  * @brief Cài đặt của box
  */
 typedef struct {
@@ -17,6 +27,7 @@ typedef struct {
     bool touch_sound;       /**< Phát tiếng khi bấm nút */
     bool muted;             /**< Tắt mọi âm thanh của box, giữ nguyên speaker_volume */
     bool silent;            /**< Im lặng: không phát âm báo khi có thông báo */
+    chime_t notification_chime;   /**< Âm báo khi có thông báo */
     bool dock_hint_done;    /**< Đã từng mở dock, không cần hiện gợi ý vuốt lên nữa */
     bool panel_hint_done;   /**< Đã từng mở bảng nhanh, không cần hiện gợi ý vuốt xuống nữa */
 } settings_t;

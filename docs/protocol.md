@@ -484,8 +484,8 @@ Cài đặt hiện tại của box. Gửi khi nhận `GET_STATE`, khi nhận `SE
 | Mã âm | Âm |
 |---|---|
 | 0 | Không phát |
-| 1 | Chuông nhẹ |
-| 2 | Cồng |
+| 1 | Ting |
+| 2 | Tap tap |
 
 Ví dụ độ sáng 70, âm lượng 40, giảm sáng sau 30 giây, bật ba công tắc đầu, âm báo 1 và 2, `seq` 6:
 

@@ -14,6 +14,7 @@
 #include "core/notifications.h"
 #include "core/pc_stats.h"
 #include "core/pc_volume.h"
+#include "core/sound.h"
 #include "core/usb_cdc.h"
 #include "protocol/bytes.h"
 #include "protocol/cobs.h"
@@ -48,6 +49,8 @@
 #define AUDIO_CHANNEL_FIXED 3            /**< Số byte đứng trước tên của mỗi kênh */
 #define AUDIO_NAME_MAX_LEN  32
 #define AUDIO_MAX_SIZE      (AUDIO_CHANNELS + AUDIO_CHANNEL_MAX * (AUDIO_CHANNEL_FIXED + 1 + AUDIO_NAME_MAX_LEN))
+#define NOTIFICATION_SWITCHES 12
+#define NOTIFICATION_QUIET  BIT(0)       /**< Không phát âm báo */
 #define NOTIFICATION_TEXTS  13           /**< Vị trí chuỗi đầu tiên trong NOTIFICATION */
 #define NOTIFICATION_MIN_SIZE (NOTIFICATION_TEXTS + 3)   /**< Khi cả ba chuỗi đều rỗng */
 #define NOTIFICATION_MAX_SIZE (NOTIFICATION_MIN_SIZE + 3 * NOTIFICATION_TEXT_MAX_LEN)
@@ -388,6 +391,9 @@ static void handle_notification(const frame_t *frame)
         return;
     }
     notifications_set(&notification);
+    if (!(frame->payload[NOTIFICATION_SWITCHES] & NOTIFICATION_QUIET)) {
+        sound_play_notification();
+    }
 }
 
 static void handle_notification_remove(const frame_t *frame)

@@ -150,7 +150,7 @@ static void send_settings(void)
     const settings_t settings = *settings_get();
     lvgl_port_unlock();
 
-    uint8_t payload[SETTINGS_PAYLOAD_SIZE] = {0};   // Box chưa có hai mục âm báo nên gửi 0
+    uint8_t payload[SETTINGS_PAYLOAD_SIZE] = {0};   // Box chưa có âm báo hết phiên tập trung nên gửi 0
     payload[0] = settings.brightness;
     payload[1] = settings.speaker_volume;
     write_u16(&payload[2], settings.dim_after_s);
@@ -159,6 +159,7 @@ static void send_settings(void)
                | (settings.touch_sound ? SWITCH_TOUCH_SOUND : 0)
                | (settings.muted ? SWITCH_MUTED : 0)
                | (settings.silent ? SWITCH_SILENT : 0);
+    payload[5] = settings.notification_chime;
     link_send(MSG_SETTINGS, payload, sizeof(payload));
 }
 
@@ -174,9 +175,10 @@ static bool read_settings(const uint8_t *payload, settings_t *settings)
     settings->touch_sound = switches & SWITCH_TOUCH_SOUND;
     settings->muted = switches & SWITCH_MUTED;
     settings->silent = switches & SWITCH_SILENT;
+    settings->notification_chime = payload[5];
 
     const uint16_t dim_after_s = settings->dim_after_s;
-    return settings->brightness <= 100 && settings->speaker_volume <= 100 &&
+    return settings->brightness <= 100 && settings->speaker_volume <= 100 && payload[5] < CHIME_COUNT &&
            (dim_after_s == 15 || dim_after_s == 30 || dim_after_s == 60 || dim_after_s == 300);
 }
 
@@ -205,7 +207,9 @@ static void apply_requested_settings(void *arg)
     }
 
     const bool is_unmuted = old_settings.muted && !settings.muted;
-    if (is_unmuted || settings.speaker_volume != old_settings.speaker_volume) {
+    if (settings.notification_chime != old_settings.notification_chime) {
+        sound_preview_chime(settings.notification_chime);
+    } else if (is_unmuted || settings.speaker_volume != old_settings.speaker_volume) {
         sound_play_touch();   // Cho nghe thử âm lượng vừa chọn
     }
 }

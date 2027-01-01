@@ -95,6 +95,7 @@ Khi một bước bị lỗi:
 |---|---|---|---|
 | `TinyUSB` | 1 | 5 | Xử lý USB, gọi callback khi có dữ liệu hoặc khi cổng đóng mở |
 | `usb_rx` | Bất kỳ | 5 | Đọc dữ liệu từ PC, giải mã bản tin, chuyển tới `core` hoặc `ui` |
+| `sound` | Bất kỳ | 5 | Phát mọi âm thanh, từng khối 10 ms |
 | `taskLVGL` | Bất kỳ | 4 | Vẽ màn hình, đọc cảm ứng, chạy mọi callback và timer của giao diện |
 | `remote` | Bất kỳ | 2 | Báo thông tin box, cài đặt, màn đang mở, hình màn hình, phím macro vừa chạm, lệnh nhạc, âm lượng PC và yêu cầu xóa thông báo cho app. Lưu bộ phím macro |
 | `main` | 0 | 1 | Khởi động |
@@ -229,5 +230,6 @@ Các bước cụ thể nằm trong [custom.md](custom.md).
 | Xóa tất cả trên box thì xóa luôn trong Trung tâm thông báo của Windows, trừ tin bị lọc không hiện trên box | Hai bên luôn khớp nhau, app không phải nhớ tin nào đã xóa | Không lấy lại được thông báo đã xóa |
 | App lọc thông báo theo app và giờ yên lặng, box không biết có bộ lọc | Đổi lựa chọn không phải cập nhật firmware, tin bị chặn không rời khỏi PC | Mất kết nối thì box không tự theo giờ yên lặng |
 | Box nhớ thời điểm của thông báo mới nhất đã đọc, không lưu flash | Kết nối lại không làm thông báo cũ thành chưa đọc, không phải thêm trường vào giao thức | Khởi động lại box thì mọi thông báo thành chưa đọc |
+| Loa chỉ phát một âm, đang kêu thì bỏ qua tiếng chạm và âm báo mới | Không phải trộn âm, nhiều thông báo đến cùng lúc chỉ kêu một lần | Không có tiếng chạm trong lúc âm báo đang kêu |
 | Hai phân vùng app 4 MB (`firmware/partitions.csv`) | Đủ chỗ cho firmware lớn dần và để sẵn chỗ cập nhật từ app | Đổi vị trí phân vùng sau này phải nạp lại qua cáp |
 | App ping 1.1.1.1 mỗi giây để đo độ trễ và mất gói | Đo đúng đường ra internet, không phụ thuộc router | Gửi gói ra ngoài đều đặn, nên chỉ ping khi box đang kết nối và không tạm dừng gửi |

@@ -7,11 +7,25 @@
 
 #include "esp_check.h"
 #include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/queue.h"
+#include "freertos/task.h"
 
 #include "boards/board.h"
 #include "core/settings.h"
 
 #define WAV_FORMAT_PCM  1
+#define BLOCK_SAMPLES   BOARD_SPEAKER_BLOCK_SAMPLES
+#define TASK_STACK      4096
+#define TASK_PRIORITY   5   /**< Cao hơn task LVGL để âm không bị đứt khi đang vẽ */
+
+/**
+ * @brief Vùng nhớ chứa một file WAV
+ */
+typedef struct {
+    const uint8_t *start;   /**< Byte đầu tiên, NULL là không có âm */
+    const uint8_t *end;     /**< Ngay sau byte cuối cùng */
+} wav_t;
 
 /**
  * @brief Đầu file WAV
@@ -49,6 +63,21 @@ extern const uint8_t startup_wav_start[] asm("_binary_startup_wav_start");
 extern const uint8_t startup_wav_end[] asm("_binary_startup_wav_end");
 extern const uint8_t touch_wav_start[] asm("_binary_touch_wav_start");
 extern const uint8_t touch_wav_end[] asm("_binary_touch_wav_end");
+extern const uint8_t chime_ting_wav_start[] asm("_binary_chime_ting_wav_start");
+extern const uint8_t chime_ting_wav_end[] asm("_binary_chime_ting_wav_end");
+extern const uint8_t chime_tap_wav_start[] asm("_binary_chime_tap_wav_start");
+extern const uint8_t chime_tap_wav_end[] asm("_binary_chime_tap_wav_end");
+
+static const wav_t s_startup = {startup_wav_start, startup_wav_end};
+static const wav_t s_touch = {touch_wav_start, touch_wav_end};
+static const wav_t s_chimes[CHIME_COUNT] = {
+    [CHIME_TING] = {chime_ting_wav_start, chime_ting_wav_end},
+    [CHIME_TAP] = {chime_tap_wav_start, chime_tap_wav_end},
+};
+
+// Âm đang phát vẫn nằm trong hàng đợi tới khi phát xong, nên hàng đợi đầy nghĩa là loa đang bận
+static QueueHandle_t s_playing;
+static QueueHandle_t s_preview;   // Âm phát thử mới nhất, được ngắt âm đang phát
 
 static bool is_supported(const wav_format_t *format)
 {
@@ -99,25 +128,77 @@ static esp_err_t find_samples(const uint8_t *wav, size_t len, const uint8_t **ou
     return ESP_ERR_INVALID_SIZE;
 }
 
-static esp_err_t write_samples(const void *samples, size_t size)
+static void fade_out(int16_t *block)
 {
-    int ret = esp_codec_dev_write(board_get_speaker(), (void *)samples, size);
-    ESP_RETURN_ON_FALSE(ret == ESP_CODEC_DEV_OK, ESP_FAIL, TAG, "Cannot play sound");
-    return ESP_OK;
+    for (int32_t i = 0; i < BLOCK_SAMPLES; i++) {
+        block[i] = block[i] * (BLOCK_SAMPLES - 1 - i) / BLOCK_SAMPLES;
+    }
 }
 
-static esp_err_t play_wav(const uint8_t *wav, size_t len)
+static esp_err_t play_wav(const wav_t *wav)
 {
     const uint8_t *samples;
     size_t size;
-    ESP_RETURN_ON_ERROR(find_samples(wav, len, &samples, &size), TAG, "Cannot read WAV file");
+    ESP_RETURN_ON_ERROR(find_samples(wav->start, wav->end - wav->start, &samples, &size), TAG, "Cannot read WAV file");
 
-    ESP_RETURN_ON_ERROR(write_samples(samples, size), TAG, "Cannot write samples");
+    bool is_interrupted = false;
+    for (size_t pos = 0; pos < size && !is_interrupted; pos += BLOCK_SAMPLES * sizeof(int16_t)) {
+        // Luôn gửi tròn khối DMA, nếu không âm sau sẽ ghi tiếp vào khối dở dang và bị mất phần đầu
+        int16_t block[BLOCK_SAMPLES] = {0};
+        const size_t left = size - pos;
+        memcpy(block, samples + pos, left < sizeof(block) ? left : sizeof(block));
 
-    // Thêm im lặng cho tròn khối DMA, nếu không âm sau sẽ ghi tiếp vào khối dở dang và bị mất phần đầu
-    static const int16_t silence[BOARD_SPEAKER_BLOCK_SAMPLES];
-    const size_t used = size % sizeof(silence);
-    return used ? write_samples(silence, sizeof(silence) - used) : ESP_OK;
+        is_interrupted = uxQueueMessagesWaiting(s_preview) > 0;
+        if (is_interrupted) {
+            fade_out(block);   // Dừng đột ngột thì loa kêu "tách"
+        }
+
+        const int ret = esp_codec_dev_write(board_get_speaker(), block, sizeof(block));
+        ESP_RETURN_ON_FALSE(ret == ESP_CODEC_DEV_OK, ESP_FAIL, TAG, "Cannot play sound");
+    }
+    return ESP_OK;
+}
+
+static void play_if_idle(const wav_t *wav)
+{
+    if (s_playing == NULL) return;
+
+    xQueueSend(s_playing, wav, 0);
+}
+
+static void sound_task(void *arg)
+{
+    while (true) {
+        wav_t wav;
+        xQueuePeek(s_playing, &wav, portMAX_DELAY);
+
+        wav_t preview;
+        if (xQueueReceive(s_preview, &preview, 0) == pdTRUE) {
+            wav = preview;
+        }
+        if (wav.start != NULL) {
+            play_wav(&wav);
+        }
+
+        xQueueReceive(s_playing, &wav, 0);
+        if (uxQueueMessagesWaiting(s_preview) > 0) {
+            play_if_idle(&s_chimes[CHIME_NONE]);   // Âm phát thử đến khi loa còn bận nên chưa đánh thức được task
+        }
+    }
+}
+
+esp_err_t sound_init(void)
+{
+    static StaticQueue_t playing;
+    static uint8_t playing_storage[sizeof(wav_t)];
+    static StaticQueue_t preview;
+    static uint8_t preview_storage[sizeof(wav_t)];
+
+    s_preview = xQueueCreateStatic(1, sizeof(wav_t), preview_storage, &preview);
+    s_playing = xQueueCreateStatic(1, sizeof(wav_t), playing_storage, &playing);
+    const BaseType_t created = xTaskCreate(sound_task, "sound", TASK_STACK, NULL, TASK_PRIORITY, NULL);
+    ESP_RETURN_ON_FALSE(created == pdPASS, ESP_ERR_NO_MEM, TAG, "Cannot create sound task");
+    return ESP_OK;
 }
 
 esp_err_t sound_set_volume(uint8_t percent)
@@ -133,12 +214,29 @@ esp_err_t sound_apply_settings(void)
     return sound_set_volume(settings->muted ? 0 : settings->speaker_volume);
 }
 
-esp_err_t sound_play_startup(void)
+void sound_play_startup(void)
 {
-    return play_wav(startup_wav_start, startup_wav_end - startup_wav_start);
+    play_if_idle(&s_startup);
 }
 
-esp_err_t sound_play_touch(void)
+void sound_play_touch(void)
 {
-    return play_wav(touch_wav_start, touch_wav_end - touch_wav_start);
+    play_if_idle(&s_touch);
+}
+
+void sound_play_notification(void)
+{
+    const settings_t *settings = settings_get();
+    const chime_t chime = settings->notification_chime;
+    if (settings->silent || settings->muted || chime == CHIME_NONE) return;
+
+    play_if_idle(&s_chimes[chime]);
+}
+
+void sound_preview_chime(chime_t chime)
+{
+    if (s_playing == NULL) return;
+
+    xQueueOverwrite(s_preview, &s_chimes[chime]);
+    play_if_idle(&s_chimes[CHIME_NONE]);   // Chỉ để đánh thức task khi loa đang rảnh
 }
