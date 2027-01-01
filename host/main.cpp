@@ -32,12 +32,13 @@ int main(int argc, char *argv[])
     AudioService audioService(&device);
     NotificationService notificationService(&device);
     PcStatsService pcStatsService(&device);
-    MainWindow window(&device, &pcStatsService, &macroService);
+    MainWindow window(&device, &pcStatsService, &macroService, &notificationService);
     QObject::connect(&logService, &LogService::lineLogged, &window, &MainWindow::appendLog);
     window.show();
 
     qCInfo(lcApp) << "Mega Box Studio" << APP_VERSION << "started, Qt" << qVersion();
     device.start();
     pcStatsService.start();
+    notificationService.start();
     return app.exec();
 }

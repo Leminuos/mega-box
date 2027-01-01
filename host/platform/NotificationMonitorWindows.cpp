@@ -1,7 +1,9 @@
 #include "NotificationMonitor.h"
 
+#include <QDesktopServices>
 #include <QLoggingCategory>
 #include <QTimer>
+#include <QUrl>
 
 #include <algorithm>
 #include <chrono>
@@ -23,6 +25,8 @@ constexpr qint64 SecondsFrom1601To1970 = 11'644'473'600;
 // windows.applicationmodel.h của Windows SDK, vì MinGW không có các file này
 const QString ListenerClass = "Windows.UI.Notifications.Management.UserNotificationListener";
 const QString ToastTemplate = "ToastGeneric";
+const QString AccessSettingsUrl = "ms-settings:privacy-notifications";
+const QString UnknownAppName = "Windows";
 
 constexpr IID ListenerStaticsId{
     0xff6123cf, 0x4386, 0x4aa3, {0xb7, 0x3d, 0xb8, 0x04, 0xe5, 0xb6, 0x3b, 0x23}
@@ -76,7 +80,7 @@ struct DisplayInfo : IInspectable {
 
 struct AppInfo : IInspectable {
     UNUSED_METHOD(get_Id);
-    UNUSED_METHOD(get_AppUserModelId);
+    virtual HRESULT STDMETHODCALLTYPE get_AppUserModelId(HSTRING *value) = 0;
     virtual HRESULT STDMETHODCALLTYPE get_DisplayInfo(DisplayInfo **value) = 0;
 };
 
@@ -159,13 +163,17 @@ std::optional<QList<Item>> readItems(Listener *listener)
     return items;
 }
 
-QString readAppName(UserNotification *notification)
+void readApp(UserNotification *source, PcNotification &notification)
 {
     ComPtr<AppInfo> app;
     ComPtr<DisplayInfo> display;
-    if (FAILED(notification->get_AppInfo(app.GetAddressOf())) || !app) return {};
-    if (FAILED(app->get_DisplayInfo(display.GetAddressOf())) || !display) return {};
-    return readText(display.Get(), &DisplayInfo::get_DisplayName);
+    if (SUCCEEDED(source->get_AppInfo(app.GetAddressOf())) && app) {
+        notification.appId = readText(app.Get(), &AppInfo::get_AppUserModelId);
+        app->get_DisplayInfo(display.GetAddressOf());
+    }
+    if (display) notification.app = readText(display.Get(), &DisplayInfo::get_DisplayName);
+    if (notification.app.isEmpty()) notification.app = UnknownAppName;
+    if (notification.appId.isEmpty()) notification.appId = notification.app;
 }
 
 QStringList readLines(UserNotification *notification)
@@ -207,7 +215,7 @@ PcNotification toPcNotification(const Item &item)
     PcNotification notification;
     notification.id = item.id;
     notification.utcSeconds = item.created / (TicksPerMs * 1000) - SecondsFrom1601To1970;
-    notification.app = readAppName(item.notification.Get());
+    readApp(item.notification.Get(), notification);
     if (!lines.isEmpty()) notification.title = lines.takeFirst();
     notification.body = lines.join('\n');
     return notification;
@@ -219,6 +227,7 @@ bool PcNotification::operator==(const PcNotification &other) const
 {
     return id == other.id
         && utcSeconds == other.utcSeconds
+        && appId == other.appId
         && app == other.app
         && title == other.title
         && body == other.body;
@@ -230,8 +239,7 @@ bool PcNotification::operator==(const PcNotification &other) const
 class NotificationMonitor::Worker : public QObject
 {
 public:
-    Worker(NotificationMonitor *monitor, int maxCount)
-        : m_monitor(monitor), m_maxCount(maxCount), m_timer(this)
+    explicit Worker(NotificationMonitor *monitor) : m_monitor(monitor), m_timer(this)
     {
         m_timer.setInterval(ReadInterval);
         connect(&m_timer, &QTimer::timeout, this, &Worker::update);
@@ -257,24 +265,18 @@ public:
         update();
     }
 
-    void stop()
-    {
-        m_timer.stop();
-    }
-
-    void remove(quint32 id)
+    void remove(const QList<quint32> &ids)
     {
         if (!openListener()) return;
 
-        const QList<quint32> ids = id == 0 ? m_knownIds : QList<quint32>{id};
         int failedCount = 0;
-        for (const quint32 knownId : ids) {
-            if (FAILED(m_listener->RemoveNotification(knownId))) ++failedCount;
+        for (const quint32 id : ids) {
+            if (FAILED(m_listener->RemoveNotification(id))) ++failedCount;
         }
         if (failedCount > 0) {
             qCWarning(lcNotifications) << "Windows did not remove" << failedCount << "notifications";
         }
-        if (m_timer.isActive()) update();
+        update();
     }
 
 private:
@@ -291,6 +293,11 @@ private:
         m_isAvailable = isAvailable;
         if (isAvailable) qCInfo(lcNotifications) << "Notification access available again";
         else qCWarning(lcNotifications) << "Windows does not let this app read notifications";
+        QMetaObject::invokeMethod(
+            m_monitor,
+            [monitor = m_monitor, isAvailable] { emit monitor->accessChanged(isAvailable); },
+            Qt::QueuedConnection
+        );
     }
 
     void update()
@@ -298,7 +305,6 @@ private:
         const bool canRead = openListener() && isAllowed(m_listener.Get());
         setAvailable(canRead);
         if (!canRead) {
-            m_knownIds.clear();
             report({});
             return;
         }
@@ -306,14 +312,8 @@ private:
         const std::optional<QList<Item>> items = readItems(m_listener.Get());
         if (!items) return;
 
-        m_knownIds.clear();
-        for (const Item &item : *items) m_knownIds.append(item.id);
-
         QList<PcNotification> notifications;
-        const qsizetype first = qMax<qsizetype>(0, items->size() - m_maxCount);
-        for (qsizetype i = first; i < items->size(); ++i) {
-            notifications.append(toPcNotification(items->at(i)));
-        }
+        for (const Item &item : *items) notifications.append(toPcNotification(item));
         report(notifications);
     }
 
@@ -330,16 +330,14 @@ private:
     }
 
     NotificationMonitor *m_monitor;
-    int m_maxCount;
     QTimer m_timer;
     ComPtr<Listener> m_listener;
-    QList<quint32> m_knownIds;                      /* Mọi thông báo thấy ở lần đọc gần nhất */
-    std::optional<QList<PcNotification>> m_last;    /* Danh sách đã báo gần nhất */
+    std::optional<QList<PcNotification>> m_last;   /* Danh sách đã báo gần nhất */
     bool m_isAvailable = true;
 };
 
-NotificationMonitor::NotificationMonitor(int maxCount, QObject *parent)
-    : QObject(parent), m_worker(new Worker(this, maxCount))
+NotificationMonitor::NotificationMonitor(QObject *parent)
+    : QObject(parent), m_worker(new Worker(this))
 {
     m_worker->moveToThread(&m_thread);
     connect(&m_thread, &QThread::started, m_worker, &Worker::open);
@@ -359,12 +357,12 @@ void NotificationMonitor::start()
     QMetaObject::invokeMethod(m_worker, &Worker::start);
 }
 
-void NotificationMonitor::stop()
+void NotificationMonitor::remove(const QList<quint32> &ids)
 {
-    QMetaObject::invokeMethod(m_worker, &Worker::stop);
+    QMetaObject::invokeMethod(m_worker, [worker = m_worker, ids] { worker->remove(ids); });
 }
 
-void NotificationMonitor::remove(quint32 id)
+void NotificationMonitor::openAccessSettings()
 {
-    QMetaObject::invokeMethod(m_worker, [worker = m_worker, id] { worker->remove(id); });
+    QDesktopServices::openUrl(QUrl(AccessSettingsUrl));
 }

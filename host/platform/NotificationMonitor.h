@@ -11,7 +11,8 @@ struct PcNotification
 {
     quint32 id = 0;          /* Mã do hệ điều hành đặt, khác 0 */
     qint64 utcSeconds = 0;   /* Thời điểm nhận, tính từ 1/1/1970 */
-    QString app;             /* Tên app, rỗng khi không biết */
+    QString appId;           /* Mã app do hệ điều hành đặt, là tên app khi không có mã */
+    QString app;             /* Tên app */
     QString title;           /* Dòng chữ đầu tiên, rỗng khi không có chữ */
     QString body;            /* Các dòng còn lại, rỗng khi không có */
 
@@ -26,12 +27,7 @@ class NotificationMonitor : public QObject
     Q_OBJECT
 
 public:
-    /**
-     * Tạo bộ theo dõi, chưa đọc gì tới khi gọi start().
-     *
-     * @param maxCount  Số thông báo mới nhất cần báo
-     */
-    explicit NotificationMonitor(int maxCount, QObject *parent = nullptr);
+    explicit NotificationMonitor(QObject *parent = nullptr);
     ~NotificationMonitor() override;
 
     /**
@@ -40,24 +36,31 @@ public:
     void start();
 
     /**
-     * Ngừng theo dõi.
+     * Xóa thông báo khỏi PC. Xóa được thì phát changed().
+     *
+     * @param ids  Mã các thông báo cần xóa
      */
-    void stop();
+    void remove(const QList<quint32> &ids);
 
     /**
-     * Xóa một thông báo khỏi PC. Xóa được thì phát changed().
-     *
-     * @param id  Mã thông báo. 0: xóa mọi thông báo đã thấy, kể cả phần vượt quá maxCount
+     * Mở trang cài đặt của hệ điều hành, nơi cho phép app đọc thông báo.
      */
-    void remove(quint32 id);
+    static void openAccessSettings();
 
 signals:
     /**
      * Báo danh sách thông báo vừa đổi. Không có quyền đọc thì danh sách rỗng.
      *
-     * @param notifications  Các thông báo mới nhất, cũ trước mới sau
+     * @param notifications  Mọi thông báo đang có, cũ trước mới sau
      */
     void changed(const QList<PcNotification> &notifications);
+
+    /**
+     * Báo quyền đọc thông báo vừa đổi. Lúc đầu coi như có quyền.
+     *
+     * @param isAllowed  false khi hệ điều hành không cho đọc
+     */
+    void accessChanged(bool isAllowed);
 
 private:
     class Worker;

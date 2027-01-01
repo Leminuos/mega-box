@@ -10,6 +10,8 @@ class IconDialog;
 class MacroPage;
 class MacroService;
 class MonitorPage;
+class NotificationPage;
+class NotificationService;
 class OverviewPage;
 class Page;
 class PcStatsService;
@@ -29,14 +31,16 @@ public:
     /**
      * Tạo cửa sổ.
      *
-     * @param device   Box mà cửa sổ hiển thị và điều khiển, phải tồn tại lâu hơn cửa sổ
-     * @param pcStats  Nơi lấy số liệu PC, phải tồn tại lâu hơn cửa sổ
-     * @param macros   Nơi giữ các hồ sơ macro, phải tồn tại lâu hơn cửa sổ
+     * @param device         Box mà cửa sổ hiển thị và điều khiển, phải tồn tại lâu hơn cửa sổ
+     * @param pcStats        Nơi lấy số liệu PC, phải tồn tại lâu hơn cửa sổ
+     * @param macros         Nơi giữ các hồ sơ macro, phải tồn tại lâu hơn cửa sổ
+     * @param notifications  Nơi giữ lựa chọn thông báo, phải tồn tại lâu hơn cửa sổ
      */
     MainWindow(
         Device *device,
         PcStatsService *pcStats,
         MacroService *macros,
+        NotificationService *notifications,
         QWidget *parent = nullptr
     );
 
@@ -58,7 +62,9 @@ private:
     void updateMonitorDevices();
     void updateMacroProfiles();
     void updateActiveProfile();
+    void updateNotificationSettings();
     void connectMacroPage();
+    void connectNotificationPage();
     void addPages();
     void addPage(const QString &icon, Page *page);
     void openMacroPage();
@@ -67,11 +73,13 @@ private:
     Device *m_device;
     PcStatsService *m_pcStats;
     MacroService *m_macros;
+    NotificationService *m_notifications;
     Sidebar *m_sidebar;
     QStackedWidget *m_pages;
     OverviewPage *m_overviewPage;
     MacroPage *m_macroPage;
     MonitorPage *m_monitorPage;
+    NotificationPage *m_notificationPage;
     SettingsPage *m_settingsPage;
     ConfirmDialog *m_resetDialog;
     IconDialog *m_iconDialog;

@@ -7,11 +7,13 @@
 
 #include "../device/Device.h"
 #include "../services/MacroService.h"
+#include "../services/NotificationService.h"
 #include "../services/PcStatsService.h"
 #include "Sidebar.h"
 #include "TitleBar.h"
 #include "pages/MacroPage.h"
 #include "pages/MonitorPage.h"
+#include "pages/NotificationPage.h"
 #include "pages/OverviewPage.h"
 #include "pages/Page.h"
 #include "pages/SettingsPage.h"
@@ -36,17 +38,20 @@ MainWindow::MainWindow(
     Device *device,
     PcStatsService *pcStats,
     MacroService *macros,
+    NotificationService *notifications,
     QWidget *parent
 )
     : FramelessWindow(parent),
       m_device(device),
       m_pcStats(pcStats),
       m_macros(macros),
+      m_notifications(notifications),
       m_sidebar(new Sidebar),
       m_pages(new QStackedWidget),
       m_overviewPage(new OverviewPage),
       m_macroPage(new MacroPage),
       m_monitorPage(new MonitorPage),
+      m_notificationPage(new NotificationPage),
       m_settingsPage(new SettingsPage),
       m_resetDialog(new ConfirmDialog(ResetTitle, ResetMessage, "Đặt lại")),
       m_iconDialog(new IconDialog),
@@ -94,6 +99,7 @@ void MainWindow::updateConnection()
     m_overviewPage->setConnection(state, portName);
     m_settingsPage->setConnection(state, portName);
     m_macroPage->setConnected(state == Device::State::Connected);
+    m_notificationPage->setConnected(state == Device::State::Connected);
     if (state != Device::State::Connected) m_resetDialog->cancel();
     updateInfo();
     updateSettings();
@@ -158,6 +164,11 @@ void MainWindow::updateActiveProfile()
     );
 }
 
+void MainWindow::updateNotificationSettings()
+{
+    m_notificationPage->setSettings(m_notifications->settings());
+}
+
 void MainWindow::connectMacroPage()
 {
     connect(m_macroPage, &MacroPage::profilesApplied, m_macros, &MacroService::setProfiles);
@@ -189,9 +200,44 @@ void MainWindow::connectMacroPage()
     updateMacroProfiles();
 }
 
+void MainWindow::connectNotificationPage()
+{
+    connect(
+        m_notificationPage,
+        &NotificationPage::settingsEdited,
+        m_notifications,
+        &NotificationService::setSettings
+    );
+    connect(
+        m_notificationPage,
+        &NotificationPage::testRequested,
+        m_notifications,
+        &NotificationService::sendTest
+    );
+    connect(
+        m_notificationPage,
+        &NotificationPage::accessSettingsRequested,
+        &NotificationMonitor::openAccessSettings
+    );
+    connect(
+        m_notifications,
+        &NotificationService::settingsChanged,
+        this,
+        &MainWindow::updateNotificationSettings
+    );
+    connect(
+        m_notifications,
+        &NotificationService::accessChanged,
+        m_notificationPage,
+        &NotificationPage::setAccessAllowed
+    );
+    updateNotificationSettings();
+}
+
 void MainWindow::addPages()
 {
     connectMacroPage();
+    connectNotificationPage();
     connect(m_overviewPage, &OverviewPage::macroEditRequested, this, &MainWindow::openMacroPage);
     connect(m_overviewPage, &OverviewPage::screenRequested, m_device, &Device::showScreen);
     connect(
@@ -240,7 +286,7 @@ void MainWindow::addPages()
     addPage("nav_home", new Page("Trang chính & Dock"));
     addPage("nav_monitor", m_monitorPage);
     addPage("nav_audio", new Page("Âm thanh & Media"));
-    addPage("nav_notifications", new Page("Thông báo"));
+    addPage("nav_notifications", m_notificationPage);
     addPage("nav_power", new Page("Nguồn"));
     m_sidebar->addStretch();
     addPage("nav_settings", m_settingsPage);

@@ -226,7 +226,8 @@ Các bước cụ thể nằm trong [custom.md](custom.md).
 | App đọc âm lượng PC 4 lần mỗi giây | Đơn giản hơn nhận sự kiện của Windows, tự theo dõi khi người dùng đổi sang loa khác | Box cập nhật chậm tối đa khoảng 0,25 giây |
 | App tự khai báo các interface điều khiển nhạc và thông báo của Windows | MinGW không có header này, C++/WinRT trong Windows SDK thì không dịch được bằng MinGW | Dùng thêm hàm mới thì phải tự khai báo |
 | App đọc danh sách thông báo của Windows mỗi giây, trên luồng riêng | Sự kiện báo thông báo mới của Windows cần app được đóng gói | Box cập nhật chậm tối đa khoảng 1 giây |
-| Xóa tất cả trên box thì xóa luôn trong Trung tâm thông báo của Windows | Hai bên luôn khớp nhau, app không phải nhớ tin nào đã xóa | Không lấy lại được thông báo đã xóa |
+| Xóa tất cả trên box thì xóa luôn trong Trung tâm thông báo của Windows, trừ tin bị lọc không hiện trên box | Hai bên luôn khớp nhau, app không phải nhớ tin nào đã xóa | Không lấy lại được thông báo đã xóa |
+| App lọc thông báo theo app và giờ yên lặng, box không biết có bộ lọc | Đổi lựa chọn không phải cập nhật firmware, tin bị chặn không rời khỏi PC | Mất kết nối thì box không tự theo giờ yên lặng |
 | Box nhớ thời điểm của thông báo mới nhất đã đọc, không lưu flash | Kết nối lại không làm thông báo cũ thành chưa đọc, không phải thêm trường vào giao thức | Khởi động lại box thì mọi thông báo thành chưa đọc |
 | Hai phân vùng app 4 MB (`firmware/partitions.csv`) | Đủ chỗ cho firmware lớn dần và để sẵn chỗ cập nhật từ app | Đổi vị trí phân vùng sau này phải nạp lại qua cáp |
 | App ping 1.1.1.1 mỗi giây để đo độ trễ và mất gói | Đo đúng đường ra internet, không phụ thuộc router | Gửi gói ra ngoài đều đặn, nên chỉ ping khi box đang kết nối và không tạm dừng gửi |

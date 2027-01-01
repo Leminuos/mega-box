@@ -56,6 +56,8 @@ qt_add_executable(megabox-studio
     services/MediaService.h
     services/NotificationService.cpp
     services/NotificationService.h
+    services/NotificationSettings.cpp
+    services/NotificationSettings.h
     services/PcStatsService.cpp
     services/PcStatsService.h
     services/PcStatsSettings.cpp
@@ -78,6 +80,8 @@ qt_add_executable(megabox-studio
     ui/pages/MacroPage.h
     ui/pages/MonitorPage.cpp
     ui/pages/MonitorPage.h
+    ui/pages/NotificationPage.cpp
+    ui/pages/NotificationPage.h
     ui/pages/OverviewPage.cpp
     ui/pages/OverviewPage.h
     ui/pages/Page.cpp
@@ -118,6 +122,8 @@ qt_add_executable(megabox-studio
     ui/widgets/IconLabel.h
     ui/widgets/IconPicker.cpp
     ui/widgets/IconPicker.h
+    ui/widgets/LetterBadge.cpp
+    ui/widgets/LetterBadge.h
     ui/widgets/LinkButton.cpp
     ui/widgets/LinkButton.h
     ui/widgets/LogView.cpp
@@ -158,6 +164,8 @@ qt_add_executable(megabox-studio
     ui/widgets/TextField.h
     ui/widgets/TextLabel.cpp
     ui/widgets/TextLabel.h
+    ui/widgets/TimeField.cpp
+    ui/widgets/TimeField.h
 )
 
 # Dùng chung file font với firmware

@@ -958,7 +958,7 @@ Một thông báo của Windows. Cùng `id` với thông báo đang có thì tha
 | 8 | `color` | `u32` | Màu đại diện của app, dạng `0x00RRGGBB` |
 | 12 | `switches` | `u8` | Bit 0 `QUIET`: không phát âm báo. Bit 1 – 7: reserved |
 | 13 | `app` | `str` | Tên app |
-| - | `title` | `str` | Tiêu đề hoặc người gửi |
+| - | `title` | `str` | Tiêu đề hoặc người gửi, rỗng nếu người dùng chọn ẩn nội dung |
 | - | `body` | `str` | Nội dung, rỗng nếu người dùng chọn ẩn nội dung |
 
 - App lọc trước theo danh sách app được gửi và giờ yên lặng. Box chỉ phát âm báo khi `QUIET` bằng 0 và cài đặt trên box cho phép.
