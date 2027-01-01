@@ -15,6 +15,8 @@
 #define BACK_KEY_EXT_CLICK  22   /**< Nới vùng chạm mỗi phía, đủ phủ kín góc màn hình vì chạm ở mép hay bị lệch */
 #define SLIDER_WIDTH      120  /**< Chiều dài thanh trượt, pixel */
 #define PERCENT_WIDTH     34   /**< Chỗ dành cho số phần trăm, pixel */
+#define OPTION_HEIGHT     28   /**< Chiều cao nút lựa chọn, pixel */
+#define OPTION_EXT_CLICK  6    /**< Nới vùng chạm mỗi phía để cao đủ 40 pixel */
 #define BADGE_SIZE        26   /**< Cạnh ô màu chứa biểu tượng, pixel */
 
 static void on_back_clicked(lv_event_t *e)
@@ -89,4 +91,21 @@ lv_obj_t *settings_slider_create(lv_obj_t *row, int32_t percent)
     lv_obj_align(slider, LV_ALIGN_RIGHT_MID, -SETTINGS_ROW_PADDING - PERCENT_WIDTH - 8, 0);
     lv_obj_add_event_cb(slider, on_slider_changed, LV_EVENT_VALUE_CHANGED, label);
     return slider;
+}
+
+lv_obj_t *settings_option_create(lv_obj_t *row, int32_t right_position, int32_t width, const char *label)
+{
+    lv_obj_t *option = key_create(row, false, width, OPTION_HEIGHT);
+    const int32_t right = SETTINGS_ROW_PADDING + right_position * (width + SETTINGS_OPTION_GAP);
+    lv_obj_align(option, LV_ALIGN_RIGHT_MID, -right, 0);
+    lv_obj_set_style_radius(option, 9, 0);
+    lv_obj_set_ext_click_area(option, OPTION_EXT_CLICK);
+    lv_obj_center(text_create(option, label, THEME_COLOR_TEXT_DIM));
+    return option;
+}
+
+void settings_option_set_selected(lv_obj_t *option, bool selected)
+{
+    key_set_primary(option, selected);
+    lv_obj_set_style_text_color(lv_obj_get_child(option, 0), selected ? lv_color_white() : THEME_COLOR_TEXT_DIM, 0);
 }

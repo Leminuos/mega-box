@@ -1,5 +1,6 @@
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "lvgl.h"
@@ -12,6 +13,7 @@
 #define SETTINGS_ROW_WIDTH      304   /**< Chiều ngang một dòng, pixel */
 #define SETTINGS_ROW_HEIGHT     40    /**< Chiều cao một dòng, pixel */
 #define SETTINGS_ROW_PADDING    10    /**< Khoảng cách từ mép dòng tới nội dung, pixel */
+#define SETTINGS_OPTION_GAP     4     /**< Khoảng cách giữa hai nút lựa chọn, pixel */
 #define SETTINGS_PAGE_LIST_Y    64    /**< Mép trên của danh sách trong một nhóm, dưới tiêu đề, pixel */
 
 /**
@@ -68,3 +70,23 @@ lv_obj_t *settings_row_create(lv_obj_t *list, int32_t index, const lv_image_dsc_
  * @return Thanh trượt, bắt sự kiện như slider_create()
  */
 lv_obj_t *settings_slider_create(lv_obj_t *row, int32_t percent);
+
+/**
+ * @brief Tạo một nút lựa chọn nhỏ ở bên phải một dòng.
+ *
+ * @param[in] row             Dòng từ settings_row_create()
+ * @param[in] right_position  Thứ tự tính từ mép phải, từ 0
+ * @param[in] width           Chiều ngang, giống nhau ở mọi nút trong dòng, pixel
+ * @param[in] label           Chữ trên nút
+ *
+ * @return Nút vừa tạo, chưa được chọn
+ */
+lv_obj_t *settings_option_create(lv_obj_t *row, int32_t right_position, int32_t width, const char *label);
+
+/**
+ * @brief Đổi nút giữa đang chọn và không chọn.
+ *
+ * @param[in] option    Nút từ settings_option_create()
+ * @param[in] selected  true nếu đang chọn
+ */
+void settings_option_set_selected(lv_obj_t *option, bool selected);

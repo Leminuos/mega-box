@@ -6,15 +6,11 @@
 #include "boards/board.h"
 #include "core/settings.h"
 #include "ui/icons/icons.h"
-#include "ui/key.h"
 #include "ui/settings_page.h"
 #include "ui/theme.h"
 #include "ui/widgets.h"
 
 #define DIM_KEY_WIDTH       44    /**< Chiều ngang nút chọn thời gian, pixel */
-#define DIM_KEY_HEIGHT      28    /**< Chiều cao nút chọn thời gian, pixel */
-#define DIM_KEY_GAP         4     /**< Khoảng cách giữa hai nút chọn thời gian, pixel */
-#define DIM_KEY_EXT_CLICK   6     /**< Nới vùng chạm mỗi phía để cao đủ 40 pixel */
 
 /**
  * @brief Một lựa chọn thời gian chờ trước khi giảm sáng
@@ -64,9 +60,7 @@ static void update_dim_row(void)
     lv_obj_set_style_opa(s_dim_row, settings->auto_dim ? LV_OPA_COVER : LV_OPA_40, 0);
     for (size_t i = 0; i < DIM_OPTION_COUNT; i++) {
         const bool selected = s_dim_options[i].seconds == settings->dim_after_s;
-        key_set_primary(s_dim_keys[i], selected);
-        lv_obj_set_style_text_color(lv_obj_get_child(s_dim_keys[i], 0),
-                                    selected ? lv_color_white() : THEME_COLOR_TEXT_DIM, 0);
+        settings_option_set_selected(s_dim_keys[i], selected);
         lv_obj_set_state(s_dim_keys[i], LV_STATE_DISABLED, !settings->auto_dim);
     }
 }
@@ -102,12 +96,8 @@ static void create_dim_after_row(lv_obj_t *list)
     s_dim_row = settings_row_create(list, 2, &icon_timer, "Tối sau");
 
     for (size_t i = 0; i < DIM_OPTION_COUNT; i++) {
-        lv_obj_t *key = key_create(s_dim_row, false, DIM_KEY_WIDTH, DIM_KEY_HEIGHT);
-        const int32_t keys_to_right = DIM_OPTION_COUNT - 1 - i;
-        lv_obj_align(key, LV_ALIGN_RIGHT_MID, -SETTINGS_ROW_PADDING - keys_to_right * (DIM_KEY_WIDTH + DIM_KEY_GAP), 0);
-        lv_obj_set_style_radius(key, 9, 0);
-        lv_obj_set_ext_click_area(key, DIM_KEY_EXT_CLICK);
-        lv_obj_center(text_create(key, s_dim_options[i].label, THEME_COLOR_TEXT_DIM));
+        const int32_t right_position = DIM_OPTION_COUNT - 1 - i;
+        lv_obj_t *key = settings_option_create(s_dim_row, right_position, DIM_KEY_WIDTH, s_dim_options[i].label);
         lv_obj_add_event_cb(key, on_dim_key_clicked, LV_EVENT_CLICKED, (void *)&s_dim_options[i]);
         s_dim_keys[i] = key;
     }
