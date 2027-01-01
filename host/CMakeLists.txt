@@ -30,6 +30,7 @@ qt_add_executable(megabox-studio
     platform/SystemStatsWindows.cpp
     platform/SystemVolume.h
     platform/SystemVolumeWindows.cpp
+    platform/WindowsRuntime.h
     protocol/Frame.cpp
     protocol/Frame.h
     protocol/ProtocolString.cpp

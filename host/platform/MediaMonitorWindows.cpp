@@ -1,45 +1,34 @@
 #include "MediaMonitor.h"
 
 #include <windows.h>
-#include <asyncinfo.h>
-#include <roapi.h>
 #include <shcore.h>
-#include <winstring.h>
-#include <wrl/client.h>
 
-#include <QDeadlineTimer>
 #include <QElapsedTimer>
 #include <QLoggingCategory>
 #include <QTimer>
 
 #include <chrono>
-#include <iterator>
 #include <optional>
+
+#include "WindowsRuntime.h"
 
 Q_LOGGING_CATEGORY(lcMedia, "media")
 
-using Microsoft::WRL::ComPtr;
+using namespace WindowsRuntime;
 using namespace std::chrono_literals;
 
 namespace {
 
 constexpr auto ReadInterval = 250ms;
-constexpr auto ReplyTimeout = 1s;       // Trình phát bị treo thì không trả lời
-constexpr DWORD ReplyCheckMs = 2;
 constexpr auto ReportInterval = 10s;    // Để box đếm giờ không bị lệch dần
 constexpr qint64 MaxDriftMs = 1500;     // Lệch hơn mức này là người dùng vừa tua
 constexpr auto CoverInterval = 2s;      // Nhiều trình phát đổi ảnh bìa sau khi đổi tên bài
 constexpr qsizetype MaxCoverBytes = 16 * 1024 * 1024;
 constexpr ULONG CoverChunkBytes = 64 * 1024;
-constexpr qint64 TicksPerMs = 10'000;   // Windows tính thời gian theo đơn vị 100 ns
-const HRESULT ReplyTimeoutError = HRESULT_FROM_WIN32(ERROR_TIMEOUT);
 
-// Các khai báo lấy theo windows.media.control.h của Windows SDK, vì MinGW không có file này.
-// Hàm không dùng tới chỉ giữ chỗ để các hàm sau nằm đúng vị trí
-#define UNUSED_METHOD(name) virtual HRESULT STDMETHODCALLTYPE name() = 0
-
-const wchar_t ManagerClass[] =
-    L"Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager";
+// Các khai báo lấy theo windows.media.control.h của Windows SDK, vì MinGW không có file này
+const QString ManagerClass =
+    "Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager";
 
 constexpr IID ManagerStaticsId{
     0x2050c4ee, 0x11a0, 0x57de, {0xae, 0xd7, 0xc9, 0x7c, 0x70, 0x33, 0x82, 0x45}
@@ -58,13 +47,6 @@ enum class RepeatMode : int {
     None,
     Track,
     List,
-};
-
-template <typename T>
-struct AsyncOperation : IInspectable {
-    UNUSED_METHOD(put_Completed);
-    UNUSED_METHOD(get_Completed);
-    virtual HRESULT STDMETHODCALLTYPE GetResults(T *result) = 0;
 };
 
 template <typename T>
@@ -171,44 +153,6 @@ using ManagerOperation = AsyncOperation<Manager *>;
 struct ManagerStatics : IInspectable {
     virtual HRESULT STDMETHODCALLTYPE RequestAsync(ManagerOperation **value) = 0;
 };
-
-#undef UNUSED_METHOD
-
-template <typename T>
-HRESULT waitFor(AsyncOperation<T> *operation, T *result)
-{
-    ComPtr<IAsyncInfo> info;
-    const HRESULT queried = operation->QueryInterface(
-        __uuidof(IAsyncInfo),
-        reinterpret_cast<void **>(info.GetAddressOf())
-    );
-    if (FAILED(queried)) return queried;
-
-    const QDeadlineTimer deadline(ReplyTimeout);
-    AsyncStatus status = Started;
-    while (SUCCEEDED(info->get_Status(&status)) && status == Started) {
-        if (deadline.hasExpired()) {
-            info->Cancel();
-            return ReplyTimeoutError;
-        }
-        Sleep(ReplyCheckMs);
-    }
-    return operation->GetResults(result);
-}
-
-using TextGetter = HRESULT (STDMETHODCALLTYPE MediaProperties::*)(HSTRING *);
-
-QString readText(MediaProperties *properties, TextGetter getter)
-{
-    HSTRING text = nullptr;
-    if (FAILED((properties->*getter)(&text))) return {};
-
-    UINT32 length = 0;
-    const wchar_t *characters = WindowsGetStringRawBuffer(text, &length);
-    const QString result = QString::fromWCharArray(characters, int(length)).trimmed();
-    WindowsDeleteString(text);
-    return result;
-}
 
 NowPlaying::State toState(PlaybackStatus status)
 {
@@ -319,19 +263,12 @@ std::optional<QByteArray> readCover(MediaProperties *properties)
 
 ComPtr<Manager> requestManager()
 {
-    HSTRING className = nullptr;
-    WindowsCreateString(ManagerClass, UINT32(std::size(ManagerClass) - 1), &className);
-    ComPtr<ManagerStatics> statics;
-    HRESULT result = RoGetActivationFactory(
-        className,
-        ManagerStaticsId,
-        reinterpret_cast<void **>(statics.GetAddressOf())
-    );
-    WindowsDeleteString(className);
+    const auto statics = activationFactory<ManagerStatics>(ManagerClass, ManagerStaticsId);
+    if (!statics) return nullptr;
 
     ComPtr<ManagerOperation> operation;
     ComPtr<Manager> manager;
-    if (SUCCEEDED(result)) result = statics->RequestAsync(operation.GetAddressOf());
+    HRESULT result = statics->RequestAsync(operation.GetAddressOf());
     if (SUCCEEDED(result)) result = waitFor(operation.Get(), manager.GetAddressOf());
     return SUCCEEDED(result) ? manager : nullptr;
 }
