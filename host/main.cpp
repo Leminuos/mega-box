@@ -10,6 +10,7 @@
 #include "services/PcStatsService.h"
 #include "services/TimeService.h"
 #include "services/TransferService.h"
+#include "services/WeatherService.h"
 #include "ui/MainWindow.h"
 #include "ui/Theme.h"
 
@@ -32,7 +33,14 @@ int main(int argc, char *argv[])
     AudioService audioService(&device);
     NotificationService notificationService(&device);
     PcStatsService pcStatsService(&device);
-    MainWindow window(&device, &pcStatsService, &macroService, &notificationService);
+    WeatherService weatherService(&device);
+    MainWindow window(
+        &device,
+        &pcStatsService,
+        &macroService,
+        &notificationService,
+        &weatherService
+    );
     QObject::connect(&logService, &LogService::lineLogged, &window, &MainWindow::appendLog);
     window.show();
 

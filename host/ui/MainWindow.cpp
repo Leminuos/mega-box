@@ -9,8 +9,10 @@
 #include "../services/MacroService.h"
 #include "../services/NotificationService.h"
 #include "../services/PcStatsService.h"
+#include "../services/WeatherService.h"
 #include "Sidebar.h"
 #include "TitleBar.h"
+#include "pages/HomePage.h"
 #include "pages/MacroPage.h"
 #include "pages/MonitorPage.h"
 #include "pages/NotificationPage.h"
@@ -39,6 +41,7 @@ MainWindow::MainWindow(
     PcStatsService *pcStats,
     MacroService *macros,
     NotificationService *notifications,
+    WeatherService *weather,
     QWidget *parent
 )
     : FramelessWindow(parent),
@@ -46,10 +49,12 @@ MainWindow::MainWindow(
       m_pcStats(pcStats),
       m_macros(macros),
       m_notifications(notifications),
+      m_weather(weather),
       m_sidebar(new Sidebar),
       m_pages(new QStackedWidget),
       m_overviewPage(new OverviewPage),
       m_macroPage(new MacroPage),
+      m_homePage(new HomePage),
       m_monitorPage(new MonitorPage),
       m_notificationPage(new NotificationPage),
       m_settingsPage(new SettingsPage),
@@ -234,10 +239,28 @@ void MainWindow::connectNotificationPage()
     updateNotificationSettings();
 }
 
+void MainWindow::updateWeather()
+{
+    m_homePage->setWeather(m_weather->settings(), m_weather->weather(), m_weather->hasError());
+}
+
+void MainWindow::connectHomePage()
+{
+    connect(m_homePage, &HomePage::opened, m_weather, &WeatherService::refresh);
+    connect(m_homePage, &HomePage::citySearched, m_weather, &WeatherService::searchCities);
+    connect(m_homePage, &HomePage::cityPicked, m_weather, &WeatherService::setCity);
+    connect(m_homePage, &HomePage::unitPicked, m_weather, &WeatherService::setFahrenheit);
+    connect(m_weather, &WeatherService::citiesFound, m_homePage, &HomePage::showCities);
+    connect(m_weather, &WeatherService::citySearchFailed, m_homePage, &HomePage::showSearchError);
+    connect(m_weather, &WeatherService::changed, this, &MainWindow::updateWeather);
+    updateWeather();
+}
+
 void MainWindow::addPages()
 {
     connectMacroPage();
     connectNotificationPage();
+    connectHomePage();
     connect(m_overviewPage, &OverviewPage::macroEditRequested, this, &MainWindow::openMacroPage);
     connect(m_overviewPage, &OverviewPage::screenRequested, m_device, &Device::showScreen);
     connect(
@@ -283,7 +306,7 @@ void MainWindow::addPages()
 
     addPage("nav_overview", m_overviewPage);
     addPage("nav_macro", m_macroPage);
-    addPage("nav_home", new Page("Trang chính & Dock"));
+    addPage("nav_home", m_homePage);
     addPage("nav_monitor", m_monitorPage);
     addPage("nav_audio", new Page("Âm thanh & Media"));
     addPage("nav_notifications", m_notificationPage);

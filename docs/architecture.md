@@ -231,5 +231,6 @@ Các bước cụ thể nằm trong [custom.md](custom.md).
 | App lọc thông báo theo app và giờ yên lặng, box không biết có bộ lọc | Đổi lựa chọn không phải cập nhật firmware, tin bị chặn không rời khỏi PC | Mất kết nối thì box không tự theo giờ yên lặng |
 | Box nhớ thời điểm của thông báo mới nhất đã đọc, không lưu flash | Kết nối lại không làm thông báo cũ thành chưa đọc, không phải thêm trường vào giao thức | Khởi động lại box thì mọi thông báo thành chưa đọc |
 | Loa chỉ phát một âm, đang kêu thì bỏ qua tiếng chạm và âm báo mới | Không phải trộn âm, nhiều thông báo đến cùng lúc chỉ kêu một lần | Không có tiếng chạm trong lúc âm báo đang kêu |
+| Thời tiết lấy từ Open-Meteo, app gửi tọa độ thành phố người dùng chọn | Miễn phí, không cần khóa API, tìm được thành phố bằng tiếng Việt, app không phải dò vị trí | Chỉ được dùng phi thương mại và phải ghi nguồn, bán sản phẩm thì phải mua gói trả phí |
 | Hai phân vùng app 4 MB (`firmware/partitions.csv`) | Đủ chỗ cho firmware lớn dần và để sẵn chỗ cập nhật từ app | Đổi vị trí phân vùng sau này phải nạp lại qua cáp |
 | App ping 1.1.1.1 mỗi giây để đo độ trễ và mất gói | Đo đúng đường ra internet, không phụ thuộc router | Gửi gói ra ngoài đều đặn, nên chỉ ping khi box đang kết nối và không tạm dừng gửi |

@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-find_package(Qt6 6.10 REQUIRED COMPONENTS SerialPort Svg Widgets)
+find_package(Qt6 6.10 REQUIRED COMPONENTS Network SerialPort Svg Widgets)
 qt_standard_project_setup(REQUIRES 6.10)
 
 qt_add_executable(megabox-studio
@@ -66,6 +66,10 @@ qt_add_executable(megabox-studio
     services/TimeService.h
     services/TransferService.cpp
     services/TransferService.h
+    services/WeatherService.cpp
+    services/WeatherService.h
+    services/WeatherSettings.cpp
+    services/WeatherSettings.h
     ui/FramelessWindow.cpp
     ui/FramelessWindow.h
     ui/MainWindow.cpp
@@ -76,6 +80,8 @@ qt_add_executable(megabox-studio
     ui/Theme.h
     ui/TitleBar.cpp
     ui/TitleBar.h
+    ui/pages/HomePage.cpp
+    ui/pages/HomePage.h
     ui/pages/MacroPage.cpp
     ui/pages/MacroPage.h
     ui/pages/MonitorPage.cpp
@@ -100,6 +106,8 @@ qt_add_executable(megabox-studio
     ui/widgets/Card.h
     ui/widgets/CheckBox.cpp
     ui/widgets/CheckBox.h
+    ui/widgets/CityField.cpp
+    ui/widgets/CityField.h
     ui/widgets/ComboBox.cpp
     ui/widgets/ComboBox.h
     ui/widgets/ConfirmDialog.cpp
@@ -230,6 +238,7 @@ qt_add_resources(megabox-studio icons PREFIX /icons BASE assets/icons FILES
 target_compile_definitions(megabox-studio PRIVATE APP_VERSION="${PROJECT_VERSION}")
 target_compile_options(megabox-studio PRIVATE -Wall -Wextra)
 target_link_libraries(megabox-studio PRIVATE
+    Qt6::Network
     Qt6::SerialPort
     Qt6::Svg
     Qt6::Widgets

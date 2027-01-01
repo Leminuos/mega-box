@@ -27,6 +27,7 @@ enum class MessageType : quint8 {
     SetMacroPage = 0x28,  /* App đổi bộ nút macro */
     SetPreview = 0x2C,    /* App bật hoặc tắt nhận hình */
     Time = 0x40,          /* Giờ của PC */
+    Weather = 0x41,       /* Thời tiết hiện tại */
     PcInfo = 0x42,        /* Phần ít thay đổi của số liệu PC */
     PcStats = 0x43,       /* Số liệu PC tại một thời điểm */
     PcDisks = 0x44,       /* Các ổ đĩa của PC */
