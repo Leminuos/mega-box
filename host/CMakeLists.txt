@@ -18,6 +18,8 @@ qt_add_executable(megabox-studio
     device/TransferStatus.h
     platform/MediaMonitor.h
     platform/MediaMonitorWindows.cpp
+    platform/NotificationMonitor.h
+    platform/NotificationMonitorWindows.cpp
     platform/PingMonitor.cpp
     platform/PingMonitor.h
     platform/RunningApps.h
@@ -52,6 +54,8 @@ qt_add_executable(megabox-studio
     services/MacroService.h
     services/MediaService.cpp
     services/MediaService.h
+    services/NotificationService.cpp
+    services/NotificationService.h
     services/PcStatsService.cpp
     services/PcStatsService.h
     services/PcStatsSettings.cpp

@@ -231,6 +231,13 @@ signals:
     void volumeRequested(quint8 channelId, int percent, bool isMuted);
 
     /**
+     * Báo người dùng vừa xóa thông báo trên box.
+     *
+     * @param id  Mã thông báo, 0 là xóa tất cả
+     */
+    void notificationClearRequested(quint32 id);
+
+    /**
      * Báo box cần một khối dữ liệu mà mình chưa có.
      *
      * @param kind      Loại khối, xem docs/protocol.md
@@ -269,6 +276,7 @@ private:
     bool handleMacroPress(const Frame &press);
     bool handleMediaCommand(const Frame &command);
     bool handleSetVolume(const Frame &request);
+    bool handleClearNotification(const Frame &request);
     bool handleObjectRequest(const QByteArray &payload);
     bool handleTransferStatus(const QByteArray &payload);
     void handlePortError(QSerialPort::SerialPortError error);

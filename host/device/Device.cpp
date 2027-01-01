@@ -415,6 +415,7 @@ bool Device::handleMessage(const Frame &frame)
     case MessageType::MacroPress:     return handleMacroPress(frame);
     case MessageType::MediaCommand:   return handleMediaCommand(frame);
     case MessageType::SetVolume:      return handleSetVolume(frame);
+    case MessageType::ClearNotification: return handleClearNotification(frame);
     case MessageType::ObjectRequest:  return handleObjectRequest(frame.payload);
     case MessageType::TransferStatus: return handleTransferStatus(frame.payload);
     default:                          return false;
@@ -522,6 +523,15 @@ bool Device::handleSetVolume(const Frame &request)
 
     confirm(request);
     emit volumeRequested(quint8(payload.at(0)), quint8(payload.at(1)), payload.at(2) != 0);
+    return true;
+}
+
+bool Device::handleClearNotification(const Frame &request)
+{
+    if (request.payload.size() != sizeof(quint32)) return false;
+
+    confirm(request);
+    emit notificationClearRequested(qFromLittleEndian<quint32>(request.payload.constData()));
     return true;
 }
 
