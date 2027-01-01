@@ -4,8 +4,10 @@
 #include <stdint.h>
 
 #include "core/media.h"
+#include "core/notifications.h"
 #include "ui/icons/icons.h"
 #include "ui/key.h"
+#include "ui/notification_age.h"
 #include "ui/remote.h"
 #include "ui/screens.h"
 #include "ui/song_time.h"
@@ -25,7 +27,11 @@
 #define SONG_PROGRESS_Y      52   /**< Mép trên của thanh tiến độ bài hát, pixel */
 #define SONG_TIME_Y          58   /**< Mép trên của dòng thời gian, pixel */
 #define S_PER_HOUR           3600
-#define REFRESH_MS           100  /**< Chu kỳ xem bài đang phát có đổi không */
+#define NOTIFICATION_ROWS    2    /**< Số thông báo hiện trên thẻ */
+#define NOTIFICATION_Y       35   /**< Mép trên của thông báo đầu tiên trong thẻ, pixel */
+#define NOTIFICATION_PITCH   23   /**< Khoảng cách giữa hai thông báo, pixel */
+#define NOTIFICATION_NAME_MAX_WIDTH  70   /**< Tên dài hơn thì bị cắt để còn chỗ cho nội dung, pixel */
+#define REFRESH_MS           100  /**< Chu kỳ xem bài đang phát và thông báo có đổi không */
 
 // Dữ liệu giả tới khi app gửi thời tiết thật
 static const weather_t s_weathers[] = {
@@ -46,6 +52,9 @@ static lv_obj_t *s_play_key;
 static lv_obj_t *s_play_icon;
 static uint32_t s_shown_media;      // Số đếm của bài đang hiện
 static uint32_t s_shown_position;   // Vị trí đang hiện, giây
+static lv_obj_t *s_notifications;   // Nội dung thẻ thông báo
+static uint32_t s_shown_notifications;   // Số đếm của danh sách thông báo đang hiện
+static uint32_t s_shown_minute;
 
 // Chữ dài hơn width thì cắt bớt và thêm dấu ba chấm
 static lv_obj_t *create_short_text(lv_obj_t *parent, const char *text, lv_color_t color, int32_t width)
@@ -162,7 +171,7 @@ static void show_media(void)
     show_position(&media);
 }
 
-static void on_refresh(lv_timer_t *timer)
+static void refresh_media(void)
 {
     if (media_get_revision() != s_shown_media) {
         show_media();
@@ -176,23 +185,76 @@ static void on_refresh(lv_timer_t *timer)
     }
 }
 
-static void on_screen_deleted(lv_event_t *e)
+static void create_notification(int32_t y, const notification_t *notification)
 {
-    lv_timer_delete(lv_event_get_user_data(e));
-}
-
-static void create_notification(lv_obj_t *card, int32_t y, lv_color_t color, const char *app, const char *message)
-{
-    lv_obj_t *dot = box_create(card, 6, 6, LV_RADIUS_CIRCLE, color);
+    lv_obj_t *dot = box_create(s_notifications, 6, 6, LV_RADIUS_CIRCLE, lv_color_hex(notification->color));
     lv_obj_set_pos(dot, BOTTOM_CARD_PADDING, y + 9);
 
-    lv_obj_t *name = text_create(card, app, THEME_COLOR_TEXT);
-    lv_obj_set_pos(name, BOTTOM_CARD_PADDING + 11, y);
-    lv_obj_update_layout(name);   // Cần bề rộng của tên để biết còn bao nhiêu chỗ cho nội dung
+    const int32_t name_x = BOTTOM_CARD_PADDING + 11;
+    const int32_t text_right = BOTTOM_CARD_WIDTH - BOTTOM_CARD_PADDING;
+    const char *title = notification->title[0] != '\0' ? notification->title : notification->app;
+    if (notification->body[0] == '\0') {
+        lv_obj_set_pos(create_short_text(s_notifications, title, THEME_COLOR_TEXT, text_right - name_x), name_x, y);
+        return;
+    }
 
-    const int32_t message_x = BOTTOM_CARD_PADDING + 11 + lv_obj_get_width(name) + 5;
-    const int32_t message_width = BOTTOM_CARD_WIDTH - BOTTOM_CARD_PADDING - message_x;
-    lv_obj_set_pos(create_short_text(card, message, THEME_COLOR_TEXT_DIM, message_width), message_x, y);
+    lv_obj_t *name = text_create(s_notifications, title, THEME_COLOR_TEXT);
+    lv_obj_set_pos(name, name_x, y);
+    lv_obj_update_layout(name);   // Cần bề rộng của tên để biết còn bao nhiêu chỗ cho nội dung
+    if (lv_obj_get_width(name) > NOTIFICATION_NAME_MAX_WIDTH) {
+        lv_label_set_long_mode(name, LV_LABEL_LONG_MODE_DOTS);
+        lv_obj_set_size(name, NOTIFICATION_NAME_MAX_WIDTH, TEXT_LINE_HEIGHT);
+        lv_obj_update_layout(name);
+    }
+
+    const int32_t body_x = name_x + lv_obj_get_width(name) + 5;
+    lv_obj_t *body = create_short_text(s_notifications, notification->body, THEME_COLOR_TEXT_DIM, text_right - body_x);
+    lv_obj_set_pos(body, body_x, y);
+}
+
+static void show_notification_summary(const notification_t *newest)
+{
+    lv_obj_t *summary = text_create(s_notifications, "", THEME_COLOR_TEXT);
+    lv_obj_set_pos(summary, BOTTOM_CARD_PADDING + 24 + 6, 8);
+    const size_t unread_count = notifications_count_after(notifications_get_read_time());
+    if (unread_count > 0) {
+        lv_label_set_text_fmt(summary, "%u mới", (unsigned)unread_count);
+    } else {
+        lv_label_set_text(summary, "Đã đọc");
+    }
+
+    char age[NOTIFICATION_AGE_SIZE];
+    notification_age_format(newest->utc_s, age);
+    lv_obj_t *time = text_create(s_notifications, age, THEME_COLOR_TEXT_DIM);
+    lv_obj_align(time, LV_ALIGN_TOP_RIGHT, -BOTTOM_CARD_PADDING, 8);
+}
+
+static void show_notifications(void)
+{
+    static notification_t notification;   // Quá lớn để nằm trên stack
+    s_shown_notifications = notifications_get_revision();
+    s_shown_minute = notification_age_get_minute();
+    lv_obj_clean(s_notifications);
+
+    if (!notifications_get(0, &notification)) {
+        lv_obj_set_pos(text_create(s_notifications, "Thông báo", THEME_COLOR_TEXT), BOTTOM_CARD_PADDING + 24 + 6, 8);
+        lv_obj_t *hint = text_create(s_notifications, "Không có tin mới", THEME_COLOR_TEXT_DIM);
+        lv_obj_set_pos(hint, BOTTOM_CARD_PADDING, NOTIFICATION_Y);
+        return;
+    }
+
+    show_notification_summary(&notification);
+    for (size_t i = 0; i < NOTIFICATION_ROWS && notifications_get(i, &notification); i++) {
+        create_notification(NOTIFICATION_Y + (int32_t)i * NOTIFICATION_PITCH, &notification);
+    }
+}
+
+static void refresh_notifications(void)
+{
+    const bool is_changed = notifications_get_revision() != s_shown_notifications;
+    if (is_changed || notification_age_get_minute() != s_shown_minute) {
+        show_notifications();
+    }
 }
 
 static void create_notification_card(lv_obj_t *screen)
@@ -203,11 +265,19 @@ static void create_notification_card(lv_obj_t *screen)
     lv_obj_set_pos(badge, BOTTOM_CARD_PADDING, 8);
     lv_obj_center(icon_create(badge, &icon_bell, THEME_COLOR_ACCENT));
 
-    lv_obj_set_pos(text_create(card, "3 mới", THEME_COLOR_TEXT), BOTTOM_CARD_PADDING + 24 + 6, 8);
-    lv_obj_align(text_create(card, "2 phút", THEME_COLOR_TEXT_DIM), LV_ALIGN_TOP_RIGHT, -BOTTOM_CARD_PADDING, 8);
+    s_notifications = box_create(card, BOTTOM_CARD_WIDTH, BOTTOM_CARD_HEIGHT, 0, THEME_COLOR_SURFACE);
+    lv_obj_set_style_bg_opa(s_notifications, LV_OPA_TRANSP, 0);   // Để thấy màu thẻ khi nhấn
+}
 
-    create_notification(card, 35, lv_color_hex(0x5B47A8), "Minh", "Tối nay 8h họp nhé");
-    create_notification(card, 58, lv_color_hex(0x2463A6), "Mail", "Hóa đơn tháng 12");
+static void on_refresh(lv_timer_t *timer)
+{
+    refresh_media();
+    refresh_notifications();
+}
+
+static void on_screen_deleted(lv_event_t *e)
+{
+    lv_timer_delete(lv_event_get_user_data(e));
 }
 
 // Tạm thời để xem đủ các trạng thái, bỏ khi có thời tiết thật
@@ -229,6 +299,7 @@ lv_obj_t *screen_home_create(void)
     create_media_card(screen);
     show_media();
     create_notification_card(screen);
+    show_notifications();
 
     lv_timer_t *timer = lv_timer_create(on_refresh, REFRESH_MS, NULL);
     lv_obj_add_event_cb(screen, on_screen_deleted, LV_EVENT_DELETE, timer);

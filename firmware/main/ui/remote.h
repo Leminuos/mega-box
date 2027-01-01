@@ -47,3 +47,8 @@ void remote_control_media(media_command_t command, uint32_t value);
  * @param[in] muted    true: tắt tiếng
  */
 void remote_set_pc_volume(uint8_t percent, bool muted);
+
+/**
+ * @brief Xóa mọi thông báo. Đang kết nối thì nhờ app xóa trên PC, app xóa xong danh sách trên box mới trống.
+ */
+void remote_clear_notifications(void);

@@ -35,10 +35,13 @@ typedef enum {
     MSG_PC_DISKS = 0x44,       /**< Các ổ đĩa của PC */
     MSG_MEDIA = 0x45,          /**< Bài đang phát trên PC */
     MSG_AUDIO = 0x46,          /**< Âm lượng của PC */
+    MSG_NOTIFICATION = 0x47,   /**< Một thông báo của PC */
+    MSG_NOTIFICATION_REMOVE = 0x48,   /**< Xóa thông báo khỏi box */
     MSG_MACRO_RESULT = 0x4A,   /**< Kết quả chạy một phím macro */
     MSG_MACRO_PRESS = 0x70,    /**< Người dùng chạm một phím macro */
     MSG_MEDIA_COMMAND = 0x71,  /**< Người dùng điều khiển nhạc */
     MSG_SET_VOLUME = 0x72,     /**< Người dùng đổi âm lượng PC */
+    MSG_CLEAR_NOTIFICATION = 0x74,    /**< Người dùng xóa thông báo */
     MSG_TRANSFER_BEGIN = 0x90,    /**< App bắt đầu gửi một khối dữ liệu lớn */
     MSG_TRANSFER_DATA = 0x91,     /**< Một phần của khối */
     MSG_TRANSFER_STATUS = 0x92,   /**< Box báo tiến độ nhận */

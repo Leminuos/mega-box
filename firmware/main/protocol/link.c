@@ -11,6 +11,7 @@
 #include "core/clock.h"
 #include "core/macro_keys.h"
 #include "core/media.h"
+#include "core/notifications.h"
 #include "core/pc_stats.h"
 #include "core/pc_volume.h"
 #include "core/usb_cdc.h"
@@ -47,6 +48,9 @@
 #define AUDIO_CHANNEL_FIXED 3            /**< Số byte đứng trước tên của mỗi kênh */
 #define AUDIO_NAME_MAX_LEN  32
 #define AUDIO_MAX_SIZE      (AUDIO_CHANNELS + AUDIO_CHANNEL_MAX * (AUDIO_CHANNEL_FIXED + 1 + AUDIO_NAME_MAX_LEN))
+#define NOTIFICATION_TEXTS  13           /**< Vị trí chuỗi đầu tiên trong NOTIFICATION */
+#define NOTIFICATION_MIN_SIZE (NOTIFICATION_TEXTS + 3)   /**< Khi cả ba chuỗi đều rỗng */
+#define NOTIFICATION_MAX_SIZE (NOTIFICATION_MIN_SIZE + 3 * NOTIFICATION_TEXT_MAX_LEN)
 #define PC_DISK_SIZES       8            /**< Số byte của hai dung lượng đứng trước tên ổ đĩa */
 #define PC_DISKS_MAX_SIZE   (1 + PC_DISKS_MAX * (PC_DISK_SIZES + 1 + PC_DISK_NAME_LEN))
 
@@ -367,6 +371,30 @@ static void handle_audio(const frame_t *frame)
     pc_volume_set(&volume);
 }
 
+static void handle_notification(const frame_t *frame)
+{
+    static notification_t notification;   // Quá lớn để nằm trên stack của task nhận
+    notification.id = read_u32(&frame->payload[0]);
+    notification.utc_s = read_u32(&frame->payload[4]);
+    notification.color = read_u32(&frame->payload[8]);
+    size_t offset = NOTIFICATION_TEXTS;
+
+    const bool is_valid = notification.id != NOTIFICATION_ALL &&
+                          read_name(frame, &offset, NOTIFICATION_TEXT_MAX_LEN, notification.app) &&
+                          read_name(frame, &offset, NOTIFICATION_TEXT_MAX_LEN, notification.title) &&
+                          read_name(frame, &offset, NOTIFICATION_TEXT_MAX_LEN, notification.body);
+    if (!is_valid) {
+        ESP_LOGW(TAG, "Dropped invalid NOTIFICATION");
+        return;
+    }
+    notifications_set(&notification);
+}
+
+static void handle_notification_remove(const frame_t *frame)
+{
+    notifications_remove(read_u32(frame->payload));
+}
+
 static void handle_get_state(const frame_t *frame)
 {
     s_commands->on_get_state();
@@ -488,6 +516,8 @@ static const message_t s_messages[] = {
     {MSG_PC_DISKS, 1, PC_DISKS_MAX_SIZE, handle_pc_disks},
     {MSG_MEDIA, MEDIA_MIN_SIZE, MEDIA_MAX_SIZE, handle_media},
     {MSG_AUDIO, AUDIO_CHANNELS, AUDIO_MAX_SIZE, handle_audio},
+    {MSG_NOTIFICATION, NOTIFICATION_MIN_SIZE, NOTIFICATION_MAX_SIZE, handle_notification},
+    {MSG_NOTIFICATION_REMOVE, 4, 4, handle_notification_remove},
     {MSG_MACRO_RESULT, MACRO_RESULT_SIZE, MACRO_RESULT_SIZE, handle_macro_result},
     {MSG_TRANSFER_BEGIN, TRANSFER_BEGIN_SIZE, TRANSFER_BEGIN_SIZE, transfer_handle_begin},
     {MSG_TRANSFER_DATA, TRANSFER_DATA_MIN_SIZE, FRAME_MAX_PAYLOAD, transfer_handle_data},

@@ -18,6 +18,7 @@
 #include "core/macro_icons.h"
 #include "core/macro_keys.h"
 #include "core/media_cover.h"
+#include "core/notifications.h"
 #include "core/settings.h"
 #include "core/sound.h"
 #include "core/sys_info.h"
@@ -48,7 +49,8 @@
 #define EVENT_SEND_MEDIA     BIT15
 #define EVENT_CHECK_COVER    BIT16
 #define EVENT_SEND_VOLUME    BIT17
-#define EVENT_ALL            (BIT18 - 1)
+#define EVENT_CLEAR_NOTIFICATIONS BIT18
+#define EVENT_ALL            (BIT19 - 1)
 
 #define TASK_STACK           4096
 #define TASK_PRIORITY        2     /**< Thấp hơn task LVGL để không làm chậm thao tác chạm */
@@ -61,6 +63,8 @@
 #define MEDIA_COMMAND_SIZE   5
 
 #define SET_VOLUME_SIZE      3
+
+#define CLEAR_NOTIFICATION_SIZE 4
 
 #define OBJECT_MACRO_ICON    1     /**< Loại khối trong OBJECT_REQUEST: biểu tượng macro */
 #define OBJECT_COVER         2     /**< Loại khối trong OBJECT_REQUEST: ảnh bìa */
@@ -253,10 +257,19 @@ static void show_macro_toast(const char *status, uint16_t key_id, bool is_error)
     lvgl_port_unlock();
 }
 
+static const char *get_send_error(msg_type_t request)
+{
+    switch (request) {
+    case MSG_SET_VOLUME:         return "Chưa đổi được âm lượng PC";
+    case MSG_CLEAR_NOTIFICATION: return "Chưa xóa được thông báo";
+    default:                     return "Chưa gửi được lệnh nhạc";
+    }
+}
+
 static void show_send_error(msg_type_t request)
 {
     lvgl_port_lock(0);
-    toast_show(request == MSG_SET_VOLUME ? "Chưa đổi được âm lượng PC" : "Chưa gửi được lệnh nhạc", true);
+    toast_show(get_send_error(request), true);
     lvgl_port_unlock();
 }
 
@@ -311,6 +324,21 @@ static void send_volume(void)
     s_sent_request = MSG_SET_VOLUME;
     if (!link_send_request(MSG_SET_VOLUME, payload, sizeof(payload))) {
         show_send_error(MSG_SET_VOLUME);
+    }
+}
+
+static void clear_notifications(void)
+{
+    if (!link_is_connected()) {
+        notifications_remove(NOTIFICATION_ALL);
+        return;
+    }
+
+    uint8_t payload[CLEAR_NOTIFICATION_SIZE];
+    write_u32(payload, NOTIFICATION_ALL);
+    s_sent_request = MSG_CLEAR_NOTIFICATION;
+    if (!link_send_request(MSG_CLEAR_NOTIFICATION, payload, sizeof(payload))) {
+        show_send_error(MSG_CLEAR_NOTIFICATION);
     }
 }
 
@@ -399,6 +427,9 @@ static void handle_events(EventBits_t events)
     }
     if (events & EVENT_SEND_VOLUME) {
         send_volume();
+    }
+    if (events & EVENT_CLEAR_NOTIFICATIONS) {
+        clear_notifications();
     }
     if (events & EVENT_PREVIEW_OFF) {
         mirror_stop();
@@ -557,4 +588,9 @@ void remote_set_pc_volume(uint8_t percent, bool muted)
     const uint8_t payload[SET_VOLUME_SIZE] = {0, percent, muted};   // Kênh 0 là âm lượng tổng
     xQueueOverwrite(s_requested_volume, payload);
     xEventGroupSetBits(s_events, EVENT_SEND_VOLUME);
+}
+
+void remote_clear_notifications(void)
+{
+    xEventGroupSetBits(s_events, EVENT_CLEAR_NOTIFICATIONS);
 }

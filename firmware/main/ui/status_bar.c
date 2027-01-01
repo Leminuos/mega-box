@@ -2,17 +2,20 @@
 
 #include "lvgl.h"
 
+#include "core/notifications.h"
 #include "ui/clock_text.h"
 #include "ui/fonts/fonts.h"
 #include "ui/icons/icons.h"
 #include "ui/theme.h"
 
 #define BATTERY_FILL_MAX    12   /**< Bề rộng phần ruột khi pin đầy, pixel */
+#define BELL_PERIOD_MS      200  /**< Chu kỳ xem còn thông báo chưa đọc không */
 
 static lv_style_t s_content_style;   // Màu chung của chữ và biểu tượng, đổi theo kết nối
 static lv_obj_t *s_bar;
 static lv_obj_t *s_title;
 static lv_obj_t *s_pc_off_icon;
+static lv_obj_t *s_bell_dot;
 static lv_obj_t *s_battery_fill;
 static lv_obj_t *s_battery_label;
 
@@ -69,16 +72,29 @@ static lv_obj_t *create_icon(lv_obj_t *parent, const lv_image_dsc_t *source)
     return icon;
 }
 
+static void update_bell(lv_timer_t *timer)
+{
+    static uint32_t shown_revision;
+    const uint32_t revision = notifications_get_revision();
+    if (revision == shown_revision) return;
+
+    shown_revision = revision;
+    const bool has_unread = notifications_count_after(notifications_get_read_time()) > 0;
+    lv_obj_set_flag(s_bell_dot, LV_OBJ_FLAG_HIDDEN, !has_unread);
+}
+
 static void create_bell(lv_obj_t *parent)
 {
     lv_obj_t *bell = create_icon(parent, &icon_bell);
     lv_obj_add_flag(bell, LV_OBJ_FLAG_OVERFLOW_VISIBLE);   // Viền chấm báo lấn ra ngoài chuông 1 pixel
 
     // Viền cùng màu nền để tách chấm khỏi nét chuông
-    lv_obj_t *dot = create_filled_box(bell, 5, 5, LV_RADIUS_CIRCLE, THEME_COLOR_ACCENT);
-    lv_obj_set_pos(dot, 8, 0);
-    lv_obj_set_style_outline_width(dot, 1, 0);
-    lv_obj_set_style_outline_color(dot, THEME_COLOR_BG, 0);
+    s_bell_dot = create_filled_box(bell, 5, 5, LV_RADIUS_CIRCLE, THEME_COLOR_ACCENT);
+    lv_obj_set_pos(s_bell_dot, 8, 0);
+    lv_obj_set_style_outline_width(s_bell_dot, 1, 0);
+    lv_obj_set_style_outline_color(s_bell_dot, THEME_COLOR_BG, 0);
+    lv_obj_add_flag(s_bell_dot, LV_OBJ_FLAG_HIDDEN);
+    lv_timer_create(update_bell, BELL_PERIOD_MS, NULL);
 }
 
 static void create_battery(lv_obj_t *parent)
