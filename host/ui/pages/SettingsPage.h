@@ -120,6 +120,7 @@ private:
     void changeVolume(int percent);
     void changeStartupSound(bool isOn);
     void changeTouchSound(bool isOn);
+    void changeChime(int option);
     void updateSavedLabel();
     void updateFirmwareSection();
     QWidget *addSection(
@@ -142,6 +143,7 @@ private:
     TextLabel *m_mutedNote;
     Switch *m_startupSwitch;
     Switch *m_touchSwitch;
+    ComboBox *m_chimeBox;
     TextLabel *m_usbNote;
     TextLabel *m_usbState;
     TextLabel *m_firmwareVersion;

@@ -36,7 +36,7 @@ constexpr int SectionTitleGap = 8;
 
 constexpr int RowHeight = 64;
 constexpr int ControlGap = 14;
-constexpr int DimBoxWidth = 150;
+constexpr int ComboBoxWidth = 150;
 constexpr int LogBarTop = 14;
 constexpr int LogButtonGap = 8;
 
@@ -54,6 +54,9 @@ const QStringList DimOptions{
     "Sau 5 phút",
     "Không giảm",
 };
+
+// Vị trí trong danh sách là mã âm của giao thức
+const QStringList ChimeOptions{"Không phát", "Ting", "Tap tap"};
 
 int dimOptionOf(const BoxSettings &settings)
 {
@@ -174,6 +177,7 @@ SettingsPage::SettingsPage(QWidget *parent)
       )),
       m_startupSwitch(new Switch("Âm thanh khởi động")),
       m_touchSwitch(new Switch("Âm khi chạm")),
+      m_chimeBox(new ComboBox("Âm thông báo", ChimeOptions)),
       m_usbNote(new TextLabel({}, Theme::TextStyle::Note, Theme::TextMuted)),
       m_usbState(new TextLabel({}, Theme::TextStyle::BodyBold)),
       m_firmwareVersion(new TextLabel(UnknownValue, Theme::TextStyle::BodyBold)),
@@ -254,6 +258,7 @@ void SettingsPage::setSettings(const std::optional<BoxSettings> &settings, bool 
     m_mutedNote->setVisible(m_settings.isMuted);
     m_startupSwitch->setChecked(m_settings.isStartupSoundOn);
     m_touchSwitch->setChecked(m_settings.isTouchSoundOn);
+    m_chimeBox->setCurrentIndex(m_settings.notificationSound);
 }
 
 void SettingsPage::setFirmwareVersion(const QString &version)
@@ -274,7 +279,7 @@ void SettingsPage::appendLog(const QString &line)
 
 QLayout *SettingsPage::createDisplayContent()
 {
-    m_dimBox->setFixedWidth(DimBoxWidth);
+    m_dimBox->setFixedWidth(ComboBoxWidth);
     connect(m_brightnessSlider, &Slider::valueEdited, this, &SettingsPage::changeBrightness);
     connect(m_dimBox, &ComboBox::activated, this, &SettingsPage::changeDimming);
 
@@ -286,14 +291,17 @@ QLayout *SettingsPage::createDisplayContent()
 
 QLayout *SettingsPage::createSoundContent()
 {
+    m_chimeBox->setFixedWidth(ComboBoxWidth);
     connect(m_volumeSlider, &Slider::valueEdited, this, &SettingsPage::changeVolume);
     connect(m_startupSwitch, &Switch::clicked, this, &SettingsPage::changeStartupSound);
     connect(m_touchSwitch, &Switch::clicked, this, &SettingsPage::changeTouchSound);
+    connect(m_chimeBox, &ComboBox::activated, this, &SettingsPage::changeChime);
 
     return stackRows({
         createSliderRow(m_volumeSlider, m_mutedNote),
         createRow(m_startupSwitch->accessibleName(), QString(), {m_startupSwitch}),
         createRow(m_touchSwitch->accessibleName(), QString(), {m_touchSwitch}),
+        createRow(m_chimeBox->accessibleName(), QString(), {m_chimeBox}),
     });
 }
 
@@ -378,6 +386,12 @@ void SettingsPage::changeStartupSound(bool isOn)
 void SettingsPage::changeTouchSound(bool isOn)
 {
     m_settings.isTouchSoundOn = isOn;
+    emit settingsEdited(m_settings);
+}
+
+void SettingsPage::changeChime(int option)
+{
+    m_settings.notificationSound = option;
     emit settingsEdited(m_settings);
 }
 
